@@ -1,0 +1,159 @@
+﻿STONY AI 1.0.0 - INSTALLATION (A LIRE)
+=======================================
+
+Ce paquet est complet : moteur, interface (celle de Copilot, completee), logo et tests.
+
+INSTALLATION EN UN DOUBLE-CLIC
+   1. AVANT d'extraire : clic droit sur le fichier .zip > Proprietes > cocher "Debloquer" > OK.
+   2. Extrais le zip, puis double-clique sur INSTALLER-STONY-AI.cmd.
+   3. Reponds Entree (= oui) aux questions.
+
+INSTALLER ET LANCER EN POWERSHELL (zip dans Telechargements)
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.0.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.0.0'
+   Unblock-File -LiteralPath $zip
+   Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
+   Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
+   powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
+   Ensuite, pour lancer : Start-Process wscript.exe -ArgumentList ('"' + (Join-Path $env:LOCALAPPDATA 'Programs\STONY AI\Ouvrir-STONY-AI.vbs') + '"')
+
+SI WINDOWS BLOQUE LE DOUBLE-CLIC (fenetre "Smart App Control")
+   Ouvre ce dossier, clique dans la barre d'adresse, tape  powershell  puis Entree, et colle :
+
+   Get-ChildItem -Recurse | Unblock-File; powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-STONY-AI.ps1
+
+ENSUITE : UN SEUL CLIC
+   L'installation ne se fait qu'une fois. Ensuite, STONY AI s'utilise comme
+   une application : double-clique sur l'icone "STONY AI" du Bureau, ou ouvre-la depuis
+   le menu Demarrer. Aucune fenetre PowerShell ne s'affiche.
+   Pour l'avoir dans la barre des taches : menu Demarrer > clic droit sur STONY AI >
+   "Epingler a la barre des taches".
+   Si une ancienne copie de STONY AI est bloquee, une fenetre propose de la redemarrer.
+   Le titre de la fenetre doit indiquer 1.0.0.
+   Si tu vois encore l'ancienne version : ferme TOUTES les fenetres STONY AI
+   (et l'icone pres de l'horloge > Quitter), puis rouvre STONY AI.
+
+SI SMART APP CONTROL BLOQUE ENCORE
+   Securite Windows > Controle des applications et du navigateur >
+   Parametres de Smart App Control > Desactive, puis refais l'installation.
+
+APRES L'INSTALLATION : AUTO-TEST
+   Ouvre Parametres > "Etat de STONY AI". Il dit ce qui marche et quoi faire sinon
+   (Ollama absent, modele manquant, demarrage avec Windows...). Envoie-moi une capture.
+
+NOUVEAU EN 3.0.0
+   - Pages « Ce que fait STONY AI » et « Comment ca marche » (menu MON PC).
+   - Notifications regroupees, alerte disque predictive, restauration guidee, bilan simple, erreurs expliquees.
+   - Premiere utilisation en 3 questions ; couleur d'accent et cartes masquables (Parametres).
+
+NOUVEAU EN 2.38.1
+   - Correction : une ancienne version deja lancee ne masque plus la nouvelle.
+
+NOUVEAU EN 2.38
+   - Actions > Plan d'alimentation, Mode concentration.
+   - Diagnostic > Place pour la prochaine grosse mise a jour, Temperature.
+   - Recherche et memoire > OneDrive : place sur ce PC.
+
+NOUVEAU EN 2.37
+   - Diagnostic > Temps d'utilisation, Activation de Windows, Imprimantes et appareils.
+   - Actions > Trouver un reglage Windows ; Ajoutes au demarrage, avec leur date.
+
+NOUVEAU EN 2.36
+   - Securite > Navigateurs et reseau ; Diagnostic > Coupures d'Internet.
+
+NOUVEAU EN 2.35
+   - Recherche et memoire > Alleger le PC : vieux installateurs, Bureau,
+     logiciels peu utilises. Deux nouvelles options d'entretien.
+
+NOUVEAU EN 2.34
+   - Les 25 reparations automatiques sont integrees (Actions).
+
+NOUVEAU EN 2.33
+   - 7 nouvelles reparations en un clic et 5 pannes reperees seules avec
+     la bonne reparation proposee (bouton "Reparer").
+
+NOUVEAU EN 2.32
+   - Actions > Reparations automatiques : 9 problemes courants regles seuls
+     ou signales, des que l'entretien automatique est active.
+
+NOUVEAU EN 2.31
+   - Sauvegarde : anciennes versions gardees, verification, retrouver et
+     restaurer un fichier (sans jamais ecraser).
+
+NOUVEAU EN 2.30
+   - Diagnostic : version de Windows et fin de support, PC pret pour
+     Windows 11 ?, codes d'erreur expliques, mises a jour echouees.
+   - Rapports : "Preparer un nouveau PC".
+
+NOUVEAU EN 2.29
+   - Rapports : "Ce mois-ci compare au mois dernier". Les premiers chiffres
+     apparaissent apres quelques jours d'utilisation.
+
+NOUVEAU EN 2.28
+   - En anglais, les diagnostics, l'auto-test et les messages du service
+     sont maintenant traduits aussi.
+
+NOUVEAU EN 2.27
+   - Version portable : Parametres > Version portable > choisir la cle USB >
+     "Creer la version portable". Sur un autre PC : ouvrir le dossier
+     "STONY AI portable" de la cle et double-cliquer sur Ouvrir-STONY-AI.vbs.
+   - Interface en anglais : Parametres > Langue / Language.
+
+NOUVEAU EN 2.26
+   - Si Ollama pose probleme : LM Studio est maintenant pris en charge (Parametres >
+     Fournisseur IA > LM Studio, puis "Detecter les modeles").
+   - Assistant : niveau des explications, questions suggerees, export.
+   - Diagnostic : ecrans bleus expliques.
+
+NOUVEAU EN 2.25
+   - Diagnostic : Wi-Fi (signal, securite, coupures), test de debit, sante de la
+     batterie, pilotes en erreur, "mon PC est-il assez puissant ?".
+
+NOUVEAU EN 2.24
+   - Parametres : texte plus grand, contraste, lecture a voix haute, visite guidee,
+     mini-fenetre, protection des reglages (copie quotidienne, restauration).
+   - Assistant : bouton "Dicter".
+
+NOUVEAU EN 2.23
+   - Securite : score sur 100 explique, taches planifiees suspectes, nouveaux ports,
+     "mon PC est-il pret si je le perds ?". Lecture seule.
+
+NOUVEAU EN 2.22
+   - Assistant : "pourquoi mon pc est lent ?" donne une analyse immediate.
+   - Diagnostic : ou est passe mon espace, prevision du disque plein.
+
+NOUVEAU EN 2.21
+   - Rapports : "Rapport pour un technicien" a envoyer si besoin (donnees personnelles masquees).
+   - Parametres : exporter / importer mes reglages (nouveau PC).
+   - Ctrl+Maj+K : palette de commandes.
+
+NOUVEAU EN 2.20
+   - Assistant : case "Se souvenir de nos conversations" (sur ce PC).
+   - Taches : routines (ex. "Fin de journee" a 18 h : entretien + sauvegarde + bilan).
+   - Vue d'ensemble : resume du jour, "Ne pas deranger", ce que STONY AI a fait.
+
+NOUVEAU EN 2.19 - REPARATIONS GUIDEES (page Actions)
+   Internet bloque, imprimante coincee, plus de son, barre des taches figee,
+   fichiers Windows abimes : un bouton "Reparer...", une confirmation, et Windows
+   demande son autorisation si besoin.
+
+NOUVEAU EN 2.18
+   - Assistant : "trouve le pdf de la facture d'avril" retrouve le fichier.
+   - Recherche et memoire : fichiers en double (mis a la corbeille, recuperables).
+   - Actions : mises a jour des logiciels en un clic, et ce qui ralentit le demarrage.
+
+NOUVEAU EN 2.17 - SAUVEGARDE AUTOMATIQUE
+   Branche une cle USB ou un disque externe, puis sur la Vue d'ensemble :
+   carte "Sauvegarde automatique" > choisis le disque et les dossiers > Activer.
+   Ensuite, chaque fois que le disque est branche, STONY AI copie seul les
+   fichiers nouveaux ou modifies. Il ne supprime jamais rien.
+
+NOUVEAU EN 2.15 - ENTRETIEN AUTOMATIQUE
+   Sur la Vue d'ensemble, coche "Activer l'entretien automatique" : STONY AI nettoie
+   ensuite seul les fichiers temporaires et relance la connexion si elle se bloque,
+   sans te redemander. Option : ranger les vieux Telechargements (annulable).
+
+FACULTATIF - recherche par le sens dans la memoire de connaissance :
+   ollama pull nomic-embed-text
+
+Details, verifications et limites : AUDIT-STONY-AI-2.14.md

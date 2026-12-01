@@ -1,0 +1,256 @@
+﻿param([switch]$NoLaunch, [switch]$EnableAutoStart, [switch]$DisableAutoStart)
+$ErrorActionPreference = 'Stop'
+if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
+    Write-Host ''
+    Write-Host 'Installation impossible : Windows a bride PowerShell (mode restreint).' -ForegroundColor Red
+    Write-Host 'Cause habituelle : Smart App Control est active. Ouvrez Securite Windows > Controle des applications et du navigateur > Parametres de Smart App Control > Desactive, puis relancez cette commande.' -ForegroundColor Yellow
+    exit 2
+}
+if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA indisponible.' }
+if ($EnableAutoStart -and $DisableAutoStart) { throw 'Choisissez EnableAutoStart ou DisableAutoStart, pas les deux.' }
+$source = [IO.Path]::GetFullPath($(if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path })).TrimEnd('\')
+$installRoot = Join-Path $env:LOCALAPPDATA 'Programs\STONY AI'
+$installRoot = [IO.Path]::GetFullPath($installRoot).TrimEnd('\')
+$expectedInstallRoot = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetFullPath($env:LOCALAPPDATA)) 'Programs\STONY AI')).TrimEnd('\')
+if (-not [string]::Equals($installRoot, $expectedInstallRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Chemin local invalide.' }
+
+# Ancienne instance qui ne répond plus (bloquée, ou lancée en arrière-plan par le démarrage automatique) :
+# on cherche uniquement les processus PowerShell qui exécutent StonyAI.ps1 et on demande l'accord avant de les arrêter.
+# Aucun autre programme n'est touché. Si aucun processus STONY AI n'existe, le fichier active.port est périmé.
+function Stop-StonyInstances($portFile, $reason) {
+    $procs = @()
+    try { $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ProcessId -ne $PID -and [string]$_.CommandLine -match 'StonyAI\.ps1' }) }
+    catch { throw "$reason Fermez STONY AI (icône près de l’horloge, ou Gestionnaire des tâches) puis relancez l’installation." }
+    if (-not $procs.Count) { Remove-Item -LiteralPath $portFile -Force -ErrorAction SilentlyContinue; Write-Host 'Aucune instance STONY AI en cours : ancien fichier de lancement supprimé.'; return }
+    Write-Host "$reason Instance(s) STONY AI trouvée(s) : PID $((@($procs | ForEach-Object { $_.ProcessId })) -join ', ')." -ForegroundColor Yellow
+    $answer = Read-Host 'Arrêter cette ancienne instance de STONY AI pour continuer la mise à jour ? (tapez O pour oui, N pour non ; Entrée = oui)'
+    if ($answer -match '^(n|non|no)$') { throw "Installation annulée : fermez STONY AI puis relancez l’installation." }
+    foreach ($p in $procs) { try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop } catch {} }
+    for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 250; if (-not @($procs | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }).Count) { break } }
+    if (@($procs | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }).Count) { throw "L’ancienne instance de STONY AI ne s’est pas arrêtée. Fermez-la depuis le Gestionnaire des tâches puis relancez l’installation." }
+    Remove-Item -LiteralPath $portFile -Force -ErrorAction SilentlyContinue
+    Write-Host 'Ancienne instance de STONY AI arrêtée.' -ForegroundColor Green
+}
+
+function Stop-ExistingService {
+    $portFile = Join-Path $env:APPDATA 'STONY AI\active.port'
+    if (-not (Test-Path -LiteralPath $portFile)) { return }
+    try { $port = [int](Get-Content -LiteralPath $portFile -Raw -ErrorAction Stop) } catch { throw "Le fichier active.port est illisible. Fermez STONY AI avant de relancer l’installation." }
+    if ($port -lt 1 -or $port -gt 65535) { throw "Le port actif de STONY AI est invalide. Fermez STONY AI avant de relancer l’installation." }
+    $url = "http://127.0.0.1:$port/"
+    # Fichier laissé par un lancement précédent qui s'est arrêté brutalement : si rien n'écoute sur ce port,
+    # aucune instance ne tourne. On supprime ce fichier périmé au lieu de bloquer l'installation.
+    $listening = $false
+    try { $tcp = [Net.Sockets.TcpClient]::new(); $listening = $tcp.ConnectAsync('127.0.0.1', $port).Wait(1500) -and $tcp.Connected; $tcp.Dispose() } catch { $listening = $false }
+    if (-not $listening) { Remove-Item -LiteralPath $portFile -Force -ErrorAction SilentlyContinue; Write-Host 'Ancien fichier de lancement périmé supprimé (aucune instance active).'; return }
+    try { $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop }
+    catch { Stop-StonyInstances $portFile 'STONY AI semble encore actif, mais son interface locale ne répond pas.'; return }
+    $match = [regex]::Match([string]$page.Content, 'const TOKEN="([a-f0-9]+)"')
+    if (-not $match.Success) { Stop-StonyInstances $portFile 'Le programme qui occupe ce port ne répond pas comme STONY AI.'; return }
+    try {
+        Invoke-WebRequest -Uri ($url + 'api/quit') -Method Get -Headers @{ 'X-Stony-Token' = $match.Groups[1].Value } -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop | Out-Null
+    } catch { Stop-StonyInstances $portFile "STONY AI n’a pas accepté sa demande d’arrêt."; return }
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        try { Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 1 -ErrorAction Stop | Out-Null }
+        catch { return }
+        if (-not (Test-Path -LiteralPath $portFile)) { return }
+    }
+    Stop-StonyInstances $portFile "STONY AI ne s’est pas arrêté à temps."
+}
+
+Stop-ExistingService
+# Correctif : d'anciennes copies de STONY AI pouvaient rester en arrière-plan sans répondre. Elles sont arrêtées ici
+# (uniquement les processus qui exécutent StonyAI.ps1 ; aucun autre programme n'est touché).
+try {
+    $stale = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ProcessId -ne $PID -and [string]$_.CommandLine -match 'StonyAI\.ps1' -and [string]$_.CommandLine -notmatch '-Portable' })
+    if ($stale.Count) { foreach ($sp in $stale) { try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction Stop } catch {} }; Start-Sleep -Milliseconds 800; Write-Host "Anciennes copies de STONY AI arrêtées : $($stale.Count)." -ForegroundColor Green }
+} catch {}
+New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
+$files = @('StonyAI.ps1','Start-StonyAI.cmd','Lancer-STONY-AI-silencieux.vbs','Ouvrir-STONY-AI.vbs','README.md','AUDIT-STONY-AI-2.14.md','Install-STONY-AI.ps1','Uninstall-STONY-AI.ps1','assets','docs','ui')
+foreach ($item in $files) {
+    $from = Join-Path $source $item
+    # Le paquet contient le logo officiel STONY AI (hexagone) : il est toujours installé, pour remplacer tout ancien logo.
+    if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $installRoot -Recurse -Force }
+}
+# Retire la « marque du web » (Zone.Identifier) héritée du zip téléchargé, sur la copie installée uniquement.
+# Cela évite les avertissements SmartScreen aux lancements suivants. Cela ne contourne PAS Smart App Control,
+# qui bloque tout script non signé tant qu'il est activé (voir README, section Smart App Control).
+Get-ChildItem -LiteralPath $installRoot -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
+
+# Mise a jour livree sans interface : on reutilise l'interface 2.13 deja presente sur ce PC.
+# Ordre : installation precedente (deja en place) puis dossiers Telechargements, Bureau et Documents.
+function Test-StonyUi($dir) {
+    $html = Join-Path $dir 'ui\index.html'
+    if (-not (Test-Path -LiteralPath $html -PathType Leaf)) { return $false }
+    try { $c = Get-Content -LiteralPath $html -Raw -Encoding UTF8 } catch { return $false }
+    return ($c -match 'CARTE SYST' -and $c -match '__APP_VERSION__' -and $c -match 's-cloud-consent')
+}
+if (-not (Test-StonyUi $installRoot)) {
+    $roots = @((Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads'), ([Environment]::GetFolderPath('Desktop')), ([Environment]::GetFolderPath('MyDocuments'))) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    Write-Host "Recherche de l'interface STONY AI 2.13 deja presente sur ce PC (Telechargements, Bureau, Documents)..."
+    $found = @()
+    foreach ($r in $roots) {
+        $found += @(Get-ChildItem -LiteralPath $r -Filter 'index.html' -Recurse -Depth 5 -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'ui' } | ForEach-Object { $_.Directory.Parent.FullName } | Where-Object { Test-StonyUi $_ })
+    }
+    $found = @($found | Select-Object -Unique | Sort-Object { (Get-Item -LiteralPath (Join-Path $_ 'ui\index.html')).LastWriteTime } -Descending)
+    if (-not $found.Count) {
+        throw "Interface introuvable. Copiez le dossier 'ui' de votre STONY AI 2.13 a cote de ce fichier Install-STONY-AI.ps1, puis relancez l'installation."
+    }
+    $uiSource = $found[0]
+    Write-Host "Interface trouvee : $uiSource" -ForegroundColor Green
+    $ok = Read-Host "Utiliser cette interface ? (O/n, defaut O)"
+    if ($ok -match '^(n|non|no)$') { throw "Installation annulee. Copiez le dossier 'ui' voulu a cote de Install-STONY-AI.ps1 puis relancez." }
+    Copy-Item -LiteralPath (Join-Path $uiSource 'ui') -Destination $installRoot -Recurse -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'assets\stony-logo.png')) -and (Test-Path -LiteralPath (Join-Path $uiSource 'assets'))) { Copy-Item -LiteralPath (Join-Path $uiSource 'assets') -Destination $installRoot -Recurse -Force }
+    Get-ChildItem -LiteralPath $installRoot -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
+}
+foreach ($required in @('StonyAI.ps1','Ouvrir-STONY-AI.vbs','assets\stony-logo.ico','Start-StonyAI.cmd','README.md','AUDIT-STONY-AI-2.14.md','assets\stony-logo.png','ui\index.html')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $installRoot $required) -PathType Leaf)) { throw "Installation incomplete : $required manquant." }
+}
+$installedHtml = Get-Content -LiteralPath (Join-Path $installRoot 'ui\index.html') -Raw -Encoding UTF8
+$installedBackend = Get-Content -LiteralPath (Join-Path $installRoot 'StonyAI.ps1') -Raw -Encoding UTF8
+# Correctif : le contrôle cherchait « 3.1.0 » dans le serveur, texte absent depuis la 3.2.0 : l'installation échouait à tort. On compare maintenant la version réelle du paquet, et on dit quel repère manque.
+$expectedVer = [regex]::Match((Get-Content -LiteralPath (Join-Path $source 'StonyAI.ps1') -Raw -Encoding UTF8), "\`$AppVersion = '([^']+)'").Groups[1].Value
+$installedVer = [regex]::Match($installedBackend, "\`$AppVersion = '([^']+)'").Groups[1].Value
+if (-not $expectedVer -or $installedVer -ne $expectedVer) { throw "Le service installé est en version '$installedVer' au lieu de '$expectedVer'. Fermez STONY AI puis relancez l'installation." }
+$markers = @(
+    @('html', 'CARTE SYSTÈME'),
+    @('html', 'projectToMission\(\)'),
+    @('html', 'researchUnsupported\(text\)'),
+    @('html', 'Tâches Agent PC enregistrées'),
+    @('html', 's-cloud-consent'),
+    @('html', '__APP_VERSION__'),
+    @('serveur', '/api/activity'),
+    @('html', 'p-guide'),
+    @('serveur', '/api/focus'),
+    @('html', 'upgrade-card'),
+    @('serveur', '/api/activation'),
+    @('html', 'usage-card'),
+    @('serveur', '/api/netaudit'),
+    @('html', 'outage-card'),
+    @('serveur', '/api/lighten/unused'),
+    @('html', 'lighten-card'),
+    @('serveur', 'defender_update'),
+    @('serveur', 'wu_reset'),
+    @('html', 'function afRepair'),
+    @('serveur', '/api/autofix'),
+    @('html', 'autofix-card'),
+    @('serveur', '/api/backup/restore'),
+    @('html', 'bk-tools'),
+    @('serveur', '/api/errorcode'),
+    @('html', 'windows-card'),
+    @('serveur', '/api/compare'),
+    @('html', 'compare-card'),
+    @('serveur', '/api/portable/create'),
+    @('html', 'portable-card'),
+    @('html', 'const EN_BE='),
+    @('serveur', '/api/powerfit'),
+    @('html', 'wifi-card'),
+    @('serveur', '/api/data/health'),
+    @('html', 'a11y-card'),
+    @('serveur', '/api/security/score'),
+    @('html', 'secscore-card'),
+    @('serveur', '/api/slow'),
+    @('html', 'space-card'),
+    @('serveur', '/api/report/html'),
+    @('html', 'settings-io-card'),
+    @('serveur', '/api/routines'),
+    @('html', 'routine-card'),
+    @('serveur', '/api/repairs'),
+    @('html', 'repair-card'),
+    @('serveur', '/api/files/find'),
+    @('html', 'find-card'),
+    @('serveur', '/api/backup/tick'),
+    @('html', 'backup-card'),
+    @('serveur', '/api/selftest'),
+    @('html', 'selftest-card'),
+    @('serveur', '/api/maintenance/tick'),
+    @('html', 'maint-card'),
+    @('serveur', '/api/computer/resume'),
+    @('serveur', 'xai-provider-key\.bin'),
+    @('serveur', '/api/knowledge/search'),
+    @('html', 'knowledge-card')
+)
+$missing = @($markers | Where-Object { $t = $(if ($_[0] -eq 'html') { $installedHtml } else { $installedBackend }); $t -notmatch $_[1] } | ForEach-Object { $_[0] + ' : ' + $_[1] })
+if ($missing.Count) { throw ("Fichiers installés incomplets (version $installedVer). Repère(s) absent(s) : " + ($missing -join ' ; ')) }
+
+$menuDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\STONY AI'
+New-Item -ItemType Directory -Path $menuDir -Force | Out-Null
+$shell = New-Object -ComObject WScript.Shell
+$shortcutPath = Join-Path $menuDir 'STONY AI.lnk'
+$shortcut = $shell.CreateShortcut($shortcutPath)
+# Raccourcis « comme une application » : un clic ouvre l'interface STONY AI dans sa propre fenêtre, sans console PowerShell.
+function New-StonyShortcut($path) {
+    $sc = $shell.CreateShortcut($path)
+    $sc.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
+    $sc.Arguments = '"' + (Join-Path $installRoot 'Ouvrir-STONY-AI.vbs') + '"'
+    $sc.WorkingDirectory = $installRoot
+    $sc.IconLocation = (Join-Path $installRoot 'assets\stony-logo.ico') + ',0'
+    $sc.Description = 'STONY AI : santé et assistance du PC'
+    $sc.Save()
+}
+New-StonyShortcut $shortcutPath
+$desktopDir = [Environment]::GetFolderPath('Desktop')
+if ($desktopDir -and (Test-Path -LiteralPath $desktopDir)) { New-StonyShortcut (Join-Path $desktopDir 'STONY AI.lnk'); Write-Host 'Icône STONY AI créée sur le Bureau et dans le menu Démarrer.' }
+
+$startupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
+$startupShortcutPath = Join-Path $startupDir 'STONY AI.lnk'
+if ($EnableAutoStart -or $DisableAutoStart -or -not (Test-Path -LiteralPath $startupShortcutPath)) {
+    if (-not $EnableAutoStart -and -not $DisableAutoStart -and -not $NoLaunch) {
+        $autoAnswer = Read-Host "Lancer STONY AI automatiquement à chaque ouverture de session ? (tapez O pour oui, N pour non ; Entrée = oui)"
+        if ($autoAnswer -notmatch '^(n|non|no)$') { $EnableAutoStart = $true }
+    }
+    if ($EnableAutoStart) {
+        New-Item -ItemType Directory -Path $startupDir -Force | Out-Null
+        $startup = $shell.CreateShortcut($startupShortcutPath)
+        $startup.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
+        $startup.Arguments = '"' + (Join-Path $installRoot 'Lancer-STONY-AI-silencieux.vbs') + '"'
+        $startup.WorkingDirectory = $installRoot
+        $startup.Save()
+        Write-Host 'Démarrage automatique activé.'
+    } elseif ($DisableAutoStart -and (Test-Path -LiteralPath $startupShortcutPath)) {
+        Remove-Item -LiteralPath $startupShortcutPath -Force
+        Write-Host 'Démarrage automatique désactivé.'
+    } else {
+        Write-Host "Démarrage automatique désactivé. Pour l’activer plus tard : Install-STONY-AI.ps1 -EnableAutoStart."
+    }
+} else {
+    Write-Host 'Le démarrage automatique existant est conservé.'
+}
+
+Write-Host "STONY AI 1.0.0 installé dans : $installRoot"
+# STONY AI apparaît dans Paramètres > Applications > Applications installées, avec sa désinstallation
+# (clé de l'utilisateur seulement, aucun droit administrateur).
+if ($env:OS -eq 'Windows_NT') {
+    try {
+        $uk = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STONY AI'
+        if (-not (Test-Path -LiteralPath $uk)) { New-Item -Path $uk -Force | Out-Null }
+        $sizeKb = [int]((Get-ChildItem -LiteralPath $installRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum / 1KB)
+        $verTxt = [regex]::Match([IO.File]::ReadAllText((Join-Path $installRoot 'StonyAI.ps1')), "\`$AppVersion = '([^']+)'").Groups[1].Value
+        $vals = [ordered]@{ DisplayName = 'STONY AI'; DisplayVersion = $verTxt; Publisher = 'Elie Stone'; DisplayIcon = (Join-Path $installRoot 'assets\stony-logo.ico'); InstallLocation = $installRoot
+            UninstallString = ('"' + (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') + '" -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $installRoot 'Uninstall-STONY-AI.ps1') + '"') }
+        foreach ($k in $vals.Keys) { New-ItemProperty -Path $uk -Name $k -Value $vals[$k] -PropertyType String -Force | Out-Null }
+        foreach ($k in 'NoModify', 'NoRepair') { New-ItemProperty -Path $uk -Name $k -Value 1 -PropertyType DWord -Force | Out-Null }
+        New-ItemProperty -Path $uk -Name 'EstimatedSize' -Value $sizeKb -PropertyType DWord -Force | Out-Null
+    } catch {}
+}
+# Correctif : vérification de l'installation et rafraîchissement des icônes de Windows.
+$checks = @(
+    @('Programme STONY AI', (Test-Path -LiteralPath (Join-Path $installRoot 'StonyAI.ps1'))),
+    @('Interface', (Test-Path -LiteralPath (Join-Path $installRoot 'ui\index.html'))),
+    @('Icône', (Test-Path -LiteralPath (Join-Path $installRoot 'assets\stony-logo.ico'))),
+    @('Raccourci du menu Démarrer', (Test-Path -LiteralPath $shortcutPath)),
+    @('Désinstallation dans Windows', ($env:OS -ne 'Windows_NT' -or (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STONY AI')))
+)
+$missing = @($checks | Where-Object { -not $_[1] } | ForEach-Object { $_[0] })
+if ($missing.Count) { Write-Host ('À vérifier : ' + ($missing -join ', ') + '.') -ForegroundColor Yellow } else { Write-Host 'Vérification : tout est en place.' -ForegroundColor Green }
+if ($env:OS -eq 'Windows_NT') { try { Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\ie4uinit.exe') -ArgumentList '-show' -WindowStyle Hidden -ErrorAction Stop } catch {} }
+if (-not $NoLaunch) {
+    $launch = Read-Host 'Lancer STONY AI maintenant pour son premier bilan en lecture seule ? (tapez O pour oui, N pour non ; Entrée = oui)'
+    if ($launch -notmatch '^(n|non|no)$') {
+        $scriptPath = Join-Path $installRoot 'StonyAI.ps1'
+        Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $installRoot 'Ouvrir-STONY-AI.vbs') + '"') -WorkingDirectory $installRoot
+    }
+}
