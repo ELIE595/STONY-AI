@@ -10,7 +10,6 @@ $script:BackgroundTaskSchedulerState = [ordered]@{
     history = [System.Collections.Generic.List[object]]::new()
     startedAt = $null
 }
-
 $script:DomainTargets = [ordered]@{
     sauvegarde = @('Dossier de sauvegarde', 'Derniere sauvegarde', 'Source de sauvegarde', 'Version restauree', 'Espace de sauvegarde', 'Integrite des fichiers', 'Date de retention', 'Clé de copie', 'Chemin de restauration', 'Journal de sauvegarde')
     entretien = @('Fichiers temporaires', 'Cache DNS', 'Rapports anciens', 'Telechargements anciens', 'Caches applicatifs', 'Bureau', 'Installateurs anciens', 'Fichiers inutilises', 'Frequence du nettoyage', 'Journal d entretien')
