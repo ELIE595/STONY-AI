@@ -34,6 +34,30 @@ Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
 
+## Catalogue d'arrière-plan
+
+Le dépôt contient 1 200 tâches d'arrière-plan distinctes, générées sans placeholder ni doublon, dans les domaines sauvegarde, entretien, diagnostic, réparation, interface, IA, première utilisation, confidentialité, sécurité, réseau, sauvegarde du PC et accessibilité.
+
+- L'ordonnanceur utilise au maximum 2 tâches simultanées par défaut.
+- Les budgets sont bornés à 20 % de CPU et 128 Mo de mémoire.
+- Les tâches modérément risquées exigent un consentement; elles ne sont pas ajoutées automatiquement.
+- Les actions sensibles restent soumises aux confirmations, aux dossiers autorisés et aux protections locales déjà présentes.
+- `/api/task-catalog` permet de lire, filtrer et compter les tâches.
+- `/api/task-scheduler` permet de sélectionner, mettre en file, lancer, suspendre, reprendre ou arrêter les tâches.
+- L'action `stop` vide la file et interrompt l'ordonnanceur.
+
+Regénérer l'inventaire:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Catalog\Generate-BackgroundTaskCatalog.ps1
+```
+
+Tester le catalogue et l'ordonnanceur:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Tests\Run-All.ps1
+```
+
 ## Version 1.0.0 — première version publique (Édition Microsoft Store)
 
 > La 1.0.0 est la première version publique. Elle reprend tout le travail des versions de développement 2.x à 1.0.0, listées plus bas pour l'historique.

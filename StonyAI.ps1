@@ -168,6 +168,17 @@ $S = [hashtable]::Synchronized(@{
 try { $nf = Join-Path $Data 'notif.json'; if (Test-Path -LiteralPath $nf) { $nj = Get-Content -LiteralPath $nf -Raw -Encoding UTF8 | ConvertFrom-Json; $S.DigestOn = [bool]$nj.digest; if ($nj.hour) { $S.DigestHour = [int]$nj.hour } } } catch {}
 $S.MaintLock = [object]::new(); $S.ProcSampleAt = $null; $S.SpacePaths = @(); $S.ReportPaths = @(); $S.BattOn = $false; $S.BattAt = $null; $S.RoutineLock = [object]::new(); $S.StartedAt = Get-Date; $S.QuietUntil = $null; $S.QuietLoaded = $null; $S.RepairJobs = [hashtable]::Synchronized(@{}); $S.WgJobs = [hashtable]::Synchronized(@{}); $S.FindLast = @(); $S.DupPaths = @(); $S.BackupLock = [object]::new(); $S.BackupRunning = $false; $S.BackupProgress = @{ copied = 0; scanned = 0; mb = 0.0 }
 
+# Catalogue extensible des tâches d'arrière-plan et ordonnanceur borné.
+try {
+    $BackgroundTaskCatalogModule = Join-Path $Root 'Catalog\BackgroundTaskCatalog.ps1'
+    if (Test-Path -LiteralPath $BackgroundTaskCatalogModule -PathType Leaf) {
+        . $BackgroundTaskCatalogModule
+        Initialize-BackgroundTaskScheduler -MaxConcurrent 2 -CpuBudgetPercent 20 -MemoryBudgetMb 128 | Out-Null
+    }
+} catch {
+    Oops 'BackgroundTaskCatalog' $_
+}
+
 # Echantillonneur : mesures reelles a intervalle configurable, historique borne a 30 minutes. $null si illisible.
 $sampler = {
     param($S)
@@ -6638,6 +6649,51 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/data/health' { Send (DataHealth) }
                 '/api/data/restore' { $in = Body; Send (DataRestore ([string]$in.file)) }
                 '/api/data/snapshot' { $n = DataSnapshot $true; Send @{ ok = $true; files = $n } }
+                '/api/task-catalog' {
+                    $catalogAll = @(Get-BackgroundTaskCatalog)
+                    $domain = [string]$req.QueryString['domain']
+                    $query = [string]$req.QueryString['q']
+                    $limit = 200
+                    try { $limit = [math]::Max(1, [math]::Min(200, [int]$req.QueryString['limit'])) } catch {}
+                    $catalogItems = @($catalogAll)
+                    if ($domain) { $catalogItems = @($catalogItems | Where-Object { $_.domain -eq $domain }) }
+                    if ($query) { $catalogItems = @($catalogItems | Where-Object { ([string]$_.title + ' ' + [string]$_.description) -match [regex]::Escape($query) }) }
+                    $integrity = Test-BackgroundTaskCatalogIntegrity -Catalog $catalogAll
+                    Send @{ version = '1.0'; total = $catalogAll.Count; returned = [math]::Min($catalogItems.Count, $limit); minimum1000 = [bool]$integrity.minimum1000; uniqueIds = [int]$integrity.uniqueIds; uniqueSignatures = [int]$integrity.uniqueSignatures; hasDuplicates = [bool]$integrity.hasDuplicates; items = @($catalogItems | Select-Object -First $limit) }
+                }
+                '/api/task-scheduler' {
+                    if ($req.HttpMethod -eq 'POST') {
+                        $in = Body
+                        switch ([string]$in.action) {
+                            'select' {
+                                $limit = 10; try { $limit = [math]::Max(1, [math]::Min(20, [int]$in.limit)) } catch {}
+                                Send @{ ok = $true; items = @(Select-BackgroundTasks -Limit $limit); status = (Get-BackgroundTaskSchedulerStatus) }
+                            }
+                            'queue' {
+                                $catalogAll = @(Get-BackgroundTaskCatalog)
+                                $added = 0
+                                if ([string]$in.id) {
+                                    $one = @($catalogAll | Where-Object { $_.id -eq [string]$in.id })[0]
+                                    if (-not $one) { Send @{ ok = $false; error = 'Tache inconnue.' } 404 } else { Add-BackgroundTaskToScheduler -Task $one; $added = 1; Send @{ ok = $true; added = $added; status = (Get-BackgroundTaskSchedulerStatus) } }
+                                } else {
+                                    $domain = [string]$in.domain
+                                    $limit = 10; try { $limit = [math]::Max(1, [math]::Min(20, [int]$in.limit)) } catch {}
+                                    $eligible = @($catalogAll)
+                                    if ($domain) { $eligible = @($eligible | Where-Object { $_.domain -eq $domain }) }
+                                    foreach ($task in @($eligible | Sort-Object @{ Expression = 'priority'; Descending = $true } | Select-Object -First $limit)) {
+                                        if (-not [bool]$task.consentRequired) { Add-BackgroundTaskToScheduler -Task $task; $added++ }
+                                    }
+                                    Send @{ ok = $true; added = $added; status = (Get-BackgroundTaskSchedulerStatus) }
+                                }
+                            }
+                            'run' { Send @{ ok = $true; status = (Invoke-BackgroundTaskSchedulerTick) } }
+                            'pause' { Send @{ ok = $true; status = (Set-BackgroundTaskSchedulerPaused $true) } }
+                            'resume' { Send @{ ok = $true; status = (Set-BackgroundTaskSchedulerPaused $false) } }
+                            'stop' { Send @{ ok = $true; status = (Stop-BackgroundTaskScheduler) } }
+                            default { Send @{ ok = $false; error = 'Action inconnue.' } 400 }
+                        }
+                    } else { Send (Get-BackgroundTaskSchedulerStatus) }
+                }
                 '/api/net/wifi' { try { Send (WifiInfo) } catch { Send @{ connected = $false; note = $_.Exception.Message } } }
                 '/api/net/speed' {
                     if ($req.HttpMethod -eq 'POST') { $in = Body; if (-not $in.confirm) { Send @{ ok = $false; error = 'Accord requis : le test télécharge environ 20 Mo.' } 400 } elseif ($S.Panic) { Send @{ ok = $false; error = 'Arrêt d''urgence actif.' } 400 } else { Send (SpeedTest) } }
