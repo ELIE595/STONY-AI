@@ -9,6 +9,10 @@ $script:BackgroundTaskSchedulerState = [ordered]@{
     queue = [System.Collections.Generic.List[object]]::new()
     history = [System.Collections.Generic.List[object]]::new()
     startedAt = $null
+    stateFile = $null
+    approvals = [System.Collections.Generic.Dictionary[string,bool]]::new()
+    dependencies = [System.Collections.Generic.Dictionary[string,string[]]]::new()
+    unavailable = [System.Collections.Generic.Dictionary[string,string]]::new()
 }
 $script:DomainTargets = [ordered]@{
     sauvegarde = @('Dossier de sauvegarde', 'Derniere sauvegarde', 'Source de sauvegarde', 'Version restauree', 'Espace de sauvegarde', 'Integrite des fichiers', 'Date de retention', 'Clé de copie', 'Chemin de restauration', 'Journal de sauvegarde')
@@ -99,7 +103,7 @@ function Get-BackgroundTaskCatalog {
 }
 
 function Initialize-BackgroundTaskScheduler {
-    param([int]$MaxConcurrent = 2, [int]$CpuBudgetPercent = 20, [int]$MemoryBudgetMb = 128)
+    param([int]$MaxConcurrent = 2, [int]$CpuBudgetPercent = 20, [int]$MemoryBudgetMb = 128, [string]$StateFile)
     $script:BackgroundTaskSchedulerState.maxConcurrent = [math]::Max(1, [math]::Min(2, $MaxConcurrent))
     $script:BackgroundTaskSchedulerState.cpuBudgetPercent = [math]::Max(1, [math]::Min(20, $CpuBudgetPercent))
     $script:BackgroundTaskSchedulerState.memoryBudgetMb = [math]::Max(32, [math]::Min(128, $MemoryBudgetMb))
@@ -108,7 +112,43 @@ function Initialize-BackgroundTaskScheduler {
     $script:BackgroundTaskSchedulerState.queue.Clear()
     $script:BackgroundTaskSchedulerState.history.Clear()
     $script:BackgroundTaskSchedulerState.startedAt = (Get-Date).ToString('o')
+    $script:BackgroundTaskSchedulerState.stateFile = $StateFile
+    $script:BackgroundTaskSchedulerState.history.Clear()
+    $script:BackgroundTaskSchedulerState.queue.Clear()
+    $script:BackgroundTaskSchedulerState.running.Clear()
+    if ($StateFile -and (Test-Path -LiteralPath $StateFile -PathType Leaf)) {
+        try {
+            $saved = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($StateFile))
+            $script:BackgroundTaskSchedulerState.paused = [bool]$saved.paused
+            foreach ($task in @($saved.queue)) { $script:BackgroundTaskSchedulerState.queue.Add($task) }
+            foreach ($item in @($saved.history)) { $script:BackgroundTaskSchedulerState.history.Add($item) }
+            foreach ($id in @($saved.approvedIds)) { $script:BackgroundTaskSchedulerState.approvals[$id] = $true }
+            foreach ($dependency in @($saved.dependencies)) {
+                $script:BackgroundTaskSchedulerState.dependencies[[string]$dependency.id] = @($dependency.dependsOn)
+            }
+        } catch {}
+    }
     Get-BackgroundTaskSchedulerStatus
+}
+
+function Save-BackgroundTaskSchedulerState {
+    $path = $script:BackgroundTaskSchedulerState.stateFile
+    if (-not $path) { return }
+    $directory = Split-Path -Parent $path
+    if ($directory -and -not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
+    $approved = @($script:BackgroundTaskSchedulerState.approvals.Keys)
+    $dependencies = @($script:BackgroundTaskSchedulerState.dependencies.GetEnumerator() | ForEach-Object { @{ id = $_.Key; dependsOn = @($_.Value) } })
+    $data = [ordered]@{
+        paused = [bool]$script:BackgroundTaskSchedulerState.paused
+        queue = @($script:BackgroundTaskSchedulerState.queue)
+        history = @($script:BackgroundTaskSchedulerState.history)
+        approvedIds = @($approved)
+        dependencies = @($dependencies)
+        updatedAt = (Get-Date).ToString('o')
+    }
+    $tmp = $path + '.tmp'
+    [IO.File]::WriteAllText($tmp, (ConvertTo-Json -InputObject $data -Depth 8), [Text.UTF8Encoding]::new($false))
+    Move-Item -LiteralPath $tmp -Destination $path -Force
 }
 
 function Add-BackgroundTaskToScheduler {
@@ -134,6 +174,7 @@ function Add-BackgroundTaskToScheduler {
         }
         $script:BackgroundTaskSchedulerState.queue.Add($copy)
     }
+    Save-BackgroundTaskSchedulerState
 }
 
 function Select-BackgroundTasks {
@@ -145,8 +186,21 @@ function Select-BackgroundTasks {
         Select-Object -First $limit)
 }
 
+function Test-BackgroundTaskDependenciesReady {
+    param([Parameter(Mandatory)]$Task)
+    $storedDependencies = $script:BackgroundTaskSchedulerState.dependencies[[string]$Task.id]
+    if ($null -eq $storedDependencies) { return $true }
+    $dependencyIds = @($storedDependencies)
+    if ($dependencyIds.Count -eq 0) { return $true }
+    $completedIds = @($script:BackgroundTaskSchedulerState.history | Where-Object { $_.status -eq 'completed' } | ForEach-Object { [string]$_.id })
+    foreach ($dependencyId in $dependencyIds) {
+        if ($completedIds -notcontains [string]$dependencyId) { return $false }
+    }
+    $true
+}
+
 function Invoke-BackgroundTaskSchedulerTick {
-    param([switch]$AllowConsentTasks)
+    param([switch]$AllowConsentTasks, [hashtable]$Adapters = @{})
     if ($script:BackgroundTaskSchedulerState.paused) { return Get-BackgroundTaskSchedulerStatus }
 
     $availableSlots = [math]::Max(0, $script:BackgroundTaskSchedulerState.maxConcurrent - $script:BackgroundTaskSchedulerState.running.Count)
@@ -155,11 +209,47 @@ function Invoke-BackgroundTaskSchedulerTick {
     $candidate = @(
         $script:BackgroundTaskSchedulerState.queue |
         Sort-Object @{ Expression = 'priority'; Descending = $true }, @{ Expression = 'queuedAt'; Descending = $false } |
-        Where-Object { $AllowConsentTasks -or -not $_.consentRequired } |
+        Where-Object { (-not $_.consentRequired) -or $AllowConsentTasks -or $script:BackgroundTaskSchedulerState.approvals.ContainsKey([string]$_.id) } |
         Select-Object -First $availableSlots
     )
 
     foreach ($task in $candidate) {
+        if (-not (Test-BackgroundTaskDependenciesReady -Task $task)) {
+            $script:BackgroundTaskSchedulerState.unavailable[[string]$task.id] = 'Dépendance non terminée.'
+            continue
+        }
+        $startTime = Get-Date
+        $adapterAvailable = $Adapters.ContainsKey([string]$task.operation)
+        $domainAdapter = $Adapters.ContainsKey([string]$task.domain)
+        $targetAdapterKey = ('{0}:{1}:{2}' -f $task.domain, $task.target, $task.operation)
+        $exactAdapter = $Adapters.ContainsKey($targetAdapterKey)
+        $resultText = 'Contrôle local terminé : aucune modification appliquée.'
+        $statusText = 'completed'
+        $errorText = $null
+        $durationMs = 0
+        $cpuMs = 0
+        $memoryMb = [int]$task.memoryMbEstimate
+        $adapter = $null
+        if ($exactAdapter) { $adapter = $Adapters[$targetAdapterKey] }
+        elseif ($adapterAvailable) { $adapter = $Adapters[[string]$task.operation] }
+        elseif ($domainAdapter) { $adapter = $Adapters[[string]$task.domain] }
+        if ($null -ne $adapter) {
+            try {
+                $beforeCpu = [Environment]::WorkingSet
+                $value = & $adapter $task
+                $durationMs = [math]::Max(1, [int]((Get-Date) - $startTime).TotalMilliseconds)
+                $cpuMs = [math]::Max(0, [int]((Get-Date) - $startTime).TotalMilliseconds)
+                $memoryMb = [math]::Max(0, [int](([Environment]::WorkingSet - $beforeCpu) / 1MB))
+                if ($null -ne $value) { $resultText = [string]$value }
+            } catch {
+                $statusText = 'failed'
+                $errorText = $_.Exception.Message
+                $durationMs = [math]::Max(1, [int]((Get-Date) - $startTime).TotalMilliseconds)
+            }
+        } else {
+            $script:BackgroundTaskSchedulerState.unavailable[[string]$task.id] = 'Adaptateur local non disponible.'
+            $statusText = 'unavailable'
+        }
         $started = [pscustomobject]@{
             id = [string]$task.id
             title = [string]$task.title
@@ -179,8 +269,14 @@ function Invoke-BackgroundTaskSchedulerTick {
             domain = [string]$started.domain
             target = [string]$started.target
             operation = [string]$started.operation
-            status = 'completed'
-            result = 'Contrôle local terminé : aucune modification appliquée.'
+            status = $statusText
+            result = $resultText
+            error = $errorText
+            durationMs = $durationMs
+            cpuEstimateMs = $cpuMs
+            memoryMb = $memoryMb
+            cpuBudgetPercent = [int]$script:BackgroundTaskSchedulerState.cpuBudgetPercent
+            memoryBudgetMb = [int]$script:BackgroundTaskSchedulerState.memoryBudgetMb
             endedAt = (Get-Date).ToString('o')
         }
         $script:BackgroundTaskSchedulerState.history.Insert(0, $finished)
@@ -189,12 +285,14 @@ function Invoke-BackgroundTaskSchedulerTick {
         }
         [void]$script:BackgroundTaskSchedulerState.running.Remove($started)
     }
+    Save-BackgroundTaskSchedulerState
     Get-BackgroundTaskSchedulerStatus
 }
 
 function Set-BackgroundTaskSchedulerPaused {
     param([bool]$Paused)
     $script:BackgroundTaskSchedulerState.paused = $Paused
+    Save-BackgroundTaskSchedulerState
     Get-BackgroundTaskSchedulerStatus
 }
 
@@ -202,6 +300,28 @@ function Stop-BackgroundTaskScheduler {
     $script:BackgroundTaskSchedulerState.paused = $true
     $script:BackgroundTaskSchedulerState.running.Clear()
     $script:BackgroundTaskSchedulerState.queue.Clear()
+    Save-BackgroundTaskSchedulerState
+    Get-BackgroundTaskSchedulerStatus
+}
+
+function Approve-BackgroundTask {
+    param([Parameter(Mandatory)][string]$TaskId)
+    $script:BackgroundTaskSchedulerState.approvals[$TaskId] = $true
+    Save-BackgroundTaskSchedulerState
+    Get-BackgroundTaskSchedulerStatus
+}
+
+function Revoke-BackgroundTaskApproval {
+    param([Parameter(Mandatory)][string]$TaskId)
+    [void]$script:BackgroundTaskSchedulerState.approvals.Remove($TaskId)
+    Save-BackgroundTaskSchedulerState
+    Get-BackgroundTaskSchedulerStatus
+}
+
+function Set-BackgroundTaskDependency {
+    param([Parameter(Mandatory)][string]$TaskId, [string[]]$DependencyIds)
+    $script:BackgroundTaskSchedulerState.dependencies[$TaskId] = @($DependencyIds)
+    Save-BackgroundTaskSchedulerState
     Get-BackgroundTaskSchedulerStatus
 }
 
@@ -216,6 +336,9 @@ function Get-BackgroundTaskSchedulerStatus {
         running = @($script:BackgroundTaskSchedulerState.running)
         queueCount = $script:BackgroundTaskSchedulerState.queue.Count
         history = @($script:BackgroundTaskSchedulerState.history)
+        approvedIds = @($script:BackgroundTaskSchedulerState.approvals.Keys)
+        unavailable = @($script:BackgroundTaskSchedulerState.unavailable.GetEnumerator() | ForEach-Object { @{ id = $_.Key; reason = $_.Value } })
+        dependencies = @($script:BackgroundTaskSchedulerState.dependencies.GetEnumerator() | ForEach-Object { @{ id = $_.Key; dependsOn = @($_.Value) } })
         startedAt = $script:BackgroundTaskSchedulerState.startedAt
     }
 }

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Catalogue des tâches d'arrière-plan</title>
+  <style>
+    :root{color-scheme:light;--bg:#f4f7fb;--panel:#fff;--text:#172033;--muted:#5d687a;--line:#d8e0eb;--brand:#2454a6;--ok:#18745a;--warn:#9a6500;--danger:#ad2c32}
+    body.dark{color-scheme:dark;--bg:#111827;--panel:#1f2937;--text:#f6f8fb;--muted:#bec7d6;--line:#435066;--brand:#80aaff;--ok:#65d3ac;--warn:#f2c46d;--danger:#ff9297}
+    *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}main{max-width:1180px;margin:auto;padding:24px}
+    h1{font-size:clamp(1.5rem,4vw,2.25rem);margin:.2em 0}.toolbar,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}.toolbar{display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:16px}.toolbar input,.toolbar select,.toolbar button,button{min-height:42px;border-radius:8px;border:1px solid var(--line);font:inherit}input,select{background:var(--panel);color:var(--text);padding:8px 10px}button{padding:8px 12px;background:var(--panel);color:var(--text);cursor:pointer}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.danger{color:var(--danger);border-color:var(--danger)}
+    .toolbar input{flex:1 1 260px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}.stat{padding:12px}.stat strong{display:block;font-size:1.35rem}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px}.card{padding:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px;vertical-align:top}th{font-size:.86rem}.risk-low{color:var(--ok)}.risk-consent{color:var(--warn)}.row-actions{display:flex;gap:6px;flex-wrap:wrap}.history{max-height:360px;overflow:auto}.history-item{border-left:3px solid var(--line);padding:6px 8px;margin:8px 0}.history-item.failed,.history-item.unavailable{border-left-color:var(--danger)}.history-item.completed{border-left-color:var(--ok)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}@media(max-width:800px){.layout{grid-template-columns:1fr}.toolbar{align-items:stretch}}
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="title">Catalogue des tâches d'arrière-plan</h1>
+  <p id="subtitle">Consultation locale, approbation explicite et historique vérifiable.</p>
+  <div class="toolbar" role="search" aria-label="Filtres du catalogue">
+    <label class="sr-only" for="query">Rechercher</label><input id="query" type="search" placeholder="Rechercher une tâche">
+    <label class="sr-only" for="domain">Domaine</label><select id="domain"><option value="">Tous les domaines</option></select>
+    <button id="refresh" type="button">Actualiser</button>
+    <button id="queue" type="button" class="primary">Mettre en file</button>
+    <button id="run" type="button">Exécuter le prochain lot</button>
+    <button id="pause" type="button">Pause</button>
+    <button id="resume" type="button">Reprendre</button>
+    <button id="stop" type="button" class="danger">Arrêt d'urgence</button>
+    <button id="theme" type="button" aria-pressed="false">Thème sombre</button>
+    <button id="lang" type="button" lang="en">English</button>
+  </div>
+  <section class="stats" aria-label="État du catalogue">
+    <div class="card stat"><span id="totalLabel">Tâches</span><strong id="total">—</strong></div>
+    <div class="card stat"><span id="runningLabel">En cours</span><strong id="running">—</strong></div>
+    <div class="card stat"><span id="queueLabel">En file</span><strong id="queueCount">—</strong></div>
+    <div class="card stat"><span id="limitLabel">Limite</span><strong id="limit">2</strong></div>
+  </section>
+  <div class="layout">
+    <section class="card" aria-labelledby="listTitle">
+      <h2 id="listTitle">Tâches</h2>
+      <div class="table-wrap"><table><thead><tr><th>Titre</th><th>Domaine</th><th>Risqué</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <aside class="card" aria-labelledby="historyTitle">
+      <h2 id="historyTitle">Historique</h2>
+      <div id="history" class="history" aria-live="polite"></div>
+    </aside>
+  </div>
+</main>
+<script>
+const TOKEN="__TOKEN__";
+const headers={"X-Stony-Token":TOKEN,"Content-Type":"application/json"};
+async function api(path,options={}){
+  const r=await fetch(path,{...options,headers:{...headers,...(options.headers||{})}});
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
+}
+function escapeHtml(v){const d=document.createElement("div");d.textContent=v==null?"":String(v);return d.innerHTML}
+async function load(){
+  const q=document.getElementById("query").value.trim(),domain=document.getElementById("domain").value;
+  const c=await api("/api/task-catalog?limit=200&q="+encodeURIComponent(q)+"&domain="+encodeURIComponent(domain));
+  document.getElementById("total").textContent=c.total;
+  const s=await api("/api/task-scheduler");
+  document.getElementById("running").textContent=s.runningCount;
+  document.getElementById("queueCount").textContent=s.queueCount;
+  document.getElementById("limit").textContent=s.maxConcurrent+" / "+s.cpuBudgetPercent+" % / "+s.memoryBudgetMb+" Mo";
+  const approved=new Set(s.approvedIds||[]);
+  document.getElementById("rows").innerHTML=c.items.map(t=>{
+    const consent=t.consentRequired&&!approved.has(t.id);
+    return `<tr><td><strong>${escapeHtml(t.title)}</strong><br><small>${escapeHtml(t.description)}</small></td><td>${escapeHtml(t.domain)}</td><td class="${consent?"risk-consent":"risk-low"}">${consent?"Consentement requis":"Sécurisée"}</td><td><div class="row-actions">${consent?`<button type="button" data-approve="${escapeHtml(t.id)}">Approuver</button>`:""}<button type="button" data-queue="${escapeHtml(t.id)}">Mettre en file</button></div></td></tr>`;
+  }).join("");
+  document.getElementById("history").innerHTML=(s.history||[]).map(h=>`<div class="history-item ${escapeHtml(h.status)}"><strong>${escapeHtml(h.title)}</strong><br><small>${escapeHtml(h.status)} · ${escapeHtml(h.durationMs||0)} ms · ${escapeHtml(h.memoryMb||0)} Mo</small><br>${escapeHtml(h.result||h.error||"")}</div>`).join("")||"<p>Aucune exécution.</p>";
+  const select=document.getElementById("domain"),current=select.value;
+  if(!select.dataset.loaded){const domains=[...new Set(c.items.map(x=>x.domain))];select.insertAdjacentHTML("beforeend",domains.map(d=>`<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join(""));select.dataset.loaded="1";select.value=current}
+}
+document.getElementById("query").addEventListener("input",()=>load());
+document.getElementById("domain").addEventListener("change",()=>load());
+document.getElementById("refresh").addEventListener("click",()=>load());
+document.getElementById("queue").addEventListener("click",async()=>{await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"queue",domain:document.getElementById("domain").value,limit:10})});load()});
+document.getElementById("run").addEventListener("click",async()=>{await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"run"})});load()});
+document.getElementById("pause").addEventListener("click",async()=>{await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"pause"})});load()});
+document.getElementById("resume").addEventListener("click",async()=>{await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"resume"})});load()});
+document.getElementById("stop").addEventListener("click",async()=>{if(confirm("Arrêter l'ordonnanceur et vider la file ?")){await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"stop"})});load()}});
+document.getElementById("theme").addEventListener("click",()=>{
+  document.body.classList.toggle("dark");
+  const dark=document.body.classList.contains("dark");
+  document.getElementById("theme").textContent=dark?"Thème clair":"Thème sombre";
+  document.getElementById("theme").setAttribute("aria-pressed",dark?"true":"false");
+  localStorage.setItem("stony-task-theme",dark?"dark":"light");
+});
+document.getElementById("lang").addEventListener("click",()=>{
+  const english=document.documentElement.lang==="fr";
+  document.documentElement.lang=english?"en":"fr";
+  document.getElementById("lang").textContent=english?"Français":"English";
+  document.getElementById("title").textContent=english?"Background task catalog":"Catalogue des tâches d'arrière-plan";
+  document.getElementById("subtitle").textContent=english?"Local review, explicit approval and verifiable history.":"Consultation locale, approbation explicite et historique vérifiable.";
+});
+if(localStorage.getItem("stony-task-theme")==="dark"){
+  document.body.classList.add("dark");
+  document.getElementById("theme").textContent="Thème clair";
+  document.getElementById("theme").setAttribute("aria-pressed","true");
+}
+document.getElementById("rows").addEventListener("click",async(e)=>{
+  const a=e.target.closest("[data-approve],[data-queue]");
+  if(!a)return;
+  if(a.dataset.approve)await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"approve",id:a.dataset.approve})});
+  if(a.dataset.queue)await api("/api/task-scheduler",{method:"POST",body:JSON.stringify({action:"queue",id:a.dataset.queue})});
+  load();
+});
+load().catch(e=>document.getElementById("history").textContent=e.message);
+</script>
+</body>
+</html>

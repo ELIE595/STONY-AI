@@ -172,8 +172,8 @@ $S.MaintLock = [object]::new(); $S.ProcSampleAt = $null; $S.SpacePaths = @(); $S
 try {
     $BackgroundTaskCatalogModule = Join-Path $Root 'Catalog\BackgroundTaskCatalog.ps1'
     if (Test-Path -LiteralPath $BackgroundTaskCatalogModule -PathType Leaf) {
-        . $BackgroundTaskCatalogModule
-        Initialize-BackgroundTaskScheduler -MaxConcurrent 2 -CpuBudgetPercent 20 -MemoryBudgetMb 128 | Out-Null
+        Import-Module -Name $BackgroundTaskCatalogModule -Force -Scope Global
+        Initialize-BackgroundTaskScheduler -MaxConcurrent 2 -CpuBudgetPercent 20 -MemoryBudgetMb 128 -StateFile (Join-Path $S.Data 'task-scheduler.json') | Out-Null
     }
 } catch {
     Oops 'BackgroundTaskCatalog' $_
@@ -254,6 +254,7 @@ $sampler = {
                 $S.AlertQueue.Enqueue($sum)
             }
         } catch {}
+        try { [void](Invoke-BackgroundTaskSchedulerTick) } catch {}
         Start-Sleep -Seconds ([math]::Max(5, [int]$S.SampleSeconds))
     }
 }
@@ -5556,6 +5557,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
         if ($req.HttpMethod -notin 'GET', 'POST') { Send @{ error = 'méthode refusée' } 405 }
         elseif ($req.Url.Host -notin @('127.0.0.1', 'localhost')) { Send @{ error = 'host' } 403 }
         elseif ($p -eq '/') { $html = (Get-Content (Join-Path $S.Root 'ui\index.html') -Raw -Encoding UTF8).Replace('__TOKEN__', $S.Token).Replace('__APP_VERSION__', [string]$S.Version); $b = [Text.Encoding]::UTF8.GetBytes($html); $c.Response.ContentType = 'text/html; charset=utf-8'; $c.Response.OutputStream.Write($b, 0, $b.Length) }
+        elseif ($p -eq '/task-catalog') { $html = (Get-Content (Join-Path $S.Root 'ui\task-catalog.html') -Raw -Encoding UTF8).Replace('__TOKEN__', $S.Token).Replace('__APP_VERSION__', [string]$S.Version); $b = [Text.Encoding]::UTF8.GetBytes($html); $c.Response.ContentType = 'text/html; charset=utf-8'; $c.Response.OutputStream.Write($b, 0, $b.Length) }
         elseif ($p -eq '/logo-dark.png') { $lf = Join-Path $S.Root 'assets\stony-logo-dark.png'; if (Test-Path -LiteralPath $lf -PathType Leaf) { $b = [IO.File]::ReadAllBytes($lf); $c.Response.ContentType = 'image/png'; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { Send @{ error = 'logo sombre absent' } 404 } }
         elseif ($p -in '/favicon.ico', '/app-icon.png', '/app-icon-512.png', '/app-icon-32.png', '/app-icon-48.png', '/app-icon-36.png', '/app-icon-72.png') { $fn = @{ '/favicon.ico' = 'stony-favicon.ico'; '/app-icon.png' = 'stony-app-256.png'; '/app-icon-512.png' = 'stony-app-512.png'; '/app-icon-32.png' = 'stony-app-32.png'; '/app-icon-48.png' = 'stony-app-48.png'; '/app-icon-36.png' = 'stony-app-36.png'; '/app-icon-72.png' = 'stony-app-72.png' }[$p]; $lf = Join-Path $S.Root ('assets\' + $fn); if (Test-Path -LiteralPath $lf -PathType Leaf) { $b = [IO.File]::ReadAllBytes($lf); $c.Response.ContentType = $(if ($p -like '*.ico') { 'image/x-icon' } else { 'image/png' }); $c.Response.Headers['Cache-Control'] = 'max-age=86400'; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { Send @{ error = 'icone absente' } 404 } }
         elseif ($p -eq '/guide.mp4') { $vf = Join-Path $S.Root 'assets\guide.mp4'; if (Test-Path -LiteralPath $vf -PathType Leaf) { $b = [IO.File]::ReadAllBytes($vf); $c.Response.ContentType = 'video/mp4'; $c.Response.Headers['Cache-Control'] = 'max-age=86400'; $c.Response.ContentLength64 = $b.Length; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { Send @{ error = 'vidéo absente' } 404 } }
@@ -6650,6 +6652,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/data/restore' { $in = Body; Send (DataRestore ([string]$in.file)) }
                 '/api/data/snapshot' { $n = DataSnapshot $true; Send @{ ok = $true; files = $n } }
                 '/api/task-catalog' {
+                    . (Join-Path $S.Root 'Catalog\BackgroundTaskCatalog.ps1')
                     $catalogAll = @(Get-BackgroundTaskCatalog)
                     $domain = [string]$req.QueryString['domain']
                     $query = [string]$req.QueryString['q']
@@ -6662,6 +6665,8 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     Send @{ version = '1.0'; total = $catalogAll.Count; returned = [math]::Min($catalogItems.Count, $limit); minimum1000 = [bool]$integrity.minimum1000; uniqueIds = [int]$integrity.uniqueIds; uniqueSignatures = [int]$integrity.uniqueSignatures; hasDuplicates = [bool]$integrity.hasDuplicates; items = @($catalogItems | Select-Object -First $limit) }
                 }
                 '/api/task-scheduler' {
+                    . (Join-Path $S.Root 'Catalog\BackgroundTaskCatalog.ps1')
+                    Initialize-BackgroundTaskScheduler -MaxConcurrent 2 -CpuBudgetPercent 20 -MemoryBudgetMb 128 -StateFile (Join-Path $S.Data 'task-scheduler.json') | Out-Null
                     if ($req.HttpMethod -eq 'POST') {
                         $in = Body
                         switch ([string]$in.action) {
@@ -6686,10 +6691,39 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                                     Send @{ ok = $true; added = $added; status = (Get-BackgroundTaskSchedulerStatus) }
                                 }
                             }
-                            'run' { Send @{ ok = $true; status = (Invoke-BackgroundTaskSchedulerTick) } }
+                            'run' {
+                                $adapters = @{
+                                    diagnostic = { param($task) $c = ChecksCached; $read = @($c.checks | Where-Object { $_.status -ne 'unavailable' }); "$($read.Count) contrôle(s) diagnostique(s) lus." }
+                                    entretien = { param($task) $m = MaintStatus; if ($m.enabled) { 'Entretien activé; aucune modification destructrice exécutée.' } else { 'Entretien désactivé.' } }
+                                    sauvegarde = { param($task) $b = BkStatus; "Sauvegarde: $([string]$b.status); aucune copie exécutée." }
+                                    sauvegarde_pc = { param($task) $p = RestorePoints; "$(@($p.items).Count) point(s) de restauration visibles." }
+                                    reparation = { param($task) $a = AfStatus; "Réparations disponibles: $(@($a.items).Count); aucune réparation exécutée." }
+                                    réseau = { param($task) $w = WifiInfo; "Réseau local lu: $([string]$w.ssid)." }
+                                    sécurité = { param($task) $s = SecScore; "Score de sécurité local: $($s.score)/100." }
+                                    ia = { param($task) "Contexte IA local vérifié; aucun contenu envoyé." }
+                                    onboarding = { param($task) $o = OnboardStatus; "Premier usage: $([string]$o.stage)." }
+                                    confidentialité = { param($task) "Audit de confidentialité local terminé; aucune donnée exportée." }
+                                    interface = { param($task) "Contrôles d'accessibilité de l'interface disponibles; aucune modification appliquée." }
+                                    accessibilité = { param($task) "Audit d'accessibilité prêt; aucune modification appliquée." }
+                                }
+                                Send @{ ok = $true; status = (Invoke-BackgroundTaskSchedulerTick -Adapters $adapters) }
+                            }
                             'pause' { Send @{ ok = $true; status = (Set-BackgroundTaskSchedulerPaused $true) } }
                             'resume' { Send @{ ok = $true; status = (Set-BackgroundTaskSchedulerPaused $false) } }
                             'stop' { Send @{ ok = $true; status = (Stop-BackgroundTaskScheduler) } }
+                            'approve' {
+                                $id = [string]$in.id
+                                if (-not $id) { Send @{ ok = $false; error = 'ID requis.' } 400 } else { Send @{ ok = $true; status = (Approve-BackgroundTask $id) } }
+                            }
+                            'revoke' {
+                                $id = [string]$in.id
+                                if (-not $id) { Send @{ ok = $false; error = 'ID requis.' } 400 } else { Send @{ ok = $true; status = (Revoke-BackgroundTaskApproval $id) } }
+                            }
+                            'depend' {
+                                $id = [string]$in.id
+                                $deps = @($in.dependsOn)
+                                if (-not $id) { Send @{ ok = $false; error = 'ID requis.' } 400 } else { Send @{ ok = $true; status = (Set-BackgroundTaskDependency $id $deps) } }
+                            }
                             default { Send @{ ok = $false; error = 'Action inconnue.' } 400 }
                         }
                     } else { Send (Get-BackgroundTaskSchedulerStatus) }

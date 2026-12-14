@@ -45,6 +45,8 @@ Le dépôt contient 1 200 tâches d'arrière-plan distinctes, générées sans p
 - `/api/task-catalog` permet de lire, filtrer et compter les tâches.
 - `/api/task-scheduler` permet de sélectionner, mettre en file, lancer, suspendre, reprendre ou arrêter les tâches.
 - L'action `stop` vide la file et interrompt l'ordonnanceur.
+- `/task-catalog` fournit une interface locale accessible avec recherche, filtre, approbation, file, historique, pause, reprise, arrêt d'urgence, thème sombre et bascule français/anglais.
+- Les résultats incluent durée, mémoire estimée, budget, état et erreur. Les états sont conservés localement dans `task-scheduler.json`.
 
 Regénérer l'inventaire:
 
