@@ -1,4 +1,19 @@
-﻿# STONY AI 1.0 — l'assistant qui veille sur votre PC Windows
+# STONY AI
+
+**A Windows PC assistant that monitors, cleans and repairs your PC, and explains everything in plain words.** Published on the Microsoft Store.
+
+- **Does on its own:** routine cleanup, common small repairs, monitoring, and backups to a USB key or drive once you set them up.
+- **Asks first:** bigger repairs, software updates, power plan changes.
+- **Never does:** close your programs, touch your documents without asking, run a command invented by AI, or send your data online without your consent.
+- **Runs locally:** everything happens on your PC, and no administrator rights are needed to install it.
+
+**Built with:** PowerShell, Windows Script Host (VBS launchers), HTML.
+
+_The full user guide below is in French._
+
+---
+
+# STONY AI 1.0 — l'assistant qui veille sur votre PC Windows
 
 **La promesse :** le médecin de votre PC, qui explique tout et ne touche à rien sans votre accord.
 
