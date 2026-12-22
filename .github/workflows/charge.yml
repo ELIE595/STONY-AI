@@ -1,0 +1,22 @@
+name: OMEGA — charge du serveur (100 000 PC fictifs)
+on: { push: { branches: [tests-windows], paths: ['charge/**'] } }
+jobs:
+  charge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: { JWT: 'secret-de-test-jetable-de-plus-de-32-caracteres', PGPASSWORD: essai }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          nproc; free -g | head -2
+          docker run -d --name pg --network host -e POSTGRES_PASSWORD=essai postgres:16 -c shared_buffers=256MB >/dev/null
+          for i in $(seq 40); do psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done; sleep 2
+          P="psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q"
+          $P -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; grant usage on schema public to service_role; alter default privileges in schema public grant all on tables to service_role; alter default privileges in schema public grant all on sequences to service_role; alter default privileges in schema public grant execute on functions to service_role;"
+          for f in serveur/supabase/migrations/*.sql; do $P -f $f; done
+          time $P -f charge/base.sql; $P -c "select pg_size_pretty(pg_database_size('postgres')) taille"
+          docker run -d --name pr --network host -e PGRST_DB_URI=postgres://postgres:essai@127.0.0.1:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=$JWT -e PGRST_DB_POOL=20 postgrest/postgrest:v12.2.3 >/dev/null; sleep 4
+          node --experimental-strip-types charge/charge.mjs
+          docker logs pr 2>&1 | tail -5
