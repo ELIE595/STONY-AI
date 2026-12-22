@@ -1,0 +1,10 @@
+name: NIGHTFALL — diagnostics Windows
+on: { push: { branches: [tests-windows], paths: ['diag/**'] } }
+jobs:
+  diagnostics:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\diag\windows-diag.ps1
