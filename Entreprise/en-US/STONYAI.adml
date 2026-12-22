@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>STONY AI</displayName>
+  <description>Company rules for STONY AI.</description>
+  <resources>
+    <stringTable>
+      <string id="STONYAI">STONY AI</string>
+      <string id="SUPPORTED_STONYAI_1_24">STONY AI 1.24.0 or later</string>
+      <string id="MaintenanceLocked">Enforce automatic maintenance</string>
+      <string id="MaintenanceLocked_Help">Enabled: STONY AI's automatic maintenance stays on and the employee cannot turn it off. The emergency stop button is always available.</string>
+      <string id="MaintenanceHours">Automatic maintenance time window</string>
+      <string id="MaintenanceHours_Help">Automatic maintenance only runs between these two hours (0 to 23). Example: 12 and 14, or 18 and 8 for overnight. Maintenance started by hand is still possible.</string>
+      <string id="ReportFolder">Shared folder for monthly reports</string>
+      <string id="ReportFolder_Help">Each month, STONY AI copies the monthly report (without user name) and a JSON summary to this folder. The PC name is used to name the files. Employee accounts must be able to write to this folder.</string>
+      <string id="OrganizationName">Company name</string>
+      <string id="OrganizationName_Help">Name shown to the employee next to managed settings.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaintenanceHours">
+        <decimalTextBox refId="MaintenanceHoursFrom" defaultValue="12">Start (hour)</decimalTextBox>
+        <decimalTextBox refId="MaintenanceHoursTo" defaultValue="14">End (hour)</decimalTextBox>
+      </presentation>
+      <presentation id="ReportFolder">
+        <textBox refId="ReportFolder"><label>Folder (example: \\server\STONY)</label></textBox>
+      </presentation>
+      <presentation id="OrganizationName">
+        <textBox refId="OrganizationName"><label>Name</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

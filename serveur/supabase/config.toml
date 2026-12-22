@@ -1,0 +1,4 @@
+# STONY AI — réglage de la fonction « api ».
+# La fonction fait sa propre vérification (clé d'installation, jeton admin) : la vérification JWT de Supabase est coupée.
+[functions.api]
+verify_jwt = false

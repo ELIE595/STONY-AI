@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>STONY AI</displayName>
+  <description>Règles d'entreprise pour STONY AI.</description>
+  <resources>
+    <stringTable>
+      <string id="STONYAI">STONY AI</string>
+      <string id="SUPPORTED_STONYAI_1_24">STONY AI 1.24.0 ou plus récent</string>
+      <string id="MaintenanceLocked">Imposer l'entretien automatique</string>
+      <string id="MaintenanceLocked_Help">Activé : l'entretien automatique de STONY AI reste allumé et l'employé ne peut pas le couper. Le bouton d'arrêt d'urgence reste toujours disponible.</string>
+      <string id="MaintenanceHours">Plage horaire de l'entretien automatique</string>
+      <string id="MaintenanceHours_Help">L'entretien automatique ne tourne qu'entre ces deux heures (0 à 23). Exemple : 12 et 14, ou 18 et 8 pour la nuit. Un entretien demandé à la main reste possible.</string>
+      <string id="ReportFolder">Dossier partagé des rapports mensuels</string>
+      <string id="ReportFolder_Help">Chaque mois, STONY AI copie le rapport du mois (sans nom d'utilisateur) et un résumé JSON dans ce dossier. Le nom du PC sert à nommer les fichiers. Les comptes des employés doivent pouvoir écrire dans ce dossier.</string>
+      <string id="OrganizationName">Nom de l'entreprise</string>
+      <string id="OrganizationName_Help">Nom affiché à l'employé à côté des réglages gérés.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaintenanceHours">
+        <decimalTextBox refId="MaintenanceHoursFrom" defaultValue="12">Début (heure)</decimalTextBox>
+        <decimalTextBox refId="MaintenanceHoursTo" defaultValue="14">Fin (heure)</decimalTextBox>
+      </presentation>
+      <presentation id="ReportFolder">
+        <textBox refId="ReportFolder"><label>Dossier (exemple : \\serveur\STONY)</label></textBox>
+      </presentation>
+      <presentation id="OrganizationName">
+        <textBox refId="OrganizationName"><label>Nom</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

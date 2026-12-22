@@ -1,0 +1,143 @@
+fr|mon pc rame depuis des semaines|slow-general
+fr|l'ordi met 5 minutes à démarrer|slow-boot
+fr|le disque est à 100% tout le temps|slow-disk100
+fr|le ventilateur fait un bruit d'avion|slow-fan-noise
+fr|plus de place sur le disque C|space-full
+fr|la corbeille prend trop de place|space-recycle
+fr|comment supprimer windows.old|space-windows-old
+fr|le wifi se coupe tout le temps|net-wifi-drops
+fr|connecté au wifi mais pas d'internet|net-wifi-no-internet
+fr|je ne trouve pas mon réseau wifi|net-wifi-not-found
+fr|internet est très lent|net-slow
+fr|j'ai oublié le mot de passe du wifi|net-wifi-password
+fr|l'imprimante n'imprime plus|print-wont-print
+fr|imprimante hors ligne|print-offline
+fr|comment scanner un document en pdf|print-scan-pdf
+fr|pas de son sur mon pc|audio-no-sound
+fr|mon micro ne marche pas|audio-mic
+fr|le son grésille|audio-crackle
+fr|mon casque n'a pas de son|audio-headphones
+fr|écran noir avec juste la souris au démarrage|boot-black-screen-cursor
+fr|le pc redémarre en boucle|boot-loop
+fr|le pc ne s'allume plus|boot-wont-start
+fr|écran bleu|crash-bsod
+fr|une appli ne répond plus|app-frozen
+fr|message dll manquante|crash-dll
+fr|windows update n'arrive pas à installer|wu-fails
+fr|quelle version de windows j'ai|wu-which-version
+fr|fin de windows 10|wu-win10-end
+fr|la batterie se vide vite|bat-drains
+fr|le portable ne charge plus|bat-not-charging
+fr|la batterie a gonflé|bat-swollen
+fr|le clavier tape les mauvaises lettres|input-keyboard-wrong
+fr|le pavé tactile ne marche plus|input-touchpad
+fr|comment faire une capture d'écran|input-screenshot
+fr|l'écran est flou|display-resolution
+fr|l'écran clignote|display-flicker
+fr|le deuxième écran n'est pas détecté|display-second-screen
+fr|la clé usb n'est pas reconnue|usb-not-recognised
+fr|le bluetooth ne se connecte pas|bt-wont-connect
+fr|j'ai supprimé un fichier par erreur|file-recycle-restore
+fr|comment sauvegarder mes photos|file-backup
+fr|j'ai un virus|sec-virus
+fr|on m'a appelé de la part de microsoft|sec-scam-call
+fr|un mail me demande mon mot de passe|sec-phishing
+fr|mon compte a été piraté|sec-account-hacked
+fr|j'ai oublié mon code pin|boot-password-forgotten
+fr|créer un compte pour mon enfant|acc-new-user
+fr|limiter le temps d'écran de mon fils|acc-parental
+fr|changer mon code pin|acc-pin
+fr|wifi de l'hôtel sans internet|net-wifi-captive
+fr|fenêtre invisible après avoir débranché l'écran|display-window-offscreen
+fr|teams affiche une page blanche|app-blank-white
+fr|imprimente bloquée|print-wont-print
+fr|le blutooth ne marche plus|bt-wont-connect
+fr|batteri qui se vide|bat-drains
+en|my wifi keeps dropping|net-wifi-drops
+en|no sound on my laptop|audio-no-sound
+es|no hay sonido|audio-no-sound
+es|la impresora no imprime|print-wont-print
+sw|kompyuta ni polepole|slow-general
+sw|hakuna sauti|audio-no-sound
+ar|لا يوجد صوت|audio-no-sound
+ar|الطابعة لا تطبع|print-wont-print
+fr|recette de cuisine|-
+fr|météo demain|-
+fr|qui a gagné le match|-
+fr|raconte moi une blague|-
+fr|bonjour|-
+fr|merci beaucoup|-
+sw|habari yako|-
+es|cómo estás|-
+ar|ما اسمك|-
+fr|capitale de la france|-
+fr|mon ordi est devenu super lent après la mise à jour|slow-after-update
+fr|je peux plus rien installer y a plus de place|space-full
+fr|le wifi marche sur mon téléphone mais pas sur le pc|net-wifi-no-internet
+fr|ça capte mal le wifi dans la chambre|net-wifi-weak
+fr|le pc s'éteint tout seul quand je joue|slow-overheat
+fr|le pc chauffe beaucoup|slow-overheat
+fr|il y a des pubs qui s'ouvrent partout dans le navigateur|sec-browser-hijack
+fr|chrome est super lent|slow-browser
+fr|trop d'onglets ouverts ça rame|app-too-many-tabs
+fr|mes fichiers sont chiffrés et on me demande une rançon|sec-ransomware
+fr|une fenêtre dit que mon pc est infecté avec un numéro à appeler|sec-scam-call
+fr|je ne peux plus me connecter à ma session|boot-password-forgotten
+fr|l'heure est fausse sur mon pc|boot-time-wrong
+fr|le pc se réveille tout seul la nuit|boot-wakes-alone
+fr|le pc met longtemps à s'éteindre|boot-shutdown-slow
+fr|la webcam ne marche pas|audio-camera
+fr|le son ne sort pas par la télé en hdmi|audio-hdmi
+fr|les icônes du bureau ont disparu|display-icons
+fr|l'écran est à l'envers|display-rotated
+fr|le texte est trop petit|display-too-small
+fr|ma souris ne bouge plus|input-mouse
+fr|le clavier ne marche plus du tout|input-keyboard-dead
+fr|je ne retrouve pas un fichier que j'avais enregistré|file-lost
+fr|comment récupérer mes photos de mon téléphone sur le pc|dev-phone-photos
+fr|comment zipper un dossier|file-zip
+fr|outlook ne reçoit plus les mails|net-outlook-mail
+fr|word s'est fermé et j'ai pas enregistré|app-office-unsaved
+fr|le microsoft store ne marche pas|app-store
+fr|un vieux programme ne marche plus sur windows 11|app-old-program
+fr|mettre à jour vers windows 11|wu-win11-upgrade
+fr|mon pc est lent au démarrage le matin|slow-boot
+fr|tout rame quand j'ouvre plusieurs programmes|slow-ram
+fr|le processeur est à 100%|slow-cpu-high
+fr|disque presque plein comment libérer|space-full
+fr|les téléchargements prennent toute la place|space-downloads
+fr|internet coupe toutes les 5 minutes|net-wifi-drops
+fr|le câble ethernet ne marche pas|net-ethernet
+fr|partage de connexion avec mon téléphone|net-hotspot
+fr|l'imprimante imprime des pages blanches|print-quality
+fr|installer une nouvelle imprimante|print-install
+fr|le son est trop faible même au maximum|audio-volume-low
+fr|les écouteurs ne sont pas détectés|audio-headphones
+fr|écran noir après la veille|boot-sleep-wont-wake
+fr|le pc redémarre tout seul sans raison|crash-restarts-alone
+fr|tout se fige pendant quelques secondes|crash-freeze
+fr|code erreur 0x80070005|crash-error-code
+fr|mise à jour qui redémarre en boucle|wu-restart-loop-update
+fr|la batterie ne tient plus la charge|bat-health
+fr|le mode avion ne se désactive pas|net-airplane
+fr|les touches font des caractères bizarres|input-keyboard-wrong
+fr|le pavé numérique ne marche pas|input-numlock
+fr|l'écran est trop sombre|display-brightness
+fr|brancher le pc sur un projecteur|display-projector
+fr|carte sd pas lue|dev-sd-card
+fr|un nouveau périphérique rend le pc lent|dev-new-device-slow
+fr|comment retrouver un fichier par son contenu|file-find-content
+fr|transférer mes fichiers vers un nouveau pc|file-new-pc
+fr|réinitialiser windows sans perdre mes fichiers|file-reset-pc
+fr|l'antivirus est désactivé|sec-antivirus-off
+fr|un site dit que la connexion n'est pas sécurisée|net-certificate
+en|printer says offline|print-offline
+en|laptop battery drains fast|bat-drains
+en|blue screen of death|crash-bsod
+es|el wifi se desconecta|net-wifi-drops
+es|el ordenador va muy lento|slow-general
+sw|wifi inakatika|net-wifi-drops
+sw|printa haichapishi|print-wont-print
+ar|الحاسوب بطيء جدا|slow-general
+ar|الواي فاي ينقطع|net-wifi-drops
+fr|quel temps fera-t-il ce week-end|-

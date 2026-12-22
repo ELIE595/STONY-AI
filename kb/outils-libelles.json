@@ -1,0 +1,827 @@
+﻿{
+ "card:oldpc": {
+  "fr": "Faire le bilan vieux PC",
+  "en": "Run the old PC check-up",
+  "kind": "card"
+ },
+ "lite": {
+  "fr": "Activer le mode « PC lent »",
+  "en": "Turn on “slow PC” mode",
+  "kind": "lite"
+ },
+ "card:slow": {
+  "fr": "Voir ce qui ralentit le PC maintenant",
+  "en": "See what is slowing the PC right now",
+  "kind": "card"
+ },
+ "card:space": {
+  "fr": "Où est passé mon espace ?",
+  "en": "Where did my space go?",
+  "kind": "card"
+ },
+ "card:bigfiles": {
+  "fr": "Trouver les gros fichiers et vidéos",
+  "en": "Find large files and videos",
+  "kind": "card"
+ },
+ "card:apps": {
+  "fr": "Voir la taille des logiciels installés",
+  "en": "See the size of installed software",
+  "kind": "card"
+ },
+ "card:dup": {
+  "fr": "Chercher les fichiers en double",
+  "en": "Look for duplicate files",
+  "kind": "card"
+ },
+ "card:onedrive": {
+  "fr": "OneDrive : place prise sur ce PC",
+  "en": "OneDrive: space used on this PC",
+  "kind": "card"
+ },
+ "card:lighten": {
+  "fr": "Alléger le PC (téléchargements, bureau, logiciels peu utilisés)",
+  "en": "Lighten the PC (downloads, desktop, rarely used software)",
+  "kind": "card"
+ },
+ "card:upgrade": {
+  "fr": "Place pour la prochaine grosse mise à jour",
+  "en": "Space for the next big update",
+  "kind": "card"
+ },
+ "card:diskp": {
+  "fr": "Santé et usure du disque",
+  "en": "Disk health and wear",
+  "kind": "card"
+ },
+ "card:maint": {
+  "fr": "Entretien automatique",
+  "en": "Automatic maintenance",
+  "kind": "card"
+ },
+ "card:backup": {
+  "fr": "Sauvegarde automatique de mes fichiers",
+  "en": "Automatic backup of my files",
+  "kind": "card"
+ },
+ "card:startup": {
+  "fr": "Voir les programmes au démarrage",
+  "en": "See startup programs",
+  "kind": "card"
+ },
+ "card:updates": {
+  "fr": "Mettre à jour les logiciels",
+  "en": "Update software",
+  "kind": "card"
+ },
+ "card:updchk": {
+  "fr": "Vérifier les mises à jour au démarrage",
+  "en": "Check for updates at startup",
+  "kind": "card"
+ },
+ "card:power": {
+  "fr": "Plan d'alimentation",
+  "en": "Power plan",
+  "kind": "card"
+ },
+ "card:restore": {
+  "fr": "Restauration du système",
+  "en": "System restore",
+  "kind": "card"
+ },
+ "card:autofix": {
+  "fr": "Réparations automatiques",
+  "en": "Automatic repairs",
+  "kind": "card"
+ },
+ "card:repairs": {
+  "fr": "Toutes les réparations guidées",
+  "en": "All guided repairs",
+  "kind": "card"
+ },
+ "card:settings": {
+  "fr": "Trouver un réglage Windows",
+  "en": "Find a Windows setting",
+  "kind": "card"
+ },
+ "card:windows": {
+  "fr": "Version de Windows, support et Windows 11",
+  "en": "Windows version, support and Windows 11",
+  "kind": "card"
+ },
+ "card:activation": {
+  "fr": "Activation de Windows",
+  "en": "Windows activation",
+  "kind": "card"
+ },
+ "card:errcode": {
+  "fr": "Expliquer un code d'erreur",
+  "en": "Explain an error code",
+  "kind": "card"
+ },
+ "card:bsod": {
+  "fr": "Écrans bleus et plantages expliqués",
+  "en": "Blue screens and crashes explained",
+  "kind": "card"
+ },
+ "card:wifi": {
+  "fr": "Réseau et Wi-Fi",
+  "en": "Network and Wi-Fi",
+  "kind": "card"
+ },
+ "card:battery": {
+  "fr": "État de la batterie",
+  "en": "Battery health",
+  "kind": "card"
+ },
+ "card:drivers": {
+  "fr": "Pilotes et périphériques",
+  "en": "Drivers and devices",
+  "kind": "card"
+ },
+ "card:devices": {
+  "fr": "Imprimantes et appareils",
+  "en": "Printers and devices",
+  "kind": "card"
+ },
+ "card:temp": {
+  "fr": "Température du PC",
+  "en": "PC temperature",
+  "kind": "card"
+ },
+ "card:security": {
+  "fr": "Score de sécurité",
+  "en": "Security score",
+  "kind": "card"
+ },
+ "card:lost": {
+  "fr": "Mon PC est-il prêt si je le perds ?",
+  "en": "Is my PC ready if I lose it?",
+  "kind": "card"
+ },
+ "card:find": {
+  "fr": "Retrouver un fichier",
+  "en": "Find a file",
+  "kind": "card"
+ },
+ "card:fullcheck": {
+  "fr": "Contrôle complet du PC",
+  "en": "Full PC check",
+  "kind": "card"
+ },
+ "card:howto": {
+  "fr": "Comment faire… sur Windows",
+  "en": "How to… on Windows",
+  "kind": "card"
+ },
+ "card:err": {
+  "fr": "Expliquer un message d'erreur",
+  "en": "Explain an error message",
+  "kind": "card"
+ },
+ "card:simplereport": {
+  "fr": "Bilan simple pour un proche",
+  "en": "Simple report for a relative",
+  "kind": "card"
+ },
+ "card:newpc": {
+  "fr": "Préparer un nouveau PC",
+  "en": "Prepare a new PC",
+  "kind": "card"
+ },
+ "card:fixapps": {
+  "fr": "Programme figé : le fermer",
+  "en": "Frozen program: close it",
+  "kind": "card"
+ },
+ "card:fixbr": {
+  "fr": "Navigateur : extensions, pubs, page détournée",
+  "en": "Browser: extensions, ads, hijacked page",
+  "kind": "card"
+ },
+ "card:fixwu": {
+  "fr": "Windows Update bloqué : codes d'erreur",
+  "en": "Windows Update stuck: error codes",
+  "kind": "card"
+ },
+ "card:fixdrv": {
+  "fr": "Trouver le bon pilote",
+  "en": "Find the right driver",
+  "kind": "card"
+ },
+ "card:fixbt": {
+  "fr": "Bluetooth : casque, souris, téléphone",
+  "en": "Bluetooth: headset, mouse, phone",
+  "kind": "card"
+ },
+ "card:fixdisp": {
+  "fr": "Écrans : deuxième écran, télé, projecteur",
+  "en": "Displays: second screen, TV, projector",
+  "kind": "card"
+ },
+ "card:fixscan": {
+  "fr": "Numériser avec le scanner",
+  "en": "Scan with the scanner",
+  "kind": "card"
+ },
+ "card:fixoffice": {
+  "fr": "Word, Excel, Outlook : dépannage",
+  "en": "Word, Excel, Outlook: troubleshooting",
+  "kind": "card"
+ },
+ "card:fixrescue": {
+  "fr": "Si le PC ne démarre plus : préparer les secours",
+  "en": "If the PC no longer starts: get ready",
+  "kind": "card"
+ },
+ "card:contentsearch": {
+  "fr": "Chercher un mot dans mes documents",
+  "en": "Search for a word in my documents",
+  "kind": "card"
+ },
+ "card:lostfile": {
+  "fr": "J'ai perdu ou supprimé un fichier",
+  "en": "I lost or deleted a file",
+  "kind": "card"
+ },
+ "card:routines": {
+  "fr": "Routines automatiques",
+  "en": "Automatic routines",
+  "kind": "card"
+ },
+ "action:clean_temp": {
+  "fr": "Nettoyer les fichiers temporaires",
+  "en": "Clean temporary files",
+  "kind": "action"
+ },
+ "action:flush_dns": {
+  "fr": "Vider le cache DNS",
+  "en": "Flush the DNS cache",
+  "kind": "action"
+ },
+ "action:fw_enable": {
+  "fr": "Activer le pare-feu Windows",
+  "en": "Enable Windows Firewall",
+  "kind": "action"
+ },
+ "action:defender_quickscan": {
+  "fr": "Analyse rapide Defender",
+  "en": "Defender quick scan",
+  "kind": "action"
+ },
+ "action:security_audit": {
+  "fr": "Audit de sécurité (lecture seule)",
+  "en": "Security audit (read-only)",
+  "kind": "action"
+ },
+ "action:win_update_scan": {
+  "fr": "Rechercher les mises à jour Windows",
+  "en": "Check for Windows updates",
+  "kind": "action"
+ },
+ "repair:restore_point": {
+  "fr": "Créer un point de restauration",
+  "en": "Create a restore point",
+  "kind": "repair"
+ },
+ "repair:system_files": {
+  "fr": "Réparer les fichiers de Windows",
+  "en": "Repair Windows files",
+  "kind": "repair"
+ },
+ "repair:network_reset": {
+  "fr": "Réparer la connexion Internet",
+  "en": "Repair the Internet connection",
+  "kind": "repair"
+ },
+ "repair:print_spooler": {
+  "fr": "Débloquer l'impression",
+  "en": "Unblock printing",
+  "kind": "repair"
+ },
+ "repair:audio_restart": {
+  "fr": "Relancer le son",
+  "en": "Restart sound",
+  "kind": "repair"
+ },
+ "repair:explorer_restart": {
+  "fr": "Relancer la barre des tâches",
+  "en": "Restart the taskbar",
+  "kind": "repair"
+ },
+ "repair:time_sync": {
+  "fr": "Remettre le PC à l'heure",
+  "en": "Set the PC clock right",
+  "kind": "repair"
+ },
+ "repair:wu_reset": {
+  "fr": "Remettre Windows Update en état",
+  "en": "Reset Windows Update",
+  "kind": "repair"
+ },
+ "repair:net_adapter": {
+  "fr": "Relancer la carte Wi-Fi",
+  "en": "Restart the Wi-Fi adapter",
+  "kind": "repair"
+ },
+ "repair:bluetooth_restart": {
+  "fr": "Relancer le Bluetooth",
+  "en": "Restart Bluetooth",
+  "kind": "repair"
+ },
+ "repair:search_restart": {
+  "fr": "Relancer la recherche Windows",
+  "en": "Restart Windows Search",
+  "kind": "repair"
+ },
+ "repair:store_reset": {
+  "fr": "Réparer le Microsoft Store",
+  "en": "Repair the Microsoft Store",
+  "kind": "repair"
+ },
+ "repair:icon_cache": {
+  "fr": "Reconstruire le cache des icônes",
+  "en": "Rebuild the icon cache",
+  "kind": "repair"
+ },
+ "repair:disk_check": {
+  "fr": "Vérifier le disque",
+  "en": "Check the disk",
+  "kind": "repair"
+ },
+ "repair:cleanup_updates": {
+  "fr": "Libérer l'espace des mises à jour",
+  "en": "Free up update space",
+  "kind": "repair"
+ },
+ "repair:pagefile_auto": {
+  "fr": "Mémoire virtuelle automatique",
+  "en": "Automatic virtual memory",
+  "kind": "repair"
+ },
+ "repair:defender_update": {
+  "fr": "Mettre à jour l'antivirus",
+  "en": "Update the antivirus",
+  "kind": "repair"
+ },
+ "repair:firewall_on": {
+  "fr": "Réactiver le pare-feu",
+  "en": "Re-enable the firewall",
+  "kind": "repair"
+ },
+ "repair:defender_scan": {
+  "fr": "Analyse rapide antivirus",
+  "en": "Antivirus quick scan",
+  "kind": "repair"
+ },
+ "repair:usb_suspend_off": {
+  "fr": "Empêcher la mise en veille des ports USB",
+  "en": "Prevent USB ports from sleeping",
+  "kind": "repair"
+ },
+ "repair:office_repair": {
+  "fr": "Réparation rapide d'Office",
+  "en": "Office quick repair",
+  "kind": "repair"
+ },
+ "repair:rescue_check": {
+  "fr": "Vérifier les secours de Windows",
+  "en": "Check Windows' recovery options",
+  "kind": "repair"
+ },
+ "repair:browser_policies_machine": {
+  "fr": "Retirer les réglages imposés aux navigateurs",
+  "en": "Remove settings imposed on browsers",
+  "kind": "repair"
+ },
+ "repair:gpu_updates": {
+  "fr": "Chercher un pilote graphique plus récent",
+  "en": "Look for a newer graphics driver",
+  "kind": "repair"
+ },
+ "set:display": {
+  "fr": "Paramètres Windows : Écran : luminosité, résolution, taille du texte",
+  "en": "Windows Settings: Display: brightness, resolution, text size",
+  "kind": "set"
+ },
+ "set:colors": {
+  "fr": "Paramètres Windows : Couleurs et mode sombre",
+  "en": "Windows Settings: Colors and dark mode",
+  "kind": "set"
+ },
+ "set:account": {
+  "fr": "Paramètres Windows : Votre compte",
+  "en": "Windows Settings: Your account",
+  "kind": "set"
+ },
+ "set:nightlight": {
+  "fr": "Paramètres Windows : Éclairage nocturne (lumière plus chaude le soir)",
+  "en": "Windows Settings: Night light (warmer light in the evening)",
+  "kind": "set"
+ },
+ "set:sound": {
+  "fr": "Paramètres Windows : Son : haut-parleurs, micro, volume",
+  "en": "Windows Settings: Sound: speakers, microphone, volume",
+  "kind": "set"
+ },
+ "set:notifications": {
+  "fr": "Paramètres Windows : Notifications",
+  "en": "Windows Settings: Notifications",
+  "kind": "set"
+ },
+ "set:power": {
+  "fr": "Paramètres Windows : Alimentation et mise en veille",
+  "en": "Windows Settings: Power and sleep",
+  "kind": "set"
+ },
+ "set:battery": {
+  "fr": "Paramètres Windows : Batterie et économiseur",
+  "en": "Windows Settings: Battery and saver",
+  "kind": "set"
+ },
+ "set:storage": {
+  "fr": "Paramètres Windows : Stockage (espace disque)",
+  "en": "Windows Settings: Storage (disk space)",
+  "kind": "set"
+ },
+ "set:bluetooth": {
+  "fr": "Paramètres Windows : Bluetooth et appareils",
+  "en": "Windows Settings: Bluetooth and devices",
+  "kind": "set"
+ },
+ "set:printers": {
+  "fr": "Paramètres Windows : Imprimantes et scanners",
+  "en": "Windows Settings: Printers and scanners",
+  "kind": "set"
+ },
+ "set:mouse": {
+  "fr": "Paramètres Windows : Souris et pavé tactile",
+  "en": "Windows Settings: Mouse and touchpad",
+  "kind": "set"
+ },
+ "set:typing": {
+  "fr": "Paramètres Windows : Clavier et saisie",
+  "en": "Windows Settings: Keyboard and typing",
+  "kind": "set"
+ },
+ "set:wifi": {
+  "fr": "Paramètres Windows : Wi-Fi",
+  "en": "Windows Settings: Wi-Fi",
+  "kind": "set"
+ },
+ "set:network": {
+  "fr": "Paramètres Windows : État du réseau",
+  "en": "Windows Settings: Network status",
+  "kind": "set"
+ },
+ "set:airplane": {
+  "fr": "Paramètres Windows : Mode avion",
+  "en": "Windows Settings: Airplane mode",
+  "kind": "set"
+ },
+ "set:taskbar": {
+  "fr": "Paramètres Windows : Barre des tâches",
+  "en": "Windows Settings: Taskbar",
+  "kind": "set"
+ },
+ "set:apps": {
+  "fr": "Paramètres Windows : Applications installées (désinstaller)",
+  "en": "Windows Settings: Installed apps (uninstall)",
+  "kind": "set"
+ },
+ "set:defaultapps": {
+  "fr": "Paramètres Windows : Applications par défaut",
+  "en": "Windows Settings: Default apps",
+  "kind": "set"
+ },
+ "set:startupapps": {
+  "fr": "Paramètres Windows : Applications au démarrage",
+  "en": "Windows Settings: Startup apps",
+  "kind": "set"
+ },
+ "set:signin": {
+  "fr": "Paramètres Windows : Options de connexion (code PIN, mot de passe)",
+  "en": "Windows Settings: Sign-in options (PIN, password)",
+  "kind": "set"
+ },
+ "set:datetime": {
+  "fr": "Paramètres Windows : Date et heure",
+  "en": "Windows Settings: Date and time",
+  "kind": "set"
+ },
+ "set:language": {
+  "fr": "Paramètres Windows : Langue et région",
+  "en": "Windows Settings: Language and region",
+  "kind": "set"
+ },
+ "set:accessibility": {
+  "fr": "Paramètres Windows : Accessibilité : taille du texte",
+  "en": "Windows Settings: Accessibility: text size",
+  "kind": "set"
+ },
+ "set:camera": {
+  "fr": "Paramètres Windows : Accès à la caméra",
+  "en": "Windows Settings: Camera access",
+  "kind": "set"
+ },
+ "set:microphone": {
+  "fr": "Paramètres Windows : Accès au micro",
+  "en": "Windows Settings: Microphone access",
+  "kind": "set"
+ },
+ "set:windowsupdate": {
+  "fr": "Paramètres Windows : Windows Update",
+  "en": "Windows Settings: Windows Update",
+  "kind": "set"
+ },
+ "set:security": {
+  "fr": "Paramètres Windows : Sécurité Windows (antivirus)",
+  "en": "Windows Settings: Windows Security (antivirus)",
+  "kind": "set"
+ },
+ "set:backup": {
+  "fr": "Paramètres Windows : Sauvegarde Windows",
+  "en": "Windows Settings: Windows Backup",
+  "kind": "set"
+ },
+ "set:recovery": {
+  "fr": "Paramètres Windows : Récupération (réinitialiser le PC)",
+  "en": "Windows Settings: Recovery (reset the PC)",
+  "kind": "set"
+ },
+ "set:activation": {
+  "fr": "Paramètres Windows : Activation de Windows",
+  "en": "Windows Settings: Windows activation",
+  "kind": "set"
+ },
+ "set:about": {
+  "fr": "Paramètres Windows : Informations système (nom du PC, caractéristiques)",
+  "en": "Windows Settings: System info (PC name, specs)",
+  "kind": "set"
+ },
+ "set:troubleshoot": {
+  "fr": "Paramètres Windows : Résolution des problèmes Windows",
+  "en": "Windows Settings: Windows troubleshooters",
+  "kind": "set"
+ },
+ "repair:net_usage": {
+  "fr": "Voir qui utilise Internet",
+  "en": "See what is using the Internet",
+  "kind": "repair"
+ },
+ "repair:wer_clean": {
+  "fr": "Supprimer les vieux rapports d'erreurs",
+  "en": "Delete old error reports",
+  "kind": "repair"
+ },
+ "repair:wu_hide": {
+  "fr": "Masquer la mise à jour qui échoue en boucle",
+  "en": "Hide the update that keeps failing",
+  "kind": "repair"
+ },
+ "repair:game_cache": {
+  "fr": "Vider les caches des jeux",
+  "en": "Empty game caches",
+  "kind": "repair"
+ },
+ "repair:memory_test": {
+  "fr": "Tester la mémoire",
+  "en": "Test the memory",
+  "kind": "repair"
+ },
+ "repair:display_settings": {
+  "fr": "Régler l'affichage",
+  "en": "Adjust the display",
+  "kind": "repair"
+ },
+ "repair:store_service": {
+  "fr": "Relancer le service du Microsoft Store",
+  "en": "Restart the Microsoft Store service",
+  "kind": "repair"
+ },
+ "repair:fastboot_off": {
+  "fr": "Couper le démarrage rapide",
+  "en": "Turn off fast startup",
+  "kind": "repair"
+ },
+ "repair:teams_cache": {
+  "fr": "Vider le cache de Teams",
+  "en": "Empty the Teams cache",
+  "kind": "repair"
+ },
+ "repair:privacy_open": {
+  "fr": "Ouvrir la confidentialité",
+  "en": "Open privacy settings",
+  "kind": "repair"
+ },
+ "repair:windows_reset": {
+  "fr": "Ramener les fenêtres perdues",
+  "en": "Bring back lost windows",
+  "kind": "repair"
+ },
+ "repair:webview2_page": {
+  "fr": "Télécharger WebView2 (site Microsoft)",
+  "en": "Download WebView2 (Microsoft site)",
+  "kind": "repair"
+ },
+ "repair:winupdate_open": {
+  "fr": "Ouvrir Windows Update",
+  "en": "Open Windows Update",
+  "kind": "repair"
+ },
+ "repair:bt_settings": {
+  "fr": "Réassocier un appareil Bluetooth",
+  "en": "Re-pair a Bluetooth device",
+  "kind": "repair"
+ },
+ "repair:sound_enhancements": {
+  "fr": "Couper les améliorations audio",
+  "en": "Turn off audio enhancements",
+  "kind": "repair"
+ },
+ "repair:wake_timers_off": {
+  "fr": "Bloquer les réveils programmés",
+  "en": "Block scheduled wake-ups",
+  "kind": "repair"
+ },
+ "repair:hibernate_after": {
+  "fr": "Hiberner après 2 h de veille",
+  "en": "Hibernate after 2 h of sleep",
+  "kind": "repair"
+ },
+ "repair:sysmain_off": {
+  "fr": "Mettre en pause le préchargement SysMain",
+  "en": "Pause SysMain prefetching",
+  "kind": "repair"
+ },
+ "repair:onedrive_storage": {
+  "fr": "Voir la place OneDrive en ligne",
+  "en": "See online OneDrive storage",
+  "kind": "repair"
+ },
+ "repair:start_bing_off": {
+  "fr": "Couper la recherche Bing du menu Démarrer",
+  "en": "Turn off Bing search in the Start menu",
+  "kind": "repair"
+ },
+ "repair:storage_sense_on": {
+  "fr": "Activer l'Assistant de stockage (réglages prudents)",
+  "en": "Turn on Storage Sense (careful settings)",
+  "kind": "repair"
+ },
+ "repair:default_apps": {
+  "fr": "Choisir les applications par défaut",
+  "en": "Choose default apps",
+  "kind": "repair"
+ },
+ "repair:outlook_scanpst": {
+  "fr": "Réparer le fichier Outlook (outil officiel)",
+  "en": "Repair the Outlook file (official tool)",
+  "kind": "repair"
+ },
+ "repair:accounts_open": {
+  "fr": "Voir les comptes du PC",
+  "en": "See the PC's accounts",
+  "kind": "repair"
+ },
+ "repair:wu_services": {
+  "fr": "Relancer les services de Windows Update",
+  "en": "Restart Windows Update services",
+  "kind": "repair"
+ },
+ "repair:driver_rollback": {
+  "fr": "Revenir à l'ancien pilote",
+  "en": "Go back to the previous driver",
+  "kind": "repair"
+ },
+ "repair:vpn_off": {
+  "fr": "Désactiver la carte VPN orpheline",
+  "en": "Disable the orphaned VPN adapter",
+  "kind": "repair"
+ },
+ "repair:cfa_on": {
+  "fr": "Activer les dossiers protégés",
+  "en": "Turn on controlled folder access",
+  "kind": "repair"
+ },
+ "repair:maker_support": {
+  "fr": "Ouvrir la page d'assistance du fabricant",
+  "en": "Open the manufacturer's support page",
+  "kind": "repair"
+ },
+ "repair:office_cache": {
+  "fr": "Remettre à zéro le cache d'Office",
+  "en": "Reset the Office cache",
+  "kind": "repair"
+ },
+ "repair:browser_newprofile": {
+  "fr": "Ouvrir le navigateur avec un profil neuf",
+  "en": "Open the browser with a new profile",
+  "kind": "repair"
+ },
+ "repair:language_open": {
+  "fr": "Régler la langue et le clavier",
+  "en": "Set language and keyboard",
+  "kind": "repair"
+ },
+ "repair:wifi_forget": {
+  "fr": "Oublier un réseau Wi-Fi",
+  "en": "Forget a Wi-Fi network",
+  "kind": "repair"
+ },
+ "repair:pin_reset": {
+  "fr": "Réparer le code PIN Windows Hello",
+  "en": "Repair the Windows Hello PIN",
+  "kind": "repair"
+ },
+ "repair:office_account": {
+  "fr": "Vérifier mon abonnement Office",
+  "en": "Check my Office subscription",
+  "kind": "repair"
+ },
+ "repair:hiber_reduce": {
+  "fr": "Réduire le fichier d'hibernation",
+  "en": "Shrink the hibernation file",
+  "kind": "repair"
+ },
+ "repair:signin_open": {
+  "fr": "Ouvrir les options de connexion",
+  "en": "Open sign-in options",
+  "kind": "repair"
+ },
+ "repair:do_cache": {
+  "fr": "Vider le cache des mises à jour partagées",
+  "en": "Empty the shared-updates cache",
+  "kind": "repair"
+ },
+ "repair:filehistory_open": {
+  "fr": "Ouvrir la sauvegarde de Windows",
+  "en": "Open Windows backup",
+  "kind": "repair"
+ },
+ "repair:pua_on": {
+  "fr": "Bloquer les applications indésirables",
+  "en": "Block unwanted apps",
+  "kind": "repair"
+ },
+ "repair:dns_auto": {
+  "fr": "Remettre le DNS en automatique",
+  "en": "Set DNS back to automatic",
+  "kind": "repair"
+ },
+ "repair:recovery_key_page": {
+  "fr": "Retrouver ma clé de récupération",
+  "en": "Find my recovery key",
+  "kind": "repair"
+ },
+ "repair:captive_open": {
+  "fr": "Ouvrir la page de connexion du Wi-Fi",
+  "en": "Open the Wi-Fi sign-in page",
+  "kind": "repair"
+ },
+ "card:scam": {
+  "fr": "Est-ce une arnaque ?",
+  "en": "Is it a scam?",
+  "kind": "card"
+ },
+ "repair:ads_off": {
+  "fr": "Couper les publicités de Windows",
+  "en": "Turn off Windows ads",
+  "kind": "repair"
+ },
+ "repair:datetime_open": {
+  "fr": "Régler la date et l'heure",
+  "en": "Set date and time",
+  "kind": "repair"
+ },
+ "repair:apps_open": {
+  "fr": "Voir les applications installées",
+  "en": "See installed apps",
+  "kind": "repair"
+ },
+ "repair:restore_on": {
+  "fr": "Activer la restauration du système",
+  "en": "Turn on System Restore",
+  "kind": "repair"
+ },
+ "repair:hosts_reset": {
+  "fr": "Remettre le fichier hosts d'origine",
+  "en": "Restore the original hosts file",
+  "kind": "repair"
+ },
+ "repair:vcredist_page": {
+  "fr": "Télécharger Visual C++ (site Microsoft)",
+  "en": "Download Visual C++ (Microsoft site)",
+  "kind": "repair"
+ },
+ "repair:start_repair": {
+  "fr": "Réparer le menu Démarrer et la recherche",
+  "en": "Repair the Start menu and search",
+  "kind": "repair"
+ },
+ "repair:printers_open": {
+  "fr": "Ouvrir Imprimantes et scanners",
+  "en": "Open Printers & scanners",
+  "kind": "repair"
+ }
+}

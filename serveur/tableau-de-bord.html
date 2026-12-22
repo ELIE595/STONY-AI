@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https: http://127.0.0.1:*">
+<title>STONY AI — espace admin</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#5d6676;--line:#dde1e7;--acc:#2a5c9a;--bad:#b3261e;--ok:#1b7a43}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf0;--mute:#9aa3b2;--line:#2c3340;--acc:#7fb0ef;--bad:#f2867e;--ok:#6fd39b}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}h1{margin:0;font-size:20px}h3{margin:0 0 8px}
+main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+input.w{min-width:min(340px,100%)}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}button.sec{background:transparent;color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{background:transparent;color:var(--acc)}nav button[aria-selected=true]{background:var(--acc);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi b{display:block;font-size:28px}.kpi span{color:var(--mute);font-size:13px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--mute);font-weight:600;font-size:13px}
+.note{color:var(--mute);font-size:13px}.err{color:var(--bad)}.okc{color:var(--ok)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;max-height:200px;overflow:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>STONY AI — espace admin</h1><div class="note">Page ouverte depuis votre PC. La session et le jeton admin restent dans cet onglet (effacés à sa fermeture) et ne sont envoyés qu'à votre serveur.</div></header>
+<main>
+<section class="card" id="login-card">
+  <h3>Connexion</h3>
+  <div class="row"><input class="w" id="url" placeholder="Adresse du serveur, ex. https://xxxx.supabase.co/functions/v1/api" aria-label="Adresse du serveur"></div>
+  <div class="row" style="margin-top:8px"><input class="w" id="email" type="email" autocomplete="email" placeholder="Votre adresse e-mail" aria-label="Adresse e-mail"><button id="send">Recevoir un code</button></div>
+  <div class="row" id="code-row" style="margin-top:8px" hidden><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code à 6 chiffres" aria-label="Code reçu"><button id="verify">Se connecter</button></div>
+  <p class="note">Le propriétaire (adresse STONY_OWNER_EMAIL) doit en plus donner le jeton admin. Les personnes du support répondent aux messages sans jeton.</p>
+</section>
+<section class="card" id="session-card" hidden>
+  <div class="row" style="justify-content:space-between"><div><b id="who"></b> <span class="pill" id="role"></span></div><div class="row"><button class="sec" id="logout">Se déconnecter</button></div></div>
+  <div class="row" id="tok-row" style="margin-top:8px" hidden><input class="w" id="tok" type="password" autocomplete="off" placeholder="Jeton admin (STONY_ADMIN_TOKEN)" aria-label="Jeton admin"><button id="tok-ok">Valider le jeton</button></div>
+  <nav id="tabs" style="margin-top:12px" role="tablist"></nav>
+</section>
+<p id="msg" class="note" role="status" aria-live="polite" style="margin:0"></p>
+
+<section id="v-tickets" class="card" hidden>
+  <div class="row"><h3 style="margin:0">Messages des utilisateurs</h3><select id="tk-st" aria-label="Filtre"><option value="ouvert">Ouverts</option><option value="en_cours">En cours</option><option value="resolu">Résolus</option><option value="ferme">Fermés</option><option value="">Tous</option></select><button class="sec" id="tk-load">Actualiser</button></div>
+  <div id="tk-list"></div>
+</section>
+<div id="v-stats" hidden style="display:grid;gap:16px">
+  <section class="card"><div class="kpis" id="kpis"></div></section>
+  <div class="grid2">
+    <section class="card"><h3>Pays</h3><div class="tw"><table id="t-pays"></table></div></section>
+    <section class="card"><h3>Versions</h3><div class="tw"><table id="t-ver"></table></div></section>
+    <section class="card"><h3>Pages les plus ouvertes (30 jours)</h3><div class="tw"><table id="t-pages"></table></div></section>
+    <section class="card"><h3>Réparations (30 jours)</h3><div class="tw"><table id="t-rep"></table></div></section>
+    <section class="card"><h3>Plantages (7 jours)</h3><div class="tw"><table id="t-crash"></table></div></section>
+  </div>
+</div>
+<section id="v-users" class="card" hidden>
+  <div class="row"><h3 style="margin:0">Utilisateurs</h3><input id="u-q" placeholder="Chercher une adresse" aria-label="Chercher"><button class="sec" id="u-load">Chercher</button></div>
+  <div class="tw"><table id="t-users"></table></div><div class="row"><button class="sec" id="u-more">Suivants</button></div>
+</section>
+<section id="v-pcs" class="card" hidden>
+  <h3>PC (installations connues du serveur)</h3><p class="note">Identifiant raccourci. Aucune action à distance n'est possible sur un PC.</p>
+  <div class="tw"><table id="t-pcs"></table></div><div class="row"><button class="sec" id="p-more">Suivants</button></div>
+</section>
+<section id="v-staff" class="card" hidden>
+  <h3>Équipe</h3><p class="note">Donnez le rôle « support » à une personne qui s'est déjà connectée une fois (dans l'appli ou ici). Elle pourra lire les messages et y répondre, rien d'autre.</p>
+  <div class="row"><input class="w" id="s-email" type="email" placeholder="Adresse de la personne" aria-label="Adresse"><button id="s-add">Donner le rôle support</button></div>
+  <div class="tw"><table id="t-staff"></table></div>
+</section>
+<section id="v-releases" class="card" hidden>
+  <h3>Versions de STONY AI</h3>
+  <p class="note" id="rel-key"></p>
+  <div class="row"><label class="note" for="rel-file">Ajouter une version signée (fichier publication-x.y.z.json créé par Outils/Publier-Version.mjs) :</label><input type="file" id="rel-file" accept=".json,application/json"><button id="rel-up">Envoyer</button></div>
+  <p class="note">Une nouvelle version démarre à 0 % : personne ne la reçoit. Montez ensuite par étapes (10 %, 50 %, 100 %). Si une version fait planter nettement plus de PC que la précédente, elle se met en pause toute seule.</p>
+  <div class="tw"><table id="t-rel"></table></div>
+</section>
+<section id="v-remote" class="card" hidden>
+  <h3>Réglages à distance</h3>
+  <p class="note">Ils peuvent seulement <b>suspendre</b> une réparation ou une opération de dépannage qui pose problème. Les PC les lisent une fois par jour.</p>
+  <label for="cf-rep">Réparations suspendues (identifiants séparés par des virgules, ex. print_spooler)</label>
+  <div class="row"><input class="w" id="cf-rep" placeholder="aucune"><button id="cf-rep-ok">Enregistrer</button></div>
+  <label for="cf-fix" style="display:block;margin-top:8px">Opérations de dépannage suspendues (ex. app_close)</label>
+  <div class="row"><input class="w" id="cf-fix" placeholder="aucune"><button id="cf-fix-ok">Enregistrer</button></div>
+  <h3 style="margin-top:16px">Messages de l'équipe</h3>
+  <p class="note">Texte simple, sans lien (protection contre l'hameçonnage). Affiché dans Réglages et en notification.</p>
+  <div class="row"><input class="w" id="an-title" maxlength="80" placeholder="Titre (3 à 80 caractères)"><select id="an-lang" aria-label="Langue"><option value="">Toutes les langues</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select><input id="an-days" type="number" min="1" max="365" placeholder="Jours (vide = sans fin)" aria-label="Durée en jours" style="width:170px"></div>
+  <textarea id="an-body" rows="3" maxlength="600" style="width:100%;margin-top:8px" placeholder="Message (3 à 600 caractères)" aria-label="Message"></textarea>
+  <div class="row"><button id="an-add">Publier le message</button></div>
+  <div class="tw"><table id="t-ann"></table></div>
+</section>
+<section id="v-kb" class="card" hidden>
+  <h3>Fiches d'aide à distance</h3>
+  <p class="note" id="kb-cur"></p>
+  <div class="row"><label class="note" for="kb-file">Envoyer un pack de fiches signé (fiches-n-signees.json) :</label><input type="file" id="kb-file" accept=".json,application/json"><button id="kb-up">Envoyer</button></div>
+  <p class="note">Chaque PC revérifie la signature et chaque fiche (pas de lien, pas de nouvel outil) avant de l'utiliser.</p>
+</section>
+<section id="v-audit" class="card" hidden>
+  <h3>Journal (qui a fait quoi)</h3><div class="tw"><table id="t-audit"></table></div><div class="row"><button class="sec" id="a-more">Suivants</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SS={g:k=>sessionStorage.getItem('stony-adm-'+k)||'',s:(k,v)=>v?sessionStorage.setItem('stony-adm-'+k,v):sessionStorage.removeItem('stony-adm-'+k)};
+const ROLE={admin:'Administrateur',support:'Support',user:'Utilisateur'};
+const ST={ouvert:'Ouvert',en_cours:'En cours',resolu:'Résolu',ferme:'Fermé'};
+let ME=null,OFF={u:0,p:0,a:0};
+$('url').value=SS.g('url');$('email').value=SS.g('email');
+function msg(t,bad){$('msg').textContent=t||'';$('msg').className=bad?'err':'note'}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=String(text);if(cls)e.className=cls;return e}
+function when(s){return s?String(s).replace('T',' ').slice(0,16):''}
+function base(){const b=SS.g('url').replace(/\/+$/,'');if(!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/|$)|^http:\/\/127\.0\.0\.1(:\d+)?(\/|$)/.test(b))throw new Error('Adresse du serveur invalide (https:// attendu).');return b}
+async function raw(path,opt={},auth=true){
+  const h={'content-type':'application/json'};if(auth&&SS.g('at'))h.authorization='Bearer '+SS.g('at');if(auth&&SS.g('tok'))h['x-stony-admin']=SS.g('tok');
+  const r=await fetch(base()+path,{...opt,headers:h});let j=null;try{j=await r.json()}catch{}return {r,j}}
+async function api(path,opt={}){
+  let {r,j}=await raw(path,opt);
+  if(r.status===401&&j&&/session|connexion/.test(j.error||'')&&SS.g('rt')){if(await refresh())({r,j}=await raw(path,opt))}
+  if(r.status===401&&j&&j.error==='jeton_admin_invalide'){SS.s('tok','');throw new Error('Jeton admin refusé.')}
+  if(r.status===401){endSession();throw new Error('Session expirée : reconnectez-vous.')}
+  if(r.status===403)throw new Error(j&&j.error==='compte_desactive'?'Ce compte est désactivé.':'Accès refusé pour votre rôle.');
+  if(r.status===429)throw new Error('Trop d’essais : attendez une heure.');
+  if(r.status===503)throw new Error('Serveur pas encore configuré ('+(j&&j.error||'503')+').');
+  if(!r.ok)throw new Error((j&&j.text)||('Erreur '+r.status+(j&&j.error?' ('+j.error+')':'')));
+  return j}
+async function refresh(){try{const {r,j}=await raw('/v1/account/refresh',{method:'POST',body:JSON.stringify({refresh_token:SS.g('rt')})},false);if(r.ok&&j.access_token){SS.s('at',j.access_token);SS.s('rt',j.refresh_token);return true}}catch{}return false}
+function endSession(){['at','rt','tok'].forEach(k=>SS.s(k,''));ME=null;$('session-card').hidden=true;$('login-card').hidden=false;hideViews()}
+function hideViews(){['tickets','stats','users','pcs','staff','audit','releases','remote','kb'].forEach(v=>$('v-'+v).hidden=true)}
+function table(id,head,rows){const t=$(id);t.replaceChildren();const tr=el('tr');head.forEach(h=>tr.appendChild(el('th',h)));t.appendChild(tr);if(!rows.length){const r=el('tr');const td=el('td','Rien pour l’instant.','note');td.colSpan=head.length;r.appendChild(td);t.appendChild(r);return}rows.forEach(r=>{const x=el('tr');r.forEach(c=>{const td=el('td');if(c instanceof Node)td.appendChild(c);else td.textContent=c??'';x.appendChild(td)});t.appendChild(x)})}
+// --- Connexion ---
+$('send').onclick=async()=>{SS.s('url',$('url').value.trim());SS.s('email',$('email').value.trim().toLowerCase());try{const {r,j}=await raw('/v1/account/start',{method:'POST',body:JSON.stringify({email:SS.g('email')})},false);if(r.ok){$('code-row').hidden=false;$('code').focus();msg('Code envoyé à '+SS.g('email')+' (regardez aussi les courriers indésirables).')}else msg(r.status===429?'Trop de demandes : attendez une heure.':'Envoi impossible ('+(j&&j.error||r.status)+').',true)}catch(e){msg(e.message,true)}};
+$('verify').onclick=async()=>{try{const {r,j}=await raw('/v1/account/verify',{method:'POST',body:JSON.stringify({email:SS.g('email'),code:$('code').value.trim()})},false);$('code').value='';if(!r.ok){msg(r.status===401?'Code incorrect ou expiré.':r.status===429?'Trop d’essais : attendez une heure.':'Connexion impossible ('+(j&&j.error||r.status)+').',true);return}SS.s('at',j.access_token);SS.s('rt',j.refresh_token);$('code-row').hidden=true;await start()}catch(e){msg(e.message,true)}};
+$('logout').onclick=async()=>{try{await raw('/v1/account/logout',{method:'POST',body:'{}'})}catch{}endSession();msg('Déconnecté.')};
+$('tok-ok').onclick=()=>{SS.s('tok',$('tok').value);$('tok').value='';start()};
+async function start(){
+  try{ME=await api('/v1/staff/me')}catch(e){msg(e.message,true);return}
+  $('login-card').hidden=true;$('session-card').hidden=false;$('who').textContent=ME.email;$('role').textContent=ROLE[ME.role]||ME.role;
+  if(ME.role==='user'){$('tabs').replaceChildren();hideViews();msg('Votre compte n’a pas accès à l’espace admin. Demandez le rôle support au propriétaire.',true);return}
+  const needTok=ME.role==='admin'&&!SS.g('tok');$('tok-row').hidden=!needTok;
+  if(needTok){$('tabs').replaceChildren();hideViews();msg('Double vérification : donnez aussi le jeton admin (STONY_ADMIN_TOKEN).');$('tok').focus();return}
+  const tabs=ME.role==='admin'?[['tickets','Messages'],['stats','Chiffres'],['users','Utilisateurs'],['pcs','PC'],['releases','Versions'],['remote','Réglages à distance'],['kb','Aide'],['staff','Équipe'],['audit','Journal']]:[['tickets','Messages']];
+  const nav=$('tabs');nav.replaceChildren();tabs.forEach(([k,l])=>{const b=el('button',l);b.setAttribute('role','tab');b.dataset.k=k;b.onclick=()=>show(k);nav.appendChild(b)});
+  msg('Connecté.');
+  show(ME.role==='admin'?'stats':'tickets')}
+const LOAD={releases:loadReleases,remote:loadRemote,kb:loadKb,tickets:loadTickets,stats:loadStats,users:()=>loadUsers(true),pcs:()=>loadPcs(true),staff:loadStaff,audit:()=>loadAudit(true)};
+async function show(k){hideViews();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.k===k)));$('v-'+k).hidden=false;try{await LOAD[k]()}catch(e){msg(e.message,true)}}
+// --- Vues ---
+async function loadStats(){
+  const s=(await api('/v1/admin/stats')).stats||{};const k=$('kpis');k.replaceChildren();
+  [['Installations',s.installs_total],['Actives (1 jour)',s.actifs_1j],['Actives (7 jours)',s.actifs_7j],['Actives (30 jours)',s.actifs_30j],['Comptes',s.comptes_total],['PC liés à un compte',s.pc_lies],['Messages ouverts',s.tickets_ouverts],['Avis utiles (30 j)',(s.avis_utiles_30j||0)+((s.avis_utiles_30j||s.avis_inutiles_30j)?' / '+((s.avis_utiles_30j||0)+(s.avis_inutiles_30j||0)):'')]].forEach(([l,v])=>{const d=el('div',undefined,'kpi');d.appendChild(el('b',v??0));d.appendChild(el('span',l));k.appendChild(d)});
+  const obj=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]);
+  table('t-pays',['Pays','PC'],obj(s.par_pays));table('t-ver',['Version','PC'],obj(s.par_version));table('t-pages',['Page','Ouvertures'],obj(s.pages_30j));
+  table('t-rep',['Réparation','Réussies','Échouées'],(Array.isArray(s.reparations_30j)?s.reparations_30j:[]).map(r=>[r.id,r.reussies,r.echouees]));
+  table('t-crash',['Type','Endroit','Total','PC'],(Array.isArray(s.plantages_7j)?s.plantages_7j:[]).map(c=>[c.kind,c.place,c.total,c.pc]))}
+async function loadTickets(){
+  const st=$('tk-st').value;const d=await api('/v1/admin/tickets'+(st?'?status='+encodeURIComponent(st):''));const box=$('tk-list');box.replaceChildren();
+  const list=d.tickets||[];if(!list.length)box.appendChild(el('p','Aucun message.','note'));
+  list.forEach(t=>{const c=el('div');c.style.cssText='border-top:1px solid var(--line);padding:10px 0';
+    c.appendChild(el('b',t.id+' · '+t.subject));c.appendChild(el('div',when(t.created_at)+' · '+(ST[t.status]||t.status)+(t.lang?' · '+t.lang:'')+(t.contact_email?' · '+t.contact_email:''),'note'));
+    c.appendChild(el('p',t.message));if(t.report)c.appendChild(el('pre',t.report));if(t.reply)c.appendChild(el('p','Réponse : '+t.reply,'okc'));
+    const ta=el('textarea');ta.rows=3;ta.style.width='100%';ta.placeholder='Votre réponse (l’utilisateur la verra dans STONY AI, page Dépannage)';ta.maxLength=4000;ta.setAttribute('aria-label','Réponse à '+t.id);
+    const sel=el('select');sel.setAttribute('aria-label','Statut');[['en_cours','En cours'],['resolu','Résolu'],['ferme','Fermé']].forEach(([v,l])=>{const o=el('option',l);o.value=v;sel.appendChild(o)});
+    const lab=el('label');const cb=el('input');cb.type='checkbox';cb.style.minWidth='0';lab.append(cb,document.createTextNode(' Envoyer aussi par e-mail (si l’envoi d’e-mails est configuré)'));lab.className='note';
+    const b=el('button','Répondre');b.onclick=async()=>{try{const r=await api('/v1/admin/tickets/reply',{method:'POST',body:JSON.stringify({id:t.id,reply:ta.value,status:sel.value,send_email:cb.checked})});msg('Réponse enregistrée pour '+t.id+(r.emailed?' et envoyée par e-mail.':'.'));loadTickets()}catch(e){msg(e.message,true)}};
+    const row=el('div',undefined,'row');row.append(sel,b,lab);c.append(ta,row);box.appendChild(c)})}
+async function loadUsers(reset){if(reset)OFF.u=0;const q=$('u-q').value.trim().toLowerCase();const d=await api('/v1/admin/users?offset='+OFF.u+(q?'&q='+encodeURIComponent(q):''));
+  table('t-users',['Adresse','Rôle','Créé','Dernière connexion','PC','Messages','État'],(d.users||[]).map(u=>{let act='';if(u.role!=='admin'){act=el('button',u.disabled?'Réactiver':'Désactiver','sec');act.onclick=async()=>{if(!u.disabled&&!confirm('Désactiver '+u.email+' ? La personne ne pourra plus se connecter.'))return;try{await api('/v1/admin/users/disable',{method:'POST',body:JSON.stringify({user_id:u.user_id,disabled:!u.disabled})});msg('Fait.');loadUsers(false)}catch(e){msg(e.message,true)}}}
+    const wrap=el('span');wrap.append(document.createTextNode(u.disabled?'Désactivé ':'Actif '));if(act)wrap.appendChild(act);return [u.email,ROLE[u.role]||u.role,when(u.created_at),when(u.last_login),u.pcs,u.tickets,wrap]}));
+  $('u-more').disabled=(d.users||[]).length<50}
+async function loadPcs(reset){if(reset)OFF.p=0;const d=await api('/v1/admin/pcs?offset='+OFF.p);
+  table('t-pcs',['PC','Version','Pays','Langue','Édition','Choix','Vu le','Compte'],(d.pcs||[]).map(p=>[p.id,p.version,p.country,p.lang,p.edition,p.consent,when(p.last_seen),p.linked?'oui':'non']));$('p-more').disabled=(d.pcs||[]).length<100}
+async function loadStaff(){const d=await api('/v1/admin/staff');const list=(d.staff||[]).slice();if(d.owner&&!list.some(x=>x.email===d.owner))list.unshift({email:d.owner,role:'admin'});
+  table('t-staff',['Adresse','Rôle',''],list.map(s=>{let b='';if(s.role==='support'){b=el('button','Retirer le rôle','sec');b.onclick=async()=>{try{await api('/v1/admin/staff',{method:'POST',body:JSON.stringify({email:s.email,role:'user'})});msg('Rôle retiré.');loadStaff()}catch(e){msg(e.message,true)}}}return [s.email,ROLE[s.role]||s.role,b]}))}
+$('s-add').onclick=async()=>{try{await api('/v1/admin/staff',{method:'POST',body:JSON.stringify({email:$('s-email').value.trim().toLowerCase(),role:'support'})});$('s-email').value='';msg('Rôle support donné.');loadStaff()}catch(e){msg(e.message,true)}};
+async function loadAudit(reset){if(reset)OFF.a=0;const d=await api('/v1/admin/audit?offset='+OFF.a);table('t-audit',['Quand','Qui','Action','Détail'],(d.audit||[]).map(a=>[when(a.at),a.actor||'—',a.action,JSON.stringify(a.detail||{})]));$('a-more').disabled=(d.audit||[]).length<100}
+// --- Versions, réglages à distance, aide (1.8.0) ---
+async function readFileJson(inp){const f=inp.files&&inp.files[0];if(!f)throw new Error('Choisissez d’abord un fichier.');if(f.size>800000)throw new Error('Fichier trop gros.');const t=await f.text();try{return JSON.parse(t)}catch{throw new Error('Ce fichier n’est pas un JSON valide.')}}
+async function loadReleases(){const d=await api('/v1/admin/releases');$('rel-key').textContent=d.signing_key?'Clé publique de publication réglée sur le serveur.':'Clé publique de publication absente : ajoutez le secret STONY_RELEASE_PUBKEY (voir serveur/README.md).';$('rel-key').className=d.signing_key?'note':'err';
+  table('t-rel',['Version','Canal','Taille','Déploiement','État',''],(d.releases||[]).map(r=>{const sel=el('select');sel.setAttribute('aria-label','Pourcentage pour '+r.version);[0,10,25,50,100].forEach(v=>{const o=el('option',v+' %');o.value=v;if(v===r.rollout_pct)o.selected=true;sel.appendChild(o)});if(![0,10,25,50,100].includes(r.rollout_pct)){const o=el('option',r.rollout_pct+' %');o.value=r.rollout_pct;o.selected=true;sel.appendChild(o)}
+    sel.onchange=async()=>{try{await api('/v1/admin/releases/rollout',{method:'POST',body:JSON.stringify({version:r.version,rollout_pct:Number(sel.value)})});msg('Déploiement de la '+r.version+' : '+sel.value+' %.');loadReleases()}catch(e){msg(e.message,true)}};
+    const b=el('button',r.paused?'Reprendre':'Mettre en pause','sec');b.onclick=async()=>{try{await api('/v1/admin/releases/rollout',{method:'POST',body:JSON.stringify({version:r.version,paused:!r.paused})});msg(r.paused?'Reprise.':'En pause.');loadReleases()}catch(e){msg(e.message,true)}};
+    return [r.version,r.channel==='beta'?'Bêta':'Stable',r.size?(r.size/1048576).toFixed(1)+' Mo':'',sel,r.paused?(r.paused_reason||'En pause'):'Actif',b]}))}
+$('rel-up').onclick=async()=>{try{const j=await readFileJson($('rel-file'));const r=await api('/v1/admin/releases',{method:'POST',body:JSON.stringify({manifest_b64:j.manifest_b64,signature:j.signature})});msg('Version '+r.version+' ajoutée ('+(r.channel==='beta'?'bêta':'stable')+'), à 0 %.');$('rel-file').value='';loadReleases()}catch(e){msg(/signature/.test(e.message)?'Signature refusée : ce fichier n’a pas été signé avec votre clé de publication.':e.message,true)}};
+async function loadRemote(){const c=(await api('/v1/admin/config')).config||{};$('cf-rep').value=(c.repairs_off||[]).join(', ');$('cf-fix').value=(c.fixes_off||[]).join(', ');
+  const a=(await api('/v1/admin/announcements')).announcements||[];table('t-ann',['Date','Langue','Titre','Message','État',''],a.map(x=>{let b='';if(x.active){b=el('button','Retirer','sec');b.onclick=async()=>{try{await api('/v1/admin/announcements/off',{method:'POST',body:JSON.stringify({id:x.id})});msg('Message retiré.');loadRemote()}catch(e){msg(e.message,true)}}}return [when(x.created_at),x.lang||'toutes',x.title,x.body,x.active?(x.expires_at?'jusqu’au '+when(x.expires_at).slice(0,10):'actif'):'retiré',b]}))}
+async function saveCfg(key,inp){const v=inp.value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);try{await api('/v1/admin/config',{method:'POST',body:JSON.stringify({key,value:v})});msg(v.length?'Enregistré : '+v.join(', ')+'. Les PC l’appliqueront à leur prochaine vérification (24 h au plus).':'Plus rien n’est suspendu.')}catch(e){msg(e.message==='Erreur 400 (demande_invalide)'?'Identifiants invalides (lettres minuscules, chiffres, _ : -).':e.message,true)}}
+$('cf-rep-ok').onclick=()=>saveCfg('repairs_off',$('cf-rep'));$('cf-fix-ok').onclick=()=>saveCfg('fixes_off',$('cf-fix'));
+$('an-add').onclick=async()=>{const days=$('an-days').value?Number($('an-days').value):null;try{await api('/v1/admin/announcements',{method:'POST',body:JSON.stringify({title:$('an-title').value.trim(),body:$('an-body').value.trim(),lang:$('an-lang').value||null,expires_days:days})});$('an-title').value='';$('an-body').value='';$('an-days').value='';msg('Message publié.');loadRemote()}catch(e){msg(e.message,true)}};
+async function loadKb(){const d=await api('/v1/admin/kb');$('kb-cur').textContent=d.version?'Pack actuel : n° '+d.version+' (envoyé le '+when(d.created_at)+').':'Aucun pack de fiches envoyé pour l’instant.'}
+$('kb-up').onclick=async()=>{try{const j=await readFileJson($('kb-file'));const r=await api('/v1/admin/kb',{method:'POST',body:JSON.stringify({pack_b64:j.pack_b64,signature:j.signature})});msg('Pack n° '+r.version+' envoyé.');$('kb-file').value='';loadKb()}catch(e){msg(e.message,true)}};
+$('tk-load').onclick=()=>loadTickets().catch(e=>msg(e.message,true));$('tk-st').onchange=$('tk-load').onclick;
+$('u-load').onclick=()=>loadUsers(true).catch(e=>msg(e.message,true));$('u-more').onclick=()=>{OFF.u+=50;loadUsers(false).catch(e=>msg(e.message,true))};
+$('p-more').onclick=()=>{OFF.p+=100;loadPcs(false).catch(e=>msg(e.message,true))};$('a-more').onclick=()=>{OFF.a+=100;loadAudit(false).catch(e=>msg(e.message,true))};
+if(SS.g('url')&&SS.g('at'))start();
+</script>
+</body>
+</html>

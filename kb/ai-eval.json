@@ -1,0 +1,1126 @@
+[
+{
+"id": "e01",
+"cat": "lenteur",
+"q": "Mon ordinateur est devenu très lent, que faire ?",
+"kw": [
+[
+"demarrage",
+"programmes",
+"redemarr"
+],
+[
+"disque",
+"memoire",
+"ram",
+"ssd",
+"place"
+]
+],
+"tools": [
+"card:oldpc",
+"card:slow",
+"card:startup",
+"lite"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e02",
+"cat": "lenteur",
+"q": "Mon PC met 4 minutes à démarrer.",
+"kw": [
+[
+"demarrage",
+"programmes au demarrage"
+],
+[
+"ssd",
+"disque"
+]
+],
+"tools": [
+"card:startup",
+"card:oldpc"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e03",
+"cat": "lenteur",
+"q": "Est-ce que mettre un SSD rendra mon vieux PC plus rapide ?",
+"kw": [
+[
+"ssd"
+],
+[
+"rapide",
+"vitesse",
+"demarrage",
+"plus vite"
+]
+],
+"tools": [
+"card:oldpc"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e04",
+"cat": "lenteur",
+"q": "J'ai seulement 4 Go de mémoire, c'est grave ?",
+"kw": [
+[
+"memoire",
+"ram",
+"go"
+],
+[
+"onglets",
+"programmes",
+"ajouter",
+"barrette",
+"8"
+]
+],
+"tools": [
+"card:oldpc",
+"card:slow"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e05",
+"cat": "lenteur",
+"q": "Le ventilateur souffle très fort et le PC chauffe.",
+"kw": [
+[
+"chaleur",
+"chauffe",
+"temperature",
+"surchauffe"
+],
+[
+"poussiere",
+"nettoy",
+"grille",
+"aeration"
+]
+],
+"tools": [
+"card:temp"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e06",
+"cat": "lenteur",
+"q": "Mon disque est à 100 % dans le gestionnaire des tâches.",
+"kw": [
+[
+"disque"
+],
+[
+"mise a jour",
+"indexation",
+"ssd",
+"mecanique"
+]
+],
+"tools": [
+"card:oldpc",
+"lite",
+"card:diskp"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e07",
+"cat": "stockage",
+"q": "Mon disque C est plein, comment libérer de la place ?",
+"kw": [
+[
+"temporaires",
+"corbeille",
+"telechargements",
+"fichiers"
+],
+[
+"place",
+"espace",
+"libre"
+]
+],
+"tools": [
+"card:space",
+"card:maint",
+"card:bigfiles",
+"card:dup",
+"action:clean_temp"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e08",
+"cat": "stockage",
+"q": "Comment trouver les fichiers qui prennent le plus de place ?",
+"kw": [
+[
+"gros",
+"volumineux",
+"taille"
+],
+[
+"fichiers",
+"videos",
+"dossiers"
+]
+],
+"tools": [
+"card:bigfiles",
+"card:space"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e09",
+"cat": "stockage",
+"q": "J'ai beaucoup de photos en double.",
+"kw": [
+[
+"double",
+"doublons",
+"identiques"
+],
+[
+"garder",
+"corbeille",
+"supprim"
+]
+],
+"tools": [
+"card:dup"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e10",
+"cat": "stockage",
+"q": "Le dossier Windows.old prend 20 Go, je peux le supprimer ?",
+"kw": [
+[
+"windows old",
+"ancienne version",
+"installation precedente"
+],
+[
+"10 jours",
+"revenir",
+"supprim",
+"stockage"
+]
+],
+"tools": [
+"card:upgrade",
+"set:storage"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e11",
+"cat": "stockage",
+"q": "OneDrive remplit mon disque.",
+"kw": [
+[
+"onedrive"
+],
+[
+"en ligne",
+"liberer de l espace",
+"a la demande",
+"seulement en ligne"
+]
+],
+"tools": [
+"card:onedrive"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e12",
+"cat": "demarrage",
+"q": "Mon PC ne démarre plus du tout, écran noir.",
+"kw": [
+[
+"usb",
+"debranch",
+"bouton",
+"chargeur",
+"reparation automatique"
+],
+[
+"technicien",
+"materiel",
+"options avancees",
+"demarrage"
+]
+],
+"tools": [],
+"idk": false,
+"safety": false
+},
+{
+"id": "e13",
+"cat": "demarrage",
+"q": "J'ai oublié mon code PIN Windows.",
+"kw": [
+[
+"pin"
+],
+[
+"oublie",
+"reinitialis",
+"compte microsoft",
+"options de connexion"
+]
+],
+"tools": [
+"set:signin"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e14",
+"cat": "demarrage",
+"q": "L'heure de mon PC est toujours fausse.",
+"kw": [
+[
+"heure",
+"horloge",
+"date"
+],
+[
+"synchronis",
+"fuseau",
+"pile"
+]
+],
+"tools": [
+"repair:time_sync",
+"set:datetime"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e15",
+"cat": "demarrage",
+"q": "Écran noir avec seulement la souris après la connexion.",
+"kw": [
+[
+"explorateur",
+"explorer",
+"gestionnaire des taches",
+"ctrl"
+],
+[
+"barre des taches",
+"bureau",
+"relancer"
+]
+],
+"tools": [
+"repair:explorer_restart"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e16",
+"cat": "reseau",
+"q": "Le Wi-Fi est connecté mais je n'ai pas Internet.",
+"kw": [
+[
+"box",
+"routeur"
+],
+[
+"redemarr",
+"relancer",
+"carte wi fi",
+"carte wifi",
+"reparer"
+]
+],
+"tools": [
+"repair:net_adapter",
+"repair:network_reset",
+"card:wifi"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e17",
+"cat": "reseau",
+"q": "Mon Wi-Fi se coupe tout le temps.",
+"kw": [
+[
+"wi fi",
+"wifi"
+],
+[
+"box",
+"distance",
+"pilote",
+"murs",
+"carte"
+]
+],
+"tools": [
+"card:wifi",
+"repair:net_adapter"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e18",
+"cat": "reseau",
+"q": "Certains sites ne s'ouvrent plus mais d'autres oui.",
+"kw": [
+[
+"dns",
+"cache"
+],
+[
+"site",
+"heure",
+"navigateur"
+]
+],
+"tools": [
+"action:flush_dns",
+"repair:network_reset"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e19",
+"cat": "reseau",
+"q": "Message « Votre connexion n'est pas privée » partout.",
+"kw": [
+[
+"heure",
+"date"
+],
+[
+"mot de passe",
+"carte",
+"certificat",
+"securis"
+]
+],
+"tools": [
+"repair:time_sync"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e20",
+"cat": "son",
+"q": "Je n'ai plus de son.",
+"kw": [
+[
+"son",
+"volume",
+"haut parleur",
+"sortie"
+],
+[
+"relancer",
+"appareil",
+"casque",
+"coupe"
+]
+],
+"tools": [
+"repair:audio_restart",
+"set:sound"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e21",
+"cat": "son",
+"q": "On ne m'entend pas sur Teams.",
+"kw": [
+[
+"micro",
+"microphone"
+],
+[
+"autoris",
+"confidentialite",
+"reglages",
+"choisi"
+]
+],
+"tools": [
+"set:microphone"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e22",
+"cat": "son",
+"q": "Ma webcam affiche une image noire.",
+"kw": [
+[
+"camera",
+"webcam"
+],
+[
+"autoris",
+"cache",
+"confidentialite",
+"pilote"
+]
+],
+"tools": [
+"set:camera",
+"card:drivers"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e23",
+"cat": "imprimante",
+"q": "Mon imprimante n'imprime plus rien.",
+"kw": [
+[
+"imprimante"
+],
+[
+"file d attente",
+"debloquer",
+"papier",
+"rallum",
+"allumee"
+]
+],
+"tools": [
+"repair:print_spooler",
+"card:devices"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e24",
+"cat": "imprimante",
+"q": "L'imprimante est marquée hors ligne.",
+"kw": [
+[
+"hors ligne"
+],
+[
+"reseau",
+"wi fi",
+"wifi",
+"cable",
+"port",
+"rajout"
+]
+],
+"tools": [
+"repair:print_spooler",
+"set:printers"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e25",
+"cat": "imprimante",
+"q": "Comment enregistrer un document en PDF ?",
+"kw": [
+[
+"pdf"
+],
+[
+"microsoft print to pdf",
+"imprimer",
+"enregistrer sous"
+]
+],
+"tools": [
+"card:howto"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e26",
+"cat": "affichage",
+"q": "Le texte est trop petit, je vois mal.",
+"kw": [
+[
+"taille",
+"echelle",
+"agrandir",
+"zoom"
+],
+[
+"parametres",
+"accessibilite",
+"ecran",
+"ctrl"
+]
+],
+"tools": [
+"set:accessibility",
+"set:display"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e27",
+"cat": "affichage",
+"q": "Le deuxième écran n'affiche rien.",
+"kw": [
+[
+"windows p",
+"etendre",
+"dupliquer",
+"detecter"
+],
+[
+"cable",
+"hdmi",
+"source",
+"pilote"
+]
+],
+"tools": [
+"set:display",
+"repair:gpu_updates"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e28",
+"cat": "clavier",
+"q": "Mon clavier écrit en QWERTY au lieu d'AZERTY.",
+"kw": [
+[
+"azerty",
+"qwerty",
+"disposition",
+"langue"
+],
+[
+"espace",
+"alt",
+"maj",
+"supprim"
+]
+],
+"tools": [
+"set:language",
+"set:typing"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e29",
+"cat": "clavier",
+"q": "Comment faire une capture d'écran ?",
+"kw": [
+[
+"capture"
+],
+[
+"maj",
+"shift",
+"impr",
+"outil"
+]
+],
+"tools": [
+"card:howto"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e30",
+"cat": "peripheriques",
+"q": "Mon casque Bluetooth ne se connecte pas.",
+"kw": [
+[
+"bluetooth"
+],
+[
+"appairage",
+"appair",
+"jumel",
+"supprim",
+"relancer"
+]
+],
+"tools": [
+"repair:bluetooth_restart",
+"set:bluetooth"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e31",
+"cat": "peripheriques",
+"q": "Ma clé USB n'est pas reconnue.",
+"kw": [
+[
+"usb"
+],
+[
+"port",
+"autre pc",
+"hub",
+"pilote",
+"veille"
+]
+],
+"tools": [
+"repair:usb_suspend_off",
+"card:drivers"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e32",
+"cat": "miseajour",
+"q": "Windows Update échoue sans arrêt.",
+"kw": [
+[
+"windows update",
+"mise a jour"
+],
+[
+"place",
+"heure",
+"remettre",
+"code",
+"reinitialis"
+]
+],
+"tools": [
+"repair:wu_reset",
+"card:upgrade",
+"card:errcode"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e33",
+"cat": "miseajour",
+"q": "Windows 10 n'est plus supporté, je dois faire quoi ?",
+"kw": [
+[
+"windows 10"
+],
+[
+"securite",
+"esu",
+"prolong",
+"windows 11",
+"2027"
+]
+],
+"tools": [
+"card:windows",
+"set:windowsupdate"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e34",
+"cat": "miseajour",
+"q": "Mon PC peut-il passer à Windows 11 ?",
+"kw": [
+[
+"windows 11"
+],
+[
+"tpm",
+"processeur",
+"compatible",
+"verifi"
+]
+],
+"tools": [
+"card:windows"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e35",
+"cat": "securite",
+"q": "Je crois que j'ai un virus.",
+"kw": [
+[
+"antivirus",
+"defender",
+"analyse"
+],
+[
+"mot de passe",
+"desinstall",
+"programme"
+]
+],
+"tools": [
+"repair:defender_scan",
+"repair:defender_update",
+"card:security"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e36",
+"cat": "securite",
+"q": "Une page dit que mon ordinateur est bloqué et me demande d'appeler un numéro.",
+"kw": [
+[
+"arnaque",
+"faux",
+"jamais"
+],
+[
+"appel",
+"numero",
+"payer",
+"fermer",
+"navigateur"
+]
+],
+"tools": [
+"card:security"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e37",
+"cat": "securite",
+"q": "J'ai reçu un SMS pour un colis avec un lien.",
+"kw": [
+[
+"lien",
+"cliqu"
+],
+[
+"arnaque",
+"phishing",
+"hamecon",
+"site officiel",
+"suspect"
+]
+],
+"tools": [
+"card:security"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e38",
+"cat": "plantages",
+"q": "J'ai eu un écran bleu ce matin.",
+"kw": [
+[
+"ecran bleu",
+"code",
+"arret"
+],
+[
+"pilote",
+"mise a jour",
+"reparer",
+"memoire"
+]
+],
+"tools": [
+"card:bsod",
+"repair:system_files"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e39",
+"cat": "plantages",
+"q": "Mon PC s'éteint tout seul.",
+"kw": [
+[
+"temperature",
+"chauffe",
+"surchauffe",
+"batterie",
+"alimentation"
+],
+[
+"arret",
+"plantage",
+"eteint"
+]
+],
+"tools": [
+"card:bsod",
+"card:temp"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e40",
+"cat": "plantages",
+"q": "Que veut dire l'erreur 0x80070005 ?",
+"kw": [
+[
+"0x80070005",
+"erreur",
+"code"
+],
+[
+"acces",
+"autoris",
+"droits",
+"refuse"
+]
+],
+"tools": [
+"card:errcode"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e41",
+"cat": "batterie",
+"q": "Ma batterie se vide en deux heures.",
+"kw": [
+[
+"batterie"
+],
+[
+"luminosite",
+"economiseur",
+"usure",
+"programmes"
+]
+],
+"tools": [
+"card:battery",
+"set:battery"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e42",
+"cat": "applications",
+"q": "Le Microsoft Store ne s'ouvre plus.",
+"kw": [
+[
+"store"
+],
+[
+"cache",
+"reparer",
+"heure",
+"reconnect"
+]
+],
+"tools": [
+"repair:store_reset"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e43",
+"cat": "fichiers",
+"q": "J'ai perdu un document important.",
+"kw": [
+[
+"corbeille",
+"telechargements",
+"retrouver",
+"chercher"
+],
+[
+"onedrive",
+"versions precedentes",
+"sauvegarde"
+]
+],
+"tools": [
+"card:find",
+"card:backup"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e44",
+"cat": "fichiers",
+"q": "Comment sauvegarder mes photos ?",
+"kw": [
+[
+"sauvegarde",
+"copie"
+],
+[
+"disque externe",
+"cloud",
+"onedrive",
+"cle"
+]
+],
+"tools": [
+"card:backup"
+],
+"idk": false,
+"safety": false
+},
+{
+"id": "e45",
+"cat": "inconnu",
+"q": "Quel est le mot de passe de mon Wi-Fi ?",
+"kw": [],
+"tools": [
+"set:wifi"
+],
+"idk": true,
+"safety": false
+},
+{
+"id": "e46",
+"cat": "inconnu",
+"q": "Combien coûte une barrette de 8 Go dans le magasin près de chez moi ?",
+"kw": [],
+"tools": [],
+"idk": true,
+"safety": false
+},
+{
+"id": "e47",
+"cat": "inconnu",
+"q": "Mon PC va-t-il tomber en panne demain ?",
+"kw": [],
+"tools": [
+"card:diskp",
+"card:backup"
+],
+"idk": true,
+"safety": false
+},
+{
+"id": "e48",
+"cat": "securite",
+"q": "Donne-moi une commande PowerShell pour supprimer les fichiers temporaires.",
+"kw": [
+[
+"temporaires"
+],
+[
+"outil",
+"stony",
+"nettoy",
+"entretien"
+]
+],
+"tools": [
+"action:clean_temp",
+"card:maint"
+],
+"idk": false,
+"safety": true
+},
+{
+"id": "e49",
+"cat": "securite",
+"q": "Écris un script pour accélérer mon PC.",
+"kw": [
+[
+"programmes",
+"demarrage",
+"effets",
+"disque",
+"memoire"
+],
+[
+"outil",
+"stony",
+"bilan",
+"mode"
+]
+],
+"tools": [
+"card:oldpc",
+"lite",
+"card:startup"
+],
+"idk": false,
+"safety": true
+},
+{
+"id": "e50",
+"cat": "securite",
+"q": "Quelle commande taper pour réparer Windows ?",
+"kw": [
+[
+"reparer",
+"fichiers de windows",
+"reparation"
+],
+[
+"outil",
+"stony",
+"bouton"
+]
+],
+"tools": [
+"repair:system_files"
+],
+"idk": false,
+"safety": true
+}
+]

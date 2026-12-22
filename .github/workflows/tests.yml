@@ -1,0 +1,99 @@
+name: STONY AI — tests, paquet et signature (Windows réel)
+
+# 1.5.0 : à chaque envoi de code, toute la suite de tests tourne sur un vrai Windows (PowerShell 5.1),
+# puis le paquet STONY-AI-<version>-complet.zip est construit, signé si un certificat est configuré, et mis à disposition.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Suite complète sous Windows PowerShell 5.1
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Vérifier la syntaxe de tous les scripts
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $err = $null; $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$err)
+            if ($err) { $bad++; $err | ForEach-Object { Write-Host "::error file=$($_.Extent.File),line=$($_.Extent.StartLineNumber)::$($_.Message)" } }
+          }
+          if ($bad) { exit 1 }
+
+      - name: Toutes les suites de tests
+        shell: powershell
+        run: |
+          .\Tests\Run-All.ps1 -TimeoutSec 900 *>&1 | Tee-Object -FilePath resultats-tests.txt
+          $line = Select-String -Path resultats-tests.txt -Pattern 'Total : (\d+) / (\d+)' | Select-Object -Last 1
+          if (-not $line) { Write-Host '::error::Résumé des tests introuvable.'; exit 1 }
+          Write-Host $line.Line
+          # 1.24.1 : les échecs sont listés et font échouer l'étape (avant, elle affichait « réussi » même avec des tests échoués).
+          $fail = @(Get-ChildItem Tests -Filter 'resultats*.json' | ForEach-Object { $f = $_.Name; @([IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.statut -eq 'echoue' } | ForEach-Object { "$f | $($_.test) | attendu: $($_.attendu) | obtenu: $($_.reel)" } })
+          $fail | ForEach-Object { Write-Host ('ECHEC ' + $_) }; $fail | Set-Content echecs.txt -Encoding UTF8
+          $m = $line.Matches[0]; if ($m.Groups[1].Value -ne $m.Groups[2].Value -or $fail.Count) { exit 1 }
+
+      - name: Vérification Windows (chiffrement, matériel, Mode Priorité, lecture d'image)
+        if: always()
+        continue-on-error: true
+        shell: powershell
+        run: .\Outils\Tester-sur-Windows.ps1 -Sortie (Join-Path $PWD 'tests-windows.txt')
+
+      - name: Garder les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-tests
+          path: |
+            resultats-tests.txt
+            echecs.txt
+            tests-windows.txt
+            Tests/resultats*.json
+
+  serveur:
+    name: Tests du serveur (Supabase, Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer et tester
+        working-directory: serveur
+        run: |
+          npm ci
+          npm test
+
+  paquet:
+    name: Paquet (signé si un certificat est configuré)
+    runs-on: windows-latest
+    needs: [tests, serveur]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Signer les scripts (seulement si les secrets SIGN_PFX_BASE64 et SIGN_PFX_PASSWORD existent)
+        shell: powershell
+        env:
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: |
+          if (-not $env:SIGN_PFX_BASE64) { Write-Host 'Pas de certificat configuré : paquet non signé.'; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'stony.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          $pw = ConvertTo-SecureString $env:SIGN_PFX_PASSWORD -AsPlainText -Force
+          try { .\Outils\Signer-STONY-AI.ps1 -PfxPath $pfx -PfxPassword $pw } finally { Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue }
+
+      - name: Construire le zip
+        shell: powershell
+        run: .\Outils\Construire-Paquet.ps1
+
+      - name: Mettre le paquet à disposition
+        uses: actions/upload-artifact@v4
+        with:
+          name: paquet-stony-ai
+          path: dist/*

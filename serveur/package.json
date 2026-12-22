@@ -1,0 +1,13 @@
+{
+  "name": "stony-ai-serveur",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur STONY AI (Supabase) : base de données et porte d'entrée. Tests locaux sans compte Supabase.",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/core.test.mjs tests/comptes.test.mjs tests/versions.test.mjs tests/sql.test.mjs tests/db_supabase.test.mjs tests/auth_supabase.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

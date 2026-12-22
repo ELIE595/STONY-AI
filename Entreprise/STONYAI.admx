@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="stonyai" namespace="ElieStone.Policies.STONYAI" />
+    <using prefix="windows" namespace="Microsoft.Policies.Windows" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_STONYAI_1_24" displayName="$(string.SUPPORTED_STONYAI_1_24)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="STONYAI" displayName="$(string.STONYAI)" />
+  </categories>
+  <policies>
+    <policy name="MaintenanceLocked" class="Machine" displayName="$(string.MaintenanceLocked)" explainText="$(string.MaintenanceLocked_Help)" key="SOFTWARE\Policies\STONY AI" valueName="MaintenanceLocked">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_24" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="MaintenanceHours" class="Machine" displayName="$(string.MaintenanceHours)" explainText="$(string.MaintenanceHours_Help)" presentation="$(presentation.MaintenanceHours)" key="SOFTWARE\Policies\STONY AI">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_24" />
+      <elements>
+        <decimal id="MaintenanceHoursFrom" valueName="MaintenanceHoursFrom" minValue="0" maxValue="23" />
+        <decimal id="MaintenanceHoursTo" valueName="MaintenanceHoursTo" minValue="0" maxValue="23" />
+      </elements>
+    </policy>
+    <policy name="ReportFolder" class="Machine" displayName="$(string.ReportFolder)" explainText="$(string.ReportFolder_Help)" presentation="$(presentation.ReportFolder)" key="SOFTWARE\Policies\STONY AI">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_24" />
+      <elements>
+        <text id="ReportFolder" valueName="ReportFolder" maxLength="260" required="true" />
+      </elements>
+    </policy>
+    <policy name="OrganizationName" class="Machine" displayName="$(string.OrganizationName)" explainText="$(string.OrganizationName_Help)" presentation="$(presentation.OrganizationName)" key="SOFTWARE\Policies\STONY AI">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_24" />
+      <elements>
+        <text id="OrganizationName" valueName="OrganizationName" maxLength="80" required="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

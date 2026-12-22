@@ -1,18 +1,3 @@
-# STONY AI
-
-**A Windows PC assistant that monitors, cleans and repairs your PC, and explains everything in plain words.** Published on the Microsoft Store.
-
-- **Does on its own:** routine cleanup, common small repairs, monitoring, and backups to a USB key or drive once you set them up.
-- **Asks first:** bigger repairs, software updates, power plan changes.
-- **Never does:** close your programs, touch your documents without asking, run a command invented by AI, or send your data online without your consent.
-- **Runs locally:** everything happens on your PC, and no administrator rights are needed to install it.
-
-**Built with:** PowerShell, Windows Script Host (VBS launchers), HTML.
-
-_The full user guide below is in French._
-
----
-
 # STONY AI 1.0 — l'assistant qui veille sur votre PC Windows
 
 **La promesse :** le médecin de votre PC, qui explique tout et ne touche à rien sans votre accord.
@@ -30,24 +15,328 @@ _The full user guide below is in French._
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.0.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.24.1-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.0.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.0.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.0.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.24.1**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.24.1 — Rapport plus solide, vérification sur Windows
+
+- **Corrigé** : si Windows ne peut pas lire le matériel ou les applications, le rapport exporté est créé quand même et nomme la partie manquante (`unreadable`). Avant, tout le rapport était perdu.
+- **Nouveau** : `Outils\Tester-sur-Windows.ps1` lance les tests qui demandent un vrai Windows et range le résultat sur le Bureau.
+
+## 1.24.0 — Mode Priorité, entreprises, erreurs visibles
+
+- **Mode Priorité** (page d'accueil) :
+  - vous choisissez le programme sur lequel vous travaillez, et il passe en « Supérieure à la normale » ;
+  - les programmes lourds que vous cochez passent en « Inférieure à la normale » ;
+  - rien n'est fermé ni suspendu, jamais « Haute » ni « Temps réel » ;
+  - tout revient comme avant à l'arrêt, au bout de la durée choisie (4 h au plus), si le programme se ferme, à l'arrêt d'urgence ou au redémarrage de STONY AI.
+- **Entreprises** :
+  - règles dans `HKLM\SOFTWARE\Policies\STONY AI` : entretien imposé, plage horaire, dossier partagé des rapports mensuels, nom de l'entreprise ;
+  - modèles de stratégie de groupe (ADMX/ADML, français et anglais) dans le dossier `Entreprise`, à importer aussi dans Intune ;
+  - `-ReglesSeulement` : pose les règles sans installer (compte employé normal) ;
+  - installation : `-Verrouiller -DossierRapports "\\serveur\STONY" -NomEntreprise "…"`, en administrateur. STONY AI ne demande jamais ces droits lui-même ;
+  - l'employé voit « Géré par votre entreprise » et garde l'arrêt d'urgence.
+- **Erreurs visibles** :
+  - les 654 `catch` vides du serveur comptent maintenant chaque erreur ignorée, en mémoire seulement, avec un aperçu dans le rapport de diagnostic ;
+  - les échecs des tâches d'entretien sont notés dans `errors.log` ;
+  - les autres scripts écrivent l'erreur en mode détaillé (`-Verbose`).
+- **Message d'erreur dessiné comme une image** : lu par la reconnaissance de texte de Windows, sur clic, sans rien enregistrer. Fonctionne dans Windows PowerShell 5.1.
+- **Corrigé** : textes de la carte « Entretien automatique » et de la note de santé traduits dans les 5 langues.
+- Tests : nouvelle suite `Run-Tests-1240.ps1`. Détail : `docs/AUDIT-1.24.0.md`.
+
+## 1.23.0 — « Accélérer mon PC », actions visibles
+
+- **Accélérer mon PC** (page d'accueil) : STONY AI mesure, puis propose une liste précise avec la taille de chaque point — fichiers temporaires inutilisés, éléments de la Corbeille de plus de 30 jours, programmes très lourds à fermer, Téléchargements et Bureau à ranger. Vous cochez, vous confirmez ; il agit puis montre **l'avant/après mesuré** (place libre, mémoire utilisée). Les fermetures de programmes ne sont jamais pré-cochées et se font poliment (le programme peut proposer d'enregistrer) ; les rangements s'annulent en un clic.
+- **Apprend de vos choix** (sur ce PC seulement, effaçable dans Confidentialité) : un rangement que vous avez fait est pré-coché la fois suivante ; décoché, il est oublié.
+- **Le faire automatiquement** : après une accélération, un bouton active l'entretien automatique pour les seules actions sûres (avec confirmation, arrêt à tout moment).
+- **Démarrage plus léger** : la préparation (base de connaissances, fiche du PC, contrôles) attend une minute après le démarrage de Windows.
+- **Plus rapide à chaque clic** : les fonctions sont préparées une fois et les routes sont trouvées dans une table. Mesure de test : chaque réponse est 40 à 60 % plus rapide.
+- **Santé du PC** : le bilan s'affiche d'abord, puis chaque carte se charge quand elle arrive à l'écran (3 à la fois au plus). Avant, 18 analyses partaient d'un coup.
+- **Lire le message affiché à l'écran** : sur demande, STONY AI lit le texte de la fenêtre d'erreur ouverte (pas d'image, pas de mot de passe) et l'explique.
+- **Accélérer mon PC** propose aussi : caches des navigateurs fermés, vieux rapports d'erreurs, « Relancer Internet » si les sites ne répondent plus, mode « PC lent » sur les PC modestes, et des conseils (redémarrer après 3 jours, programmes au démarrage, disque presque plein).
+- **Premier ménage dès l'installation** : si vous répondez « Oui (conseillé) » au premier lancement, le ménage se fait tout de suite, avec la place libérée et l'état d'Internet.
+- **Entreprises** : plage horaire d'entretien (par exemple 12 h → 14 h ou 18 h → 8 h) dans « Entretien automatique » ; installation pré-réglée sans questions : `Install-STONY-AI.ps1 -Silencieux -EntretienAuto -PlageEntretien "12-14"`.
+- **Corrigé** : la carte « Expliquer un code d'erreur » ne répondait pas, à cause de deux fonctions portant le même nom. Le lanceur Store n'échoue plus en silence : un message explique quand Windows (mode S, contrôle des applications) empêche STONY AI de démarrer.
+- **Paquet Microsoft Store allégé** : documentation, générateur et notes retirés du paquet (ils déclenchaient l'alerte « Blocked executables » du kit de certification) ; ils restent dans le zip.
+
+## 1.22.1 — icône, mémoire, outil de mesure
+
+- **Icône STONY AI dans la barre des tâches** : Windows 11 rangeait la fenêtre sous l'icône d'Edge. STONY AI donne maintenant à sa propre fenêtre son identité (ElieStone.STONYAI), son logo et sa commande de relance : on peut l'épingler. Résultat noté dans `icon-status.log`.
+- **Mémoire du démarrage rendue** tout de suite, puis toutes les 5 minutes (mesure de test : 630 → 595 Mo ; à confirmer sur Windows).
+- **Outil de mesure corrigé** : sous Windows PowerShell 5.1, il mesurait sa propre lenteur sur la page principale (plus de 10 s) ; il mesure maintenant STONY AI. Les plantages Windows sont listés par programme, en séparant « fermé » et « bloqué ».
+
+## 1.22.0 — vitesse et fiabilité (aucune nouvelle fonction)
+
+- **Nettoyage du dossier Temp sans danger pour les autres logiciels** : avant, STONY AI effaçait un par un les fichiers de plus de 24 h, même au milieu du dossier de travail d'un logiciel encore utilisé (vu sur un vrai PC : un projet Unity). Maintenant, un sous-dossier n'est effacé que si rien dedans n'a changé depuis 7 jours, et les fichiers posés directement dans Temp après 2 jours sans changement. Les fichiers ouverts sont simplement ignorés.
+- **Journaux d'erreurs sans bruit** : plus d'erreur par fichier verrouillé, plus d'erreur « disque » quand Windows refuse les compteurs réservés aux administrateurs (nouvel essai après 24 h), plus d'erreur quand la fenêtre est fermée pendant une réponse.
+- **Moins de notifications** : l'alerte « mémoire » ou « processeur » ne sonne plus qu'une fois toutes les 2 h (avant : jusqu'à des dizaines par jour quand la mémoire oscillait autour de 90 %).
+- **Ouverture plus rapide** : la page principale (2,5 Mo) est préparée une fois au lieu d'être relue à chaque ouverture (mesure locale : 78 ms → environ 25 ms).
+- **Mesures plus légères** : processeur et mémoire lus par des compteurs gardés ouverts au lieu d'une requête WMI toutes les 10 s (retour automatique à WMI si besoin).
+- **Paquet Store** : lanceurs avec un manifeste propre (identité STONY AI, écran haute résolution) ; versions alignées partout ; outil de mesure `Outils\Mesurer-STONY-AI.ps1` (lecture seule, rien envoyé en ligne). Détails et limites : `docs/AUDIT-1.22.0.md`.
+
+## 1.21.0 — tâches de fond et surveillances plus économes
+
+- **Tâches de fond** (page Outils) : un catalogue de **1 200 tâches** (21 domaines, 120 éléments du PC, 10 opérations : vérifier, mesurer, comparer, expliquer, prévenir, noter dans le journal, programmer, et 3 « préparer… »). Chaque élément lit une vraie source de STONY AI (celle que l'interface affiche) : aucune tâche n'est une copie d'une autre.
+- **Rien ne tourne tout seul** : une tâche ne s'exécute que si vous la lancez ou la programmez (chaque jour ou chaque semaine). Au plus **2 à la fois**, au plus 2 par minute, jamais pendant un arrêt d'urgence, « Ne pas déranger », sur batterie (mode batterie) ou quand le PC est déjà très chargé.
+- **Honnête** : chaque résultat dit s'il a été **lu**, **limité**, **illisible sur ce PC**, **annulé** ou en **échec**. Les 360 tâches « Préparer… » demandent votre accord, ne modifient rien et disent où agir ; l'accord ne sert qu'une fois et n'est jamais gardé après un redémarrage.
+- **Dépendances et verrous** : « comparer » attend une mesure, « prévenir » et « préparer » attendent une vérification ; deux tâches qui lisent la même source ne tournent pas en même temps ; une lecture est réutilisée 5 minutes. Une tâche coupée par un arrêt de STONY AI est notée « interrompue » et n'est pas relancée.
+- **Vos données** : programmes, résultats et journal sont gardés sur ce PC (`bg-tasks.json`, `bg-journal.jsonl`), visibles et effaçables dans Confidentialité ; inclus dans « Tout effacer ».
+- **Surveillances plus économes** : les contrôles coûteux des réparations automatiques (journaux de Windows, tâches planifiées, antivirus, pare-feu, Wi-Fi…) étaient refaits **chaque minute** quand ils ne trouvaient rien ; chacun a maintenant son rythme (5 min à 24 h). La liste des programmes au démarrage et leurs signatures ne sont plus relues deux fois par minute. Les périphériques illisibles ne sont plus relus chaque minute, et la note de santé du jour n'est plus recherchée chaque minute.
+- **Fenêtre réduite = moins de travail** : l'interface arrête d'interroger STONY AI (missions, état, projets, cloche, modèles, mesures) quand la fenêtre est cachée, et relit tout dès son retour.
+- **Sécurité** : une simple lecture (GET) de `/api/panic` levait l'arrêt d'urgence et une lecture de `/api/quiet` annulait « Ne pas déranger » ; c'est corrigé. 13 routes d'action (restaurer, importer, effacer, ouvrir…) refusent maintenant une simple lecture.
+- Routes : `/api/bgtasks`, `/api/bgtasks/catalog`, `/api/bgtasks/task`, `/api/bgtasks/journal` ; les routes `/api/task-catalog` et `/api/task-scheduler` de la branche Copilot restent disponibles. Inventaire publié : `Catalog/background-tasks.json`, régénéré à l'identique par `Catalog/Generate-BackgroundTaskCatalog.ps1`.
+- Tests : `Tests/Run-Tests-1210.ps1` (43 vérifications).
+
+## 1.20.0 — paquet Microsoft Store conforme
+
+- Microsoft a refusé la capacité restreinte `unvirtualizedResources` (rapport de certification du 14/12/2026). Elle est **retirée du paquet** : il ne demande plus que `runFullTrust`.
+- Les réparations en administrateur de l'édition Store lisent la demande et écrivent leur résultat dans le dossier de données du paquet, que l'app lit normalement.
+- Dans l'édition Store, 7 réglages de votre compte (proxy, mode Jeu, Assistant Stockage, suggestions, publicités, accès au micro, pavé tactile) ouvrent désormais la bonne page des Paramètres Windows au lieu d'être changés par l'app (Windows garderait sinon une copie privée sans effet).
+- **Signaler une réponse de l'IA** (règle 11.16) : chaque réponse de l'assistant a un bouton « Signaler cette réponse » (raison, texte joint seulement si vous cochez la case). Le signalement est noté sur ce PC ; STONY AI prépare une page de signalement publique que vous ouvrez et validez vous-même.
+- **Édition Store** (règles 10.2.3, 10.2.7, 10.2.8) : n'installe plus de logiciel d'un autre éditeur (Ollama, outils de fabricants : page officielle à la place) ; pas de tâche Windows (elle resterait après la désinstallation) ; les programmes au démarrage, le thème, le mode « PC lent » et les règles imposées aux navigateurs passent aussi par les Paramètres Windows.
+- **Fiche Store corrigée** (règle 10.1) : 5 langues, compte facultatif, « ne ferme un programme que si vous le choisissez et confirmez », IA générative signalée.
+- La version zip (hors Store) ne change pas, à part le bouton « Signaler ».
+
+## Correctif 1.19.2 — une seule fenêtre
+
+- **Clic sur une notification ou sur l'icône près de l'horloge** : la fenêtre STONY AI déjà ouverte revient au premier plan (avant, un nouvel onglet ou une nouvelle fenêtre s'ouvrait à chaque clic).
+- **Relancer STONY AI alors qu'il est déjà ouvert** : une question s'affiche — « Oui » ferme la fenêtre ouverte et relance STONY AI, « Non » (choix par défaut) ramène simplement la fenêtre ouverte. Plus jamais deux ou trois fenêtres.
+- Après une mise à jour, la fenêtre de l'ancienne version est fermée automatiquement.
+
+## Correctif 1.19.1
+
+- **STONY AI ne démarrait pas avec Windows PowerShell 5.1** (celui de Windows) : une ligne de la recherche tolérante aux fautes s'écrivait d'une façon que seul PowerShell 7 comprend. Elle est réécrite, et un test vérifie désormais que tout le code reste lisible par Windows PowerShell 5.1.
+
+## Nouveautés 1.19.0 — réparer, automatiser, garder la main sur ses données
+
+- **Réparer** : après chaque réparation, « Le problème est-il réglé ? Oui / Non ». Si c'est non, STONY AI propose la suite : une autre réparation ou un outil, les fiches d'aide liées avec toutes les étapes, puis un bilan pour un technicien. Chaque réparation affiche ensuite « Sur ce PC : réglé 2 fois sur 3 ».
+- **Actions rapides** : une case de recherche filtre les 95 réparations (« imprimante », « son », « Wi-Fi »…), sans tenir compte des accents.
+- **Tâches automatiques** : chaque routine affiche sa **prochaine exécution**. Deux nouvelles actions : « Vérifier la sécurité (me prévenir si ça se dégrade) » et « Vérifier que mes fichiers sont à l'abri », et un modèle « Contrôle du lundi ».
+- **Réglages** : une case de recherche filtre les cartes de la page (« thème », « langue », « mise à jour »).
+- **Confidentialité** : nouvelle carte « Ce que STONY AI garde sur ce PC » : 9 catégories, avec ce qu'elles contiennent, leur taille, leur date, et un bouton pour effacer chacune (deux clics, effacement vérifié). **Correction** : « Tout effacer » efface maintenant aussi l'historique des notes de santé et des moyennes par jour, ce qui a réglé vos problèmes, le journal des changements de sécurité, vos réponses après les réparations et l'instantané des ports, comme annoncé.
+
+## Nouveautés 1.18.0 — vos fichiers et vos rapports
+
+- **« Mes fichiers sont-ils à l'abri ? »** (page Recherche et mémoire) : pour Documents, Bureau, Images, Vidéos, Musique et Téléchargements, STONY AI montre la taille, si le dossier est sauvegardé (sauvegarde de STONY AI, OneDrive, en partie ou pas du tout) et combien de fichiers ont changé depuis la dernière sauvegarde. Les dossiers en danger arrivent en premier, avec un bouton « Sauvegarder ». Lecture seule, aucun nom de fichier affiché.
+- **Rapport pour un technicien plus complet** : il contient maintenant ce qui fait baisser la note, ce qui est différent d'habitude, les changements de sécurité, ce qui a déjà été essayé avec l'assistant (réglé ou non) et la protection des fichiers. Le technicien ne refait pas les mêmes essais.
+
+## Nouveautés 1.17.0 — se protéger des pièges
+
+- **Vérifier un lien** (page Sécurité, carte « Est-ce une arnaque ? ») : collez un lien, STONY AI dit sans Internet et sans l'ouvrir s'il est probablement piégé, et surtout **vers quel site il mène vraiment** (« paypal.com.account-update.top » mène à « account-update.top »). Il repère les imitations de marques (paypa1, micros0ft, arnazon…), les lettres déguisées, l'astuce du « @ », les liens raccourcis, les adresses en chiffres. Les liens trouvés dans un message collé sont vérifiés aussi. Mesure : 10 liens piégés typiques sur 10 détectés, 0 vrai site accusé sur 15.
+- **« J'ai peut-être été piégé »** : après un faux support, une prise en main à distance ou un code donné, une liste claire dans l'ordre (couper Internet, fermer le logiciel de prise en main, appeler la banque avec le numéro de la carte, changer les mots de passe depuis le téléphone, analyse antivirus, signaler, garder les preuves). Si AnyDesk, TeamViewer… est ouvert en ce moment, c'est affiché en premier. Rien n'est fermé ou désinstallé sans vous.
+- **« Ce qui a changé côté sécurité »** : chaque vérification est comparée à la précédente ; si l'antivirus a été coupé ou le bureau à distance activé, la date et le changement apparaissent. Seuls les statuts sont gardés.
+
+## Nouveautés 1.16.0 — la santé du PC expliquée et comparée
+
+- **« Remonter la note de votre PC »** (Accueil) : chaque point qui fait baisser la note est listé avec les points qu'il rapporte (+25 ou +10), ce qu'il faut faire en une phrase, et un bouton « Corriger » qui ouvre le bon outil. La note atteignable est affichée. Les contrôles que Windows ne laisse pas lire sur ce PC sont nommés (ils ne retirent aucun point).
+- **« Différent d'habitude »** (Accueil) : STONY AI compare votre PC à lui-même sur les 14 derniers jours (médiane) et signale seulement ce qui a vraiment changé : mémoire ou processeur bien plus occupés, disque qui se remplit vite, démarrage plus lent, plantages plus fréquents, note en baisse. Les bonnes nouvelles aussi (démarrage plus rapide, note en hausse). Il faut 5 jours de mesures ; rien n'est envoyé.
+
+## Nouveautés 1.15.0 — l'assistant vous guide jusqu'au bout
+
+- **Dépannage pas à pas** : sur chaque fiche d'aide, le bouton « Me guider pas à pas » montre une seule étape à la fois, avec une barre de progression. Après chaque étape : « C'est réglé », « Étape suivante » ou « Étape précédente ». Marche sans IA, dans les 5 langues.
+- **Si rien n'a marché** : l'assistant ne répète pas la même fiche. Il propose l'outil de STONY AI pour ce problème, deux ou trois autres pistes de la même famille (son → son), puis un bilan simple à montrer à un technicien.
+- **Il comprend la suite de la conversation** : « ça marche pas », « toujours pareil », « et après ? », « autre chose ? », « c'est réglé, merci »… en français, anglais, espagnol, arabe et swahili. Une nouvelle panne (« ma souris ne marche pas ») n'est pas confondue avec une réponse. Avec une IA installée, elle garde le sujet et reçoit la consigne de ne pas répéter ce qui a échoué.
+- **Question de précision** : quand deux fiches se valent presque, l'assistant demande « Vous parlez plutôt de… ? » avec des boutons, au lieu de deviner. Mesuré sur les 132 questions du test permanent : il ne demande que 9 fois, et la bonne fiche est toujours parmi les choix.
+- **Mémoire de ce PC** : quand une solution a marché, STONY AI le note (numéro de fiche, nombre de fois, date ; jamais le texte de vos questions). Si le problème revient, il l'affiche « Déjà réglé ici » et la propose d'abord, à vous comme à l'IA. Rien n'est envoyé en ligne.
+
+## Nouveautés 1.14.1 — recherche encore plus juste
+
+- 40 nouvelles questions jamais vues (5 langues) : 29 sur 40 trouvaient la bonne fiche (72 %). Après correction de 11 fiches d'aide : 143 sur 143 pour l'ensemble du test permanent.
+
+## Nouveautés 1.14.0 — vérifier et mesurer
+
+- **Vérifier STONY AI sur ce PC** (page Rapports) : en 1 à 2 minutes et sans rien modifier, l'appli teste chacune des 82 lectures de Windows dont dépendent ses surveillances et réparations, et dit lesquelles marchent sur ce PC. Le rapport ne contient aucun nom de fichier, de réseau ou de logiciel ; il n'est envoyé nulle part, vous pouvez le copier.
+- **Recherche mesurée en permanence** : 103 questions en 5 langues (dont 10 hors sujet) forment un test qui tourne à chaque version. Avant correction : 94 bonnes réponses sur 103 pour les nouvelles questions. Après : 103 sur 103, et aucune mauvaise fiche donnée avec assurance.
+- **Recherche corrigée** : corbeille, Windows Update qui n'installe pas, e-mail qui demande le mot de passe, Wi-Fi qui capte mal, PC qui s'éteint en jeu, onglets, session impossible à ouvrir, icônes disparues, souris, fichier introuvable, dossier à compresser.
+
+## Nouveautés 1.13.0 — la liste des 100 réparations est terminée
+
+- **48 nouvelles surveillances** (chacune désactivable), dont des conseils qui expliquent et ouvrent le bon réglage sans rien changer seuls : préchargement SysMain, restes de pilotes, caches des jeux, Assistant de stockage, IPv6, périphériques fantômes, mises à jour du Store, navigateur qui plante, gros fichier Outlook, cache d'Office, fichiers liés à un programme disparu, WebView2, Visual C++, Teams, résolution d'écran, imprimante réseau hors ligne, test discret de la sauvegarde, TRIM du SSD, mémoire vive suspecte, profil temporaire, fuseau horaire et claviers, widgets et Bing sur petit PC, processeur qui chauffe, « optimiseurs », hibernation, restauration du système (filet de sécurité), sauvegardes de téléphone, bande Wi-Fi, connexion limitée, Windows 10 et ESU, heures d'activité, vieux pilotes, démarrage rapide, limite de charge à 80 %, pile de carte mère, protections de Defender, clé BitLocker, code PIN, caméra et micro, onglets, logiciels jamais ouverts, encre, doublons OneDrive, sauvegarde sur disque externe, publicités de Windows, Recall.
+- **46 nouvelles réparations** (95 au total) : 15 avec droits administrateur (par la tâche Windows), 12 faites par l'appli, 19 qui ouvrent le bon réglage ou la page officielle.
+- **Pas de déluge d'alertes** : au plus 3 alertes à la fois ; les autres attendent dans le journal de l'entretien.
+- **Centre d'aide** : 7 fiches nouvelles en 5 langues (Wi-Fi d'hôtel, profil temporaire, fenêtre hors de l'écran, page blanche, mise à jour du BIOS, Office sans licence, Recall), et 45 fiches reliées à leur réparation en un clic. 180 fiches au total.
+- **Traductions** : les noms d'étapes des anciennes réparations sont maintenant traduits en espagnol, arabe et swahili.
+
+## Nouveautés 1.12.0 — protéger tout le monde, réparer plus
+
+- **« Est-ce une arnaque ? »** (page Sécurité) : collez le texte d'une fenêtre d'alerte, d'un SMS ou d'un e-mail. STONY AI dit, sans Internet, si c'est probablement une arnaque, pourquoi, et quoi faire. Le texte n'est ni envoyé ni enregistré.
+- **Alerte prise en main à distance** : si AnyDesk, TeamViewer, RustDesk, UltraViewer… est ouvert ou vient d'être installé, une alerte explique l'arnaque au faux support. Rien n'est fermé sans vous.
+- **Recherche tolérante aux fautes** : « imprimente », « blutooth », « wifii » trouvent la bonne fiche. Les questions hors sujet ne donnent toujours aucune fiche.
+- **24 nouvelles surveillances** (avec l'entretien automatique, chacune désactivable) : indexation en boucle, mode Jeu coupé (remis automatiquement, annulable), démarrage devenu lent, vieux rapports d'erreurs, cache des mises à jour partagées, Wi-Fi qui refuse la connexion, carte VPN orpheline, Wi-Fi public à page de connexion, DNS manuel muet, Internet saturé par un programme, mise à jour qui échoue en boucle, services de mise à jour désactivés, avant une grosse mise à jour (batterie, place), écran bleu après un pilote, réveils la nuit, arrêt qui traîne, batterie vidée en veille, extinctions brutales, nouvel administrateur ou compte Invité, fichier hosts détourné, logiciels à failles connues, SmartScreen coupé, menu Démarrer qui plante.
+- **Tâches planifiées cachées** sans éditeur vérifié : signalées, et désactivables (réversible) depuis la page Sécurité.
+- **19 nouvelles réparations** (49 au total), dont 12 qui demandent les droits administrateur et passent par la tâche Windows : supprimer les vieux rapports d'erreurs, vider le cache des mises à jour partagées, désactiver la carte VPN orpheline, remettre le DNS en automatique, masquer / remontrer une mise à jour, relancer les services de Windows Update, bloquer les réveils programmés, hiberner après 2 h de veille, désactiver le compte Invité, remettre le fichier hosts d'origine (avec copie), remettre SmartScreen. Et 7 sans droits : réparer le menu Démarrer et la recherche, ouvrir la page de connexion du Wi-Fi, oublier un réseau Wi-Fi, voir qui utilise Internet, revenir à l'ancien pilote, voir les comptes du PC, voir les applications installées.
+- **Accessibilité** : chaque case à remplir a maintenant un nom lu par les lecteurs d'écran, dans les 5 langues.
+- À vérifier sur un vrai PC Windows : les journaux d'événements lus (Wi-Fi, réveils, arrêt, pilotes), la page de connexion des Wi-Fi publics, la réparation du menu Démarrer.
+
+## Nouveautés 1.11.1 — l'entretien en arrière-plan, étape 2
+
+- **Programme qui accapare le processeur** : au-delà de 80 % pendant 10 minutes, STONY AI vous prévient une fois par jour. L'antivirus, les mises à jour de Windows et les jeux sont ignorés. Si le programme a une fenêtre, vous pouvez le fermer depuis « Programme figé : le fermer », après avoir vu ce qui serait perdu. STONY AI ne ferme jamais rien seul.
+- **Programme qui grossit sans arrêt en mémoire** : alerte une fois par jour, avec le conseil de le fermer puis le rouvrir.
+- **Sonde réseau toutes les heures** (aucune donnée envoyée) : elle mesure la box, puis Internet, et dit qui est en cause. Box ou fournisseur d'accès quand la box répond bien ; Wi-Fi faible quand la box répond mal.
+- **Portable qui ne se met plus en veille** depuis 3 jours : réparation en un clic, « Voir ce qui empêche la mise en veille » (lecture seule).
+- **Sites qui envoient des notifications** (3 ou plus) : alerte, car les fausses alertes « virus » viennent presque toujours de là.
+- **Usure des disques** : lue chaque semaine par la tâche Windows (lecture seule, jamais de fenêtre en arrière-plan), avec une alerte si un disque s'use.
+- 2 nouvelles réparations en lecture seule : « Voir ce qui empêche la mise en veille » et « Lire l'usure des disques ».
+
+## Nouveautés 1.11.0 — l'entretien en arrière-plan, étape 1
+
+- **Réparations sans fenêtre Windows** (Actions rapides, activé par défaut, désactivable) : une tâche Windows « STONY AI Reparations » est créée une seule fois, avec votre accord, à la première réparation qui touche au système. Ensuite, ces réparations se lancent sans redemander. La tâche pointe vers la copie protégée de STONY AI (Program Files ou dossier du paquet Store), ne lit qu'une demande récente (2 minutes au plus) et ne peut lancer que les réparations de la liste fixe. Si elle ne répond pas, STONY AI revient à la fenêtre Windows.
+- **11 nouvelles surveillances** (avec l'entretien automatique) :
+  - Automatiques et annulables : mode « Économie d'énergie » bloqué alors que le PC est branché ; programme au démarrage qui pointe vers un fichier disparu ; cache des miniatures de plus de 500 Mo ; économiseur de batterie réglé à 20 %.
+  - Repérées puis réparées en un clic : PC relié à la box mais sans Internet ; Wi-Fi coupé par l'économie d'énergie ; micro bloqué ; pavé tactile désactivé.
+  - Rappels : PC pas vraiment redémarré depuis 7 jours ; imprimante par défaut changée par Windows ; aucune sauvegarde (plus souvent si un disque s'use).
+- **4 nouvelles réparations** : renouveler l'adresse Internet du PC, empêcher Windows de couper le Wi-Fi, autoriser le micro, réactiver le pavé tactile.
+- Tout est traduit dans les 5 langues. À vérifier sur un vrai PC Windows : la création de la tâche et son lancement depuis un compte sans droits administrateur.
+
+## Nouveautés 1.10.1 — plus clair
+
+- **Menu rangé en 4 groupes** : Mon PC (Accueil, Santé du PC, Sécurité), Réparer (Réparer un problème, Actions rapides), Assistant (Assistant IA, Tâches automatiques), Mes données (Mes fichiers, Rapports), puis Réglages et Confidentialité. Les outils techniques (Ce que fait STONY AI, Comment ça marche, Projets planifiés, Catalogue, Laboratoire, Historique) sont repliés dans « Plus d’outils », qui s’ouvre tout seul quand on y va.
+- **Accueil en mots simples** : plus de « surveillance locale » ni de « seuils » ; « Disque C: presque plein — Il reste 9 Go. Un disque trop plein ralentit le PC. » ; une seule case pour écrire (en haut de l’écran) et une rangée « Vos outils » (Santé du PC, Sauvegarde, Rapports, Tâches automatiques).
+- **Réparer un problème** (ancien « Dépannage ») : les solutions d’abord, « Signaler un problème » en bas de la page.
+- Téléphone : la case de recherche est plus lisible. Tout est traduit dans les 5 langues.
+
+## Nouveautés 1.10.0 — vraiment dans votre langue
+
+- **173 fiches d'aide traduites en swahili, espagnol et arabe** (titre, mots de tous les jours et étapes). En choisissant l'une de ces langues, les fiches s'affichent dans cette langue, et non plus en anglais.
+- **La recherche comprend les 5 langues** : « printa haichapishi », « no hay sonido » ou « الطابعة لا تطبع » trouvent la bonne fiche. En swahili, 15 questions courantes sur 15 trouvent la bonne fiche dans nos essais (1 sur 15 avant). L'arabe est compris avec ou sans hamza et avec l'article « ال ».
+- **Centre d'aide public en 5 langues** (`docs/aide.html`), arabe affiché de droite à gauche.
+- **64 messages de l'appli qui restaient en français sont traduits** (projets, compte, mises à jour, archive), ainsi que les alertes « Disque presque plein » et « Rapport du mois prêt ».
+- Les fiches reçues à distance peuvent contenir ces langues ; elles sont vérifiées comme les fiches FR/EN.
+
+## Nouveautés 1.9.1 — plus simple dès la première minute
+
+- **Assistant** : la case pour écrire est toujours visible à l'écran ; les réglages techniques sont rangés dans « Options de l'assistant ». Les questions d'exemple sont traduites dans les 5 langues.
+- **Premier lancement** : répondre « Débutant » active le mode simple (moins de pages, sans les outils techniques).
+- **Erreurs compréhensibles** : les messages techniques de Windows (souvent en anglais) sont remplacés par une phrase simple. Le détail reste dans le journal des erreurs.
+- **Rien qui ne marche pas encore** : tant que le service en ligne n'est pas ouvert, les cartes Compte et « Mises à jour en ligne » sont cachées, et « Signaler un problème » explique comment écrire par e-mail.
+- **Une seule carte de mise à jour** visible à la fois.
+- **Recherche du haut** : tapez un problème (« imprimante bloquée ») puis Entrée : STONY AI propose la solution.
+- **En-tête** : « Ce PC · Tout reste sur ce PC », ou l'adresse de votre compte STONY AI.
+- **Compte** : les messages au support envoyés depuis vos autres PC apparaissent aussi.
+
+## Nouveautés 1.9.0 — centre d'aide public et page d'état
+
+- **Centre d'aide en ligne** (`docs/aide.html`) : les 173 fiches de STONY AI, en français et en anglais, avec recherche et catégories, lisibles par tous sans installer l'appli. Construit automatiquement à partir des fiches de l'appli (`node Outils/Construire-Aide.mjs`).
+- **Page « État du service »** (`docs/etat.html`) : dit en direct si le service en ligne répond. STONY AI marche toujours sur le PC quand le service est indisponible.
+- **Serveur de test et essai de restauration** : marche à suivre dans `serveur/README.md`.
+- L'application elle-même ne change pas, à part le numéro de version.
+
+## Nouveautés 1.8.0 — mises à jour sûres et pilotage à distance
+
+- **Mises à jour en un clic** (Réglages > Mises à jour de STONY AI) : une fois par jour (désactivable), STONY AI regarde s'il existe une nouvelle version. Vous cliquez « Télécharger et vérifier » : il vérifie la **signature de l'éditeur** et l'**empreinte** du fichier. Puis « Installer maintenant ». La version précédente est gardée : « Revenir à la version précédente » en cas de souci.
+- **Versions bêta** : seulement si vous cochez « Je veux tester les versions bêta ».
+- **Déploiement progressif** : l'éditeur propose une nouvelle version d'abord à 10 % des PC, puis à tous. Si elle fait planter trop de PC, elle se met en pause toute seule.
+- **Réglages de sécurité à distance** : l'équipe peut suspendre une réparation qui pose problème, le temps de la corriger (jamais rien ajouter).
+- **Messages de l'équipe** et **nouvelles fiches d'aide** (signées) reçus sans attendre une nouvelle version.
+- **« Cette réponse vous a aidé ? »** sous les réponses de l'assistant (seulement si vous avez accepté les statistiques ; jamais le texte de la conversation).
+- **Important** : la clé de publication et l'adresse du serveur sont encore vides dans cette version : rien de tout cela n'est actif tant que le serveur n'est pas en service.
+
+## Nouveautés 1.7.0 — compte facultatif et espace admin
+
+- **Compte STONY AI, facultatif** (Réglages) : connexion avec un code à 6 chiffres reçu par e-mail, sans mot de passe. Le compte retrouve vos PC (vous choisissez leur nom) et vos messages au support. Aucune action à distance sur vos PC.
+- **Vos droits en deux clics** : « Télécharger mes données » (fichier dans Téléchargements) et « Supprimer mon compte » (effacement immédiat du compte, de la liste des PC et des messages).
+- **Espace admin** (`serveur/tableau-de-bord.html`) : connexion par code e-mail ; l'administrateur donne en plus son jeton secret (double vérification). Onglets Messages, Chiffres, Utilisateurs, PC, Équipe, Journal. Une personne « support » ne voit que les messages.
+- **Sécurité** : les rôles sont décidés par le serveur ; le seul administrateur est l'adresse réglée dans le secret `STONY_OWNER_EMAIL` ; 10 essais de code par heure au plus ; chaque action de l'équipe est notée dans un journal.
+- **Correction** : le serveur lisait mal les adresses complètes de Supabase (`…/functions/v1/api/v1/…`). Corrigé et testé.
+- **Important** : comme en 1.6.0, l'adresse du serveur est encore vide dans cette version, donc rien n'est envoyé et la connexion n'est pas encore possible. Et tant que le service d'e-mails de Supabase est utilisé, seuls les membres de l'équipe Supabase reçoivent un code (voir `serveur/README.md`).
+
+## Nouveautés 1.6.0 — écouter les utilisateurs (gratuit, avec leur accord)
+
+- **Une question claire au premier lancement** : « Ne rien envoyer », « Statistiques anonymes » ou « Statistiques + rapports de problèmes ». Les trois boutons ont la même taille : aucun n'est mis en avant. Le choix se change à tout moment dans **Réglages**.
+- **Voir avant d'envoyer** : le bouton « Voir ce qui sera envoyé » affiche le texte exact. Aucun nom, aucun nom de fichier, aucune conversation, aucun chemin de dossier.
+- **Supprimer mes données envoyées** : un bouton efface tout ce qui concerne votre PC sur le serveur.
+- **Signaler un problème** (page Dépannage) : vous écrivez, vous voyez et modifiez le rapport technique joint, vous recevez un numéro, et la réponse apparaît dans « Mes messages ».
+- **Le serveur STONY AI** (dossier `serveur`, Supabase) et un **tableau de bord** pour l'éditeur : installations, pays, versions, réparations qui échouent, plantages, messages. Guide de mise en ligne : `serveur/README.md`.
+- **Important** : dans cette version l'adresse du serveur est vide, donc STONY AI n'envoie encore rien du tout, même si vous dites oui. L'envoi démarrera dans une prochaine version, une fois le serveur en ligne.
+
+## Nouveautés 1.5.0 — sécurité renforcée (audit du 6 décembre 2026)
+
+- **La clé d'accès n'est plus dans la page.** Avant, n'importe quelle session Windows du même PC pouvait lire la clé de STONY AI en ouvrant son adresse locale. Elle est maintenant rangée dans le dossier de votre compte, et la fenêtre la reçoit dans son adresse, qui est effacée aussitôt. Une fenêtre ouverte sans clé l'explique clairement.
+- **Réparations administrateur protégées.** Le module de réparation est copié dans `C:\Program Files\STONY AI\Repair` (modifiable seulement par un administrateur) et toujours lancé depuis là. La première réparation, puis la première après une mise à jour, l'installent (Windows demande votre autorisation). Si les fichiers de STONY AI ont été modifiés sans nouvelle version, les réparations administrateur sont bloquées.
+- **Agent PC plus prudent.** Il demande votre accord avant toute saisie de texte, avant d'agir dans une autre fenêtre, avant d'ouvrir un lien que votre tâche ne cite pas, et avant tout bouton qui n'est pas dans la liste sûre (menus, onglets, recherche, retour, annuler…).
+- **Bug corrigé :** l'Agent PC ne reconnaissait jamais « Envoyer », la touche Entrée ou Alt+F4 comme sensibles (un nom de paramètre réservé par PowerShell le rendait aveugle). C'est corrigé et testé.
+- **Page verrouillée** (en-tête de sécurité CSP) : elle ne peut charger ni envoyer quoi que ce soit vers un autre site. Les valeurs placées dans les boutons sont échappées de façon sûre.
+- **Préparé pour la suite :** script de signature de code (s'active dès qu'un certificat existe), construction automatique du paquet, et chaîne GitHub qui lance toutes les suites de tests sur un vrai Windows à chaque envoi de code. Fichier `.gitignore` pour ne jamais publier de clé ou de certificat.
+- **Limite honnête :** sans certificat de signature, une mise à jour reste le moment où un programme malveillant déjà présent sous votre compte pourrait modifier les fichiers avant leur copie protégée. La signature fermera cette porte.
+
+## Nouveautés 1.4.0 — les pannes du quotidien, réglées en profondeur
+
+- **Nouvelle page « Dépannage »** avec 9 cartes :
+  - **Programme figé** : STONY AI montre les programmes qui ne répondent plus. Vous choisissez lequel fermer et vous confirmez. D'abord une fermeture polie (comme la croix de la fenêtre), et seulement si vous le demandez une fermeture forcée. Jamais un élément de Windows, jamais STONY AI lui-même, jamais tout seul.
+  - **Navigateurs** (Chrome, Edge, Brave, Firefox) : extensions douteuses, sites qui envoient de fausses alertes « virus », page d'accueil ou moteur de recherche changés, réglages imposés par un logiciel publicitaire. Blocage des notifications et retrait des réglages imposés, avec copie de sauvegarde.
+  - **Windows Update bloqué** : lit les échecs des 45 derniers jours, explique chaque code d'erreur (35 codes) et propose la bonne réparation.
+  - **Trouver le bon pilote** : pour chaque appareil en erreur, ce que c'est, qui fabrique la puce et le site officiel. Outils officiels Intel, Dell ou Lenovo installables avec votre accord.
+  - **Bluetooth**, **écrans** (dupliquer, étendre, projecteur), **scanner** (numérisation en un clic dans Documents\Numérisations).
+  - **Word, Excel, Outlook** : démarrage sans échec, réparation rapide, réinitialisation du volet Outlook, mise à jour, fichiers non enregistrés retrouvés (outils officiels de Microsoft, sans piloter Office).
+  - **Si le PC ne démarre plus** : fiche de secours à imprimer, clé USB de récupération, rappel de la clé BitLocker, lecture des arrêts brutaux.
+- **Fichier perdu** : un mot du nom suffit ; STONY AI cherche sur le PC, dans la corbeille (restauration en un clic, sans rien écraser), dans la sauvegarde et OneDrive.
+- **Un mot dans mes documents** : recherche dans le contenu des Word, Excel, PowerPoint, PDF et textes, après votre clic sur « Lire mes documents » (index gardé sur ce PC).
+- **Recherche Internet avec votre accord** (désactivée par défaut) : l'assistant peut chercher sur Microsoft Learn et Wikipédia ; vos chemins de fichiers, e-mails et nom d'utilisateur sont retirés de la question.
+- **3 nouvelles langues** : espagnol, arabe (de droite à gauche) et swahili, en plus du français et de l'anglais. Les fiches d'aide restent en anglais dans ces langues.
+- **Assistant** : salutations comprises en 5 langues, 11 nouvelles cartes, 6 nouvelles lectures du PC, recherche de fenêtres et de boutons plus tolérante.
+- **Limites honnêtes** : les comptes (Microsoft, Office, mots de passe) viendront plus tard ; un PDF scanné (image) ne peut pas être fouillé ; les traductions ont été écrites avec une IA.
+
+## Nouveautés 1.3.1 — beaucoup plus rapide
+
+- **Toute l'application répond plus vite** : chaque demande faite à STONY AI perdait environ une seconde (le programme relisait tout son code à chaque fois). Ce code est maintenant préparé une seule fois : les pages, les cartes et l'assistant répondent en quelques centièmes de seconde au lieu d'une seconde ou plus.
+- **« hey », « merci », « ça va », « qui es-tu ? »** : réponse instantanée, sans IA.
+- **Pendant que l'IA prépare sa réponse**, la bulle dit ce qu'elle fait (« Je lis : Espace des disques… », « Je charge l'IA en mémoire… ») avec un compteur de secondes, au lieu de « … ».
+- **Moins d'attente avant le premier mot** : les lectures du PC sont choisies par des règles instantanées ; l'IA ne fait un tour de plus pour les choisir que pour une question détaillée sans règle évidente. L'IA est préchauffée dès l'ouverture et reste en mémoire 60 minutes.
+- **Textes longs** : la mémoire de travail de l'IA s'agrandit selon la longueur du texte (jusqu'à 4 096, 8 192 ou 16 384 jetons selon la mémoire du PC) ; au-delà, le texte est lu par morceaux sur ce PC, chaque morceau est résumé, et l'IA reçoit ces résumés avec le début et la fin exacts. « Ce que l'IA a lu » indique comment le texte a été lu.
+- **Option (désactivée par défaut)** : envoyer les textes de plus de 4 000 caractères à Grok (xAI), plus rapide pour les très longs textes, seulement si une clé xAI et l'accord de partage existent.
+- **Limite honnête** : une IA locale ne peut pas répondre « à la seconde » à une longue question sur un PC modeste : la vitesse dépend du modèle et du matériel (voir le banc de vitesse dans Paramètres).
+
+## Nouveautés 1.3.0 — un assistant qui regarde le PC, se souvient et se mesure
+
+- **L'IA peut demander des lectures du PC, jamais agir** : pour répondre, elle choisit au plus 3 lectures dans une liste fermée de 14 (espace des disques, ce qui consomme maintenant, bilan vieux PC, démarrage, écrans bleus, Wi-Fi, batterie, température, pilotes en erreur, imprimantes, version de Windows, score de sécurité, santé du disque, dernière recherche de mises à jour). Ce sont uniquement des routes de lecture ; les résultats sont résumés, limités en taille et présentés à l'IA comme des données, pas comme des instructions. Sous chaque réponse, « Voir ce que l'IA a lu » montre exactement ce qui a été transmis. En mode « Réponse rapide », les lectures sont choisies par règles, sans appel en plus au modèle.
+- **Mémoire** : une **fiche du PC** (Windows, mémoire, type de disque, processeur, dernières réparations, et vos notes : « PC de ma mère, imprimante HP… ») gardée sur ce PC, rafraîchie chaque jour, effaçable ; les **longues conversations sont résumées** automatiquement pour que l'assistant garde le fil ; chaque réponse dit **sur quoi elle s'appuie** (mesures, lectures, fiches, fiche du PC, résumé). Tout est désactivable dans la carte « Ce que l'assistant sait de ce PC ».
+- **Une seule entrée « Que voulez-vous faire ? »** (Vue d'ensemble) : écrivez avec vos mots ; STONY AI propose la bonne voie — une fiche de solution, un outil, Projets planifiés (plus tard ou régulièrement), Routines (chaque jour), Agent PC (agir dans une application), Recherche de fichiers ou Rapports — et reprend votre phrase dans la bonne page. Deux nouveaux modèles de projets : « Entretien d'un vieux PC (chaque semaine) » et « Avant de confier le PC à un technicien ».
+- **Banc d'essai de 50 questions** (Paramètres) : 50 vraies questions de dépannage, notées automatiquement (mots attendus, bon outil, aucune commande à taper, réponse en français, honnêteté quand la réponse est impossible), avec le score par catégorie, les réponses les plus faibles et la comparaison avec la base de connaissances seule. Les 6 derniers tests sont gardés.
+- **Limites honnêtes** : la notation est automatique, ce n'est pas un avis humain ; la base seule y est avantagée (questions écrites avec ses fiches). La qualité d'un vrai modèle n'a toujours pas pu être mesurée pendant la préparation (modèle simulé dans les tests) : lancez le banc d'essai sur votre PC pour avoir le vrai chiffre.
+
+## Nouveautés 1.2.0 — un assistant vraiment utile, même sans IA
+
+- **L'assistant propose les bons outils** : à la fin d'une réponse, des boutons ouvrent directement la bonne réparation (21 réparations guidées), la bonne carte (bilan vieux PC, espace disque, Wi-Fi, écrans bleus…), une action du catalogue ou la bonne page des Paramètres Windows. Liste fermée de 99 outils : une proposition hors liste est ignorée et signalée. Rien ne se fait sans votre confirmation dans l'écran habituel.
+- **Base de connaissances Windows intégrée** : 159 problèmes fréquents (lenteur, stockage, démarrage, Wi-Fi, son, imprimante, écran, clavier, Bluetooth, mises à jour, sécurité et arnaques, écrans bleus, batterie, comptes, logiciels, fichiers), en français et en anglais, avec les étapes et les outils. Elle répond **sans IA**, donc aussi sur les vieux PC de 4 Go. Recherche locale testée sur 30 formulations nouvelles : bonne fiche en 1re place 28 fois sur 30.
+- **L'IA s'appuie sur ces fiches** : quand une IA est installée, la fiche la plus proche et les outils pertinents lui sont donnés, pour qu'elle n'invente pas. Si l'IA ne répond pas, la fiche locale prend le relais.
+- **Choisir l'IA de ce PC** (Paramètres) : STONY AI regarde la mémoire, la carte graphique et la place libre, conseille un modèle (ou aucun sur un PC trop modeste), installe Ollama avec winget et télécharge le modèle **sur votre clic**, avec une barre de progression, puis **mesure la vitesse réelle** et propose un modèle plus léger si c'est trop lent. Liste blanche de 5 modèles de la bibliothèque officielle d'Ollama.
+- **Correctif** : le mode Enquêter utilise aussi la liste d'outils ; « lent depuis des mois » mène au Bilan vieux PC.
+- **Limite honnête** : la qualité des réponses de l'IA dépend du modèle choisi ; elle n'a pas pu être mesurée avec un vrai modèle pendant la préparation de cette version (les tests utilisent un modèle simulé). Le banc d'essai de questions est prévu pour la suite.
+
+## Nouveautés 1.1.0 — aider les vieux PC lents
+
+- **Bilan vieux PC** (Diagnostic) : pourquoi le PC est lent *depuis longtemps* — disque dur mécanique, mémoire, démarrage, place, chaleur, plantages, redémarrages, processeur, Windows 10. Les causes sont classées par importance, avec ce que le logiciel peut régler et ce qui demande une pièce (SSD, barrette de mémoire, emplacements libres et maximum accepté par le PC). Lecture seule.
+- **Mode « PC lent »** : coupe les effets visuels et la transparence de Windows et allège STONY AI. Annulable en un clic ; STONY AI compare le temps de démarrage avant et après.
+- **Rapport à imprimer** (HTML, PDF) et **bulletin partageable** (image 1200×630, sans nom ni nom du PC).
+- **Windows 10** : rappel des mises à jour de sécurité prolongées gratuites pour les particuliers, jusqu'au 12 octobre 2027, avec le bouton Windows Update.
+- **Vérifier les mises à jour au démarrage** (désactivé par défaut) : Windows Update et logiciels, puis une notification. Rien n'est installé sans votre clic.
+- **Notifications Windows** : dans l'édition Store, les alertes deviennent de vraies notifications Windows (centre de notifications).
+- **Thème « Comme Windows »** (suit le mode clair/sombre en direct) et **couleur d'accent de Windows**.
+- **Visite guidée en 1 minute** : la carte présentée est mise en évidence, flèches et Échap au clavier, proposée après la première utilisation.
+- **Accessibilité** : lien « Aller au contenu », prise en charge des thèmes de contraste de Windows, contraste renforcé activé automatiquement si Windows est en contraste élevé. Contrôle automatique (axe-core) sans faute grave sur les pages modifiées. Le Narrateur n'a pas encore été testé à la main.
+- **Pas dans cette version** : listes de raccourcis sur l'icône de la barre des tâches (limite technique d'une app web), d'autres langues (il faut une relecture par des personnes dont c'est la langue), signature du code (payante).
+
+## Nouveautés 1.0.1 — version renforcée pour la vérification de Microsoft
+
+- **Réparations sans commande encodée** : les réparations qui demandent l'accord de Windows passent maintenant par le script lisible `StonyRepair.ps1`, inclus dans l'app. Il n'exécute que les réparations de la liste fixe de STONY AI et refuse tout le reste. Avant, la commande était envoyée sous une forme encodée, que les antivirus et les testeurs peuvent juger suspecte.
+- **Démarrage expliqué** : si Windows empêche STONY AI de démarrer (par exemple Smart App Control), l'édition Store affiche maintenant un message clair au lieu de ne rien montrer.
+- **Tester le paquet Store sur votre PC** : `Store/Tester-Paquet.ps1` signe une copie de test du paquet, l'installe comme le Store, lance STONY AI et vérifie qu'il répond. Avec `-Wack`, il lance aussi le test officiel de Microsoft (Windows App Certification Kit). `-Remove` enlève tout après.
 
 ## Version 1.0.0 — première version publique (Édition Microsoft Store)
 

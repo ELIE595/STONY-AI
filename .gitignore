@@ -1,0 +1,35 @@
+# STONY AI — fichiers à ne jamais envoyer sur GitHub (1.5.0)
+# Secrets et certificats
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer.private
+.env
+.env.*
+*.secret
+*-key.bin
+xai-provider-key.bin
+session.token
+# Données et journaux de l'utilisateur
+Donnees/
+*.log
+audit.jsonl
+active.port
+# Résultats de tests et paquets construits
+Tests/resultats-*.json
+dist/
+*.zip
+*.msix
+# Fichiers système
+Thumbs.db
+desktop.ini
+.DS_Store
+# Serveur (1.6.0)
+serveur/node_modules/
+# Compte (1.7.0)
+account-token.bin
+account.json
+# Clé de publication (1.8.0) : ne JAMAIS envoyer
+cle-privee.json
+STONY-AI-cle-publication/

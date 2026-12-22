@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; base-uri 'none'; form-action 'none'">
+<title>État du service STONY AI</title>
+<meta name="description" content="Le service en ligne de STONY AI fonctionne-t-il ? Vérification en direct.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--mute:#5d6676;--line:#dde1e7;--ok:#1b7a43;--bad:#b3261e;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf0;--mute:#9aa3b2;--line:#2c3340;--ok:#6fd39b;--bad:#f2867e;--warn:#f0c46b}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px}
+h1{font-size:26px;margin:0 0 4px}.note{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.big{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--mute);flex:none}
+.ok .dot{background:var(--ok)}.bad .dot{background:var(--bad)}.warn .dot{background:var(--warn)}
+table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>État du service STONY AI</h1>
+<p class="note">STONY AI fonctionne sur votre PC même quand ce service est indisponible. Seuls les envois (statistiques acceptées, messages au support, compte, mises à jour en ligne) attendent son retour.</p>
+<div class="card" id="state"><div class="big"><span class="dot" aria-hidden="true"></span><span id="title">Vérification…</span></div><p class="note" id="detail" style="margin:6px 0 0"></p></div>
+<div class="card"><table>
+<tr><td>Service en ligne (API)</td><td id="c-api">—</td></tr>
+<tr><td>Comptes (connexion par code)</td><td id="c-acc">—</td></tr>
+<tr><td>Temps de réponse</td><td id="c-ms">—</td></tr>
+<tr><td>Version du service</td><td id="c-ver">—</td></tr>
+</table><p class="note" id="when" style="margin:8px 0 0"></p><button id="again">Vérifier de nouveau</button></div>
+<p class="note">Un problème ? Écrivez depuis STONY AI (page Dépannage, « Signaler un problème ») ou à <a href="mailto:eliestone27@gmail.com">eliestone27@gmail.com</a>. <a href="aide.html">Centre d'aide</a> · <a href="privacy.html">Confidentialité</a></p>
+</div>
+<script>
+// Adresse du service : à remplir quand le serveur est en ligne (la même que dans l'appli). Vide = « pas encore en service ».
+const SERVER = '';
+const $ = (id) => document.getElementById(id);
+function show(cls, title, detail) { $('state').className = 'card ' + cls; $('title').textContent = title; $('detail').textContent = detail || ''; }
+async function check() {
+  $('when').textContent = '';
+  if (!/^https:\/\/[A-Za-z0-9.-]+\//.test(SERVER)) { show('warn', 'Service pas encore en ligne', 'Le service en ligne de STONY AI n\'est pas encore ouvert. L\'application fonctionne normalement sur votre PC.'); return; }
+  const t0 = performance.now();
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(SERVER.replace(/\/+$/, '') + '/v1/health', { signal: ctl.signal, cache: 'no-store' }); clearTimeout(to);
+    const ms = Math.round(performance.now() - t0); const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error('code ' + r.status);
+    $('c-api').textContent = 'En service'; $('c-acc').textContent = j.comptes ? 'En service' : 'Pas encore ouverts'; $('c-ms').textContent = ms + ' ms'; $('c-ver').textContent = String(j.version || '');
+    show(ms > 3000 ? 'warn' : 'ok', ms > 3000 ? 'En service, mais lent' : 'Tout fonctionne', ms > 3000 ? 'Le service répond lentement en ce moment.' : '');
+  } catch (e) {
+    $('c-api').textContent = 'Indisponible'; $('c-acc').textContent = '—'; $('c-ms').textContent = '—'; $('c-ver').textContent = '—';
+    show('bad', 'Service indisponible', 'Le service ne répond pas pour le moment. Vos données sur votre PC ne sont pas touchées ; les envois reprendront tout seuls.');
+  }
+  $('when').textContent = 'Dernière vérification : ' + new Date().toLocaleString('fr-FR');
+}
+$('again').onclick = check; check(); setInterval(check, 60000);
+</script>
+</body>
+</html>
