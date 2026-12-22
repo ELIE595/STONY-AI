@@ -6,7 +6,7 @@ APP=os.environ.get('NF_APP','/tmp/nf/app'); LAB=os.path.dirname(os.path.dirname(
 [os.makedirs(os.path.join(LAB,d),exist_ok=True) for d in('02_TEST_STRATEGY','05_FUNCTIONAL_TESTS','06_API_TESTS','09_STRESS_TESTS','10_ENDURANCE_TESTS','13_FUZZ_TESTS','17_EVIDENCE')]
 REG=os.path.join(LAB,'02_TEST_STRATEGY','registre.jsonl')
 def note(id,dep,obj,status,attendu,obtenu,sev='',repro='',ev=''):
-    r=dict(id=id,departement=dep,objectif=obj,statut=status,attendu=attendu,obtenu=str(obtenu)[:900],severite=sev,reproduction=repro,preuve=ev,version='1.24.1',env='Windows PowerShell 5.1' if os.name=='nt' else 'Linux PowerShell 7.4',date=datetime.datetime.now().isoformat(timespec='seconds'))
+    r=dict(id=id,departement=dep,objectif=obj,statut=status,attendu=attendu,obtenu=str(obtenu)[:900],severite=sev,reproduction=repro,preuve=ev,version='1.25.0',env='Windows PowerShell 5.1' if os.name=='nt' else 'Linux PowerShell 7.4',date=datetime.datetime.now().isoformat(timespec='seconds'))
     open(REG,'a',encoding='utf-8').write(json.dumps(r,ensure_ascii=False)+'\n'); print(f"NF {status:10} {id:9} {obj} -> {str(obtenu)[:230]}",flush=True)
 def ck(id,dep,obj,ok,attendu,obtenu,sev='P2',repro='',ev=''): note(id,dep,obj,'PASS' if ok else 'FAIL',attendu,obtenu,'' if ok else sev,repro,ev); return ok
 def tue(pid):

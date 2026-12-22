@@ -25,7 +25,7 @@ T 'Centre d''aide : la reconstruction donne le même nombre de fiches (Node.js)'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('stony-190-' + [guid]::NewGuid().ToString('N').Substring(0, 6)); New-Item -ItemType Directory -Path (Join-Path $tmp 'Outils'), (Join-Path $tmp 'kb'), (Join-Path $tmp 'docs') -Force | Out-Null
     Copy-Item (Join-Path $root 'Outils\Construire-Aide.mjs') (Join-Path $tmp 'Outils'); Copy-Item (Join-Path $root 'kb\windows-kb.json'), (Join-Path $root 'kb\outils-libelles.json') (Join-Path $tmp 'kb')
     $null = & $node.Source (Join-Path $tmp 'Outils\Construire-Aide.mjs') 2>&1
-    $h2 = [IO.File]::ReadAllText((Join-Path $tmp 'docs\aide.html')); $m2 = [regex]::Match($h2, '(?s)const F=(\[.*?\]);\s*const CATS='); $n2 = @($m2.Groups[1].Value | ConvertFrom-Json).Count
+    $h2 = [IO.File]::ReadAllText((Join-Path $tmp 'docs\aide.html')); $m2 = [regex]::Match($h2, '(?s)const F=(\[.*?\]);\s*const CATS='); $n2 = @($m2.Groups[1].Value | ConvertFrom-Json | ForEach-Object { $_ }).Count
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     @{ ok = ($n2 -eq @($F).Count); actual = "$n2 fiches" } }
 T 'Centre d''aide : chaque outil cité par une fiche a un libellé' '0 manquant' { $lib = [IO.File]::ReadAllText((Join-Path $root 'kb\outils-libelles.json')) | ConvertFrom-Json; $names = @($lib.PSObject.Properties.Name); $miss = @($kb | ForEach-Object { @($_.tools) } | Where-Object { $names -notcontains $_ } | Sort-Object -Unique); @{ ok = ($miss.Count -eq 0); actual = ($miss -join ',') } }

@@ -40,7 +40,7 @@ $env:STONY_FAKE_PNP = '[{"name":"Lecteur de cartes SD","code":28,"cls":"SDHost"}
 # Zips de mise à jour dans Téléchargements : une vraie plus récente, une ancienne, une au nom trompeur, une piégée
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $updSrc = Join-Path $tmp 'updsrc'; $pk = Join-Path $updSrc 'STONY-AI-9.9.9'; New-Item -ItemType Directory -Path $pk -Force | Out-Null
-Copy-Item (Join-Path $root 'Install-STONY-AI.ps1') $pk; [IO.File]::WriteAllText((Join-Path $pk 'StonyAI.ps1'), ([IO.File]::ReadAllText((Join-Path $root 'StonyAI.ps1')) -replace "\`$AppVersion = '[^']+'", "`$AppVersion = '9.9.9'"))
+Copy-Item (Join-Path $root 'Install-STONY-AI.ps1') $pk; [IO.File]::WriteAllText((Join-Path $pk 'StonyAI.ps1'), ([IO.File]::ReadAllText((Join-Path $root 'StonyAI.ps1')) -replace "\`$AppVersion = '[^']+'", "`$AppVersion = '9.9.9'"), [Text.UTF8Encoding]::new($true))
 [IO.Compression.ZipFile]::CreateFromDirectory($updSrc, (Join-Path $dl 'STONY-AI-9.9.9-complet.zip'))
 $old = Join-Path $tmp 'updold'; New-Item -ItemType Directory -Path (Join-Path $old 'STONY-AI-0.9.0') -Force | Out-Null; [IO.File]::WriteAllText((Join-Path $old 'STONY-AI-0.9.0/StonyAI.ps1'), "`$AppVersion = '0.9.0'"); [IO.Compression.ZipFile]::CreateFromDirectory($old, (Join-Path $dl 'STONY-AI-0.9.0-complet.zip')); Copy-Item (Join-Path $dl 'STONY-AI-0.9.0-complet.zip') (Join-Path $dl 'STONY-AI-3.6.0-complet (3).zip')
 $lie = Join-Path $tmp 'updlie'; $pl = Join-Path $lie 'STONY-AI-9.9.8'; New-Item -ItemType Directory -Path $pl -Force | Out-Null; Copy-Item (Join-Path $root 'Install-STONY-AI.ps1') $pl; [IO.File]::WriteAllText((Join-Path $pl 'StonyAI.ps1'), "`$AppVersion = '2.0.0'"); [IO.Compression.ZipFile]::CreateFromDirectory($lie, (Join-Path $tmp 'lie.zip'))

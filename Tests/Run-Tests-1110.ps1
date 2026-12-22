@@ -16,7 +16,7 @@ if ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) { $sp.WindowStyle = 'H
 
 $sd = Join-Path $tmp 'STONY AI'; New-Item -ItemType Directory -Path $sd -Force | Out-Null
 [IO.File]::WriteAllText((Join-Path $sd 'maintenance.json'), (@{ enabled = $true; monthlyReport = $false; batterySaver = $true } | ConvertTo-Json))
-$rnf = Join-Path $tmp 'run.json'; [IO.File]::WriteAllText($rnf, '{"run":{"Realtek":"C:\\rt.exe","VieuxLogiciel":"\"/nexistepas/vieux/updater.exe\" /silent"},"off":{},"signed":{"Realtek":"Valid"}}'); $env:STONY_FAKE_RUNFILE = $rnf
+$rnf = Join-Path $tmp 'run.json'; $rtExe = $(if ($env:OS -eq 'Windows_NT') { (Join-Path $env:SystemRoot 'System32\notepad.exe').Replace('\', '\\') } else { 'C:\\rt.exe' }); [IO.File]::WriteAllText($rnf, '{"run":{"Realtek":"__RT__","VieuxLogiciel":"\"/nexistepas/vieux/updater.exe\" /silent"},"off":{},"signed":{"Realtek":"Valid"}}'.Replace('__RT__', $rtExe)); $env:STONY_FAKE_RUNFILE = $rnf
 $pwf = Join-Path $tmp 'power.txt'; [IO.File]::WriteAllText($pwf, 'a1841308-3541-4fab-bc81-f71556f20b4a'); $env:STONY_FAKE_POWERFILE = $pwf
 $btf = Join-Path $tmp 'battery.txt'; [IO.File]::WriteAllText($btf, '0'); $env:STONY_ON_BATTERY_FILE = $btf
 $thd = Join-Path $tmp 'Local/Microsoft/Windows/Explorer'; New-Item -ItemType Directory -Path $thd -Force | Out-Null; [IO.File]::WriteAllBytes((Join-Path $thd 'thumbcache_256.db'), (New-Object byte[] (2MB))); [IO.File]::WriteAllBytes((Join-Path $thd 'iconcache_32.db'), (New-Object byte[] 1000)); $env:STONY_FAKE_THUMBMIN = '1'

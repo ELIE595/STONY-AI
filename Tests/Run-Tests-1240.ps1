@@ -58,6 +58,8 @@ $ui = [IO.File]::ReadAllText((Join-Path $root 'ui\index.html'))
 # --- Erreurs ignorées ---
 T 'Code : plus aucun « catch » vide dans StonyAI.ps1 (analyse de la syntaxe)' '0' { $tk = $null; $pe = $null; $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'StonyAI.ps1'), [ref]$tk, [ref]$pe); $em = @($ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CatchClauseAst] -and $args[0].Body.Statements.Count -eq 0 }, $true)); @{ ok = ($pe.Count -eq 0 -and $em.Count -eq 0); actual = "vides=$($em.Count) erreursSyntaxe=$($pe.Count)" } }
 T 'Erreurs ignorées : fonction écrite une seule fois et donnée à tous les fils' '1 définition, 2 usages de $iss' { $n = ([regex]::Matches($srvTxt, '(?m)^\s*function StonySoft\(')).Count; $ok = ($n -eq 1 -and $srvTxt.Contains('CreateRunspacePool($iss)') -and $srvTxt.Contains('CreateRunspace($iss)')); @{ ok = $ok; actual = "définitions=$n" } }
+# Erreur provoquée exprès : un fichier de souvenirs abîmé doit être ignoré ET compté (avant, le test dépendait du matériel).
+$mfT = Join-Path $sd 'memory.json'; [IO.File]::WriteAllText($mfT, '{abime'); $null = Api 'GET' '/api/memory' $null; Remove-Item -LiteralPath $mfT -Force
 $er = (Api 'GET' '/api/errors/recent' $null).json
 T 'Erreurs ignorées : comptées et visibles dans /api/errors/recent (mémoire seulement)' 'ignored.total' { @{ ok = ([int]$er.ignored.total -ge 1 -and @($er.ignored.top).Count -ge 1); actual = "total=$($er.ignored.total) gardées=$($er.ignored.kept)" } }
 T 'Erreurs ignorées : rien d''écrit sur le disque pour elles' 'aucun fichier soft' { $f = @(Get-ChildItem -LiteralPath $sd -Recurse -File | Where-Object { $_.Name -match 'soft' }); @{ ok = ($f.Count -eq 0); actual = "fichiers=$($f.Count)" } }
@@ -119,7 +121,7 @@ T 'Mode Priorité : vrais processus — tout le programme ralenti, réglage étr
     $i = $srvTxt.IndexOf('    function PrioProcs('); $j = $srvTxt.IndexOf('    function PrioLoad')
     $ps = @(1..3 | ForEach-Object { if ($env:OS -eq 'Windows_NT') { Start-Process ping -ArgumentList '-n', '60', '127.0.0.1' -PassThru -WindowStyle Hidden } else { Start-Process sleep -ArgumentList '60' -PassThru } }); Start-Sleep -Milliseconds 300
     try {
-        $nm = $ps[0].ProcessName; $ps[2].PriorityClass = 'Idle'
+        $nm = $ps[0].ProcessName; foreach ($q in $ps) { $q.PriorityClass = 'Normal' }; $ps[2].PriorityClass = 'Idle'
         $code = 'function FixFake($n) { $null }; function StonySoft($k, $e) { }; function AppsStonyPids { @($PID) }; ' + $srvTxt.Substring($i, $j - $i)
         $out = & ([scriptblock]::Create($code + '; param()'.Substring(0, 0) + '; $d = @(PrioApply $args[0] "BelowNormal"); $m = @($args[1] | ForEach-Object { [string](Get-Process -Id $_).PriorityClass }); $json = ($d | ConvertTo-Json -Depth 4) | ConvertFrom-Json; $b = @($json | Where-Object { PrioSwap $_ "BelowNormal" "Normal" }).Count; $f = @($args[1] | ForEach-Object { [string](Get-Process -Id $_).PriorityClass }); ($m -join ",") + " | " + $b + " | " + ($f -join ",")')) $nm @($ps | ForEach-Object { $_.Id })
         @{ ok = ($out -match '^BelowNormal,BelowNormal,Idle \| \d+ \| Normal,Normal,Idle$'); actual = [string]$out }

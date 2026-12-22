@@ -24,7 +24,7 @@ $prio = 'non essayé'; $ps = @()
 try {
     function FixFake($n) { $null }; function StonySoft($k, $e) { Write-Verbose ([string]$e) }; function AppsStonyPids { @($PID) }
     $i = $src.IndexOf('    function PrioProcs('); $j = $src.IndexOf('    function PrioLoad'); . ([scriptblock]::Create($src.Substring($i, $j - $i)))
-    $ps = @(1..2 | ForEach-Object { if ($env:OS -eq 'Windows_NT') { Start-Process ping -ArgumentList '-n', '60', '127.0.0.1' -PassThru -WindowStyle Hidden } else { Start-Process sleep -ArgumentList '60' -PassThru } }); Start-Sleep -Milliseconds 500
+    $ps = @(1..2 | ForEach-Object { if ($env:OS -eq 'Windows_NT') { Start-Process ping -ArgumentList '-n', '60', '127.0.0.1' -PassThru -WindowStyle Hidden } else { Start-Process sleep -ArgumentList '60' -PassThru } }); Start-Sleep -Milliseconds 500; foreach ($q in $ps) { $q.PriorityClass = 'Normal' }
     $see = { @($ps | ForEach-Object { [string](Get-Process -Id $_.Id).PriorityClass }) -join ',' }
     $ch = @(PrioApply $ps[0].ProcessName 'BelowNormal'); $mid = & $see; foreach ($x in $ch) { [void](PrioSwap $x 'BelowNormal' 'Normal') }; $end = & $see
     $prio = $(if ($mid -eq 'BelowNormal,BelowNormal' -and $end -eq 'Normal,Normal') { 'RÉUSSI' } else { "ÉCHEC : pendant=$mid après=$end" })

@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $script:res = @()
 function T([string]$name, [string]$expected, [scriptblock]$b) {
-    try { $r = & $b; $script:res += [pscustomobject]@{ test = $name; statut = $(if ($r.ok) { 'reussi' } else { 'echoue' }); attendu = $expected; reel = [string]$r.actual } }
+    try { $r = & { $ErrorActionPreference = 'Continue'; & $b }; $script:res += [pscustomobject]@{ test = $name; statut = $(if ($r.ok) { 'reussi' } else { 'echoue' }); attendu = $expected; reel = [string]$r.actual } }
     catch { $script:res += [pscustomobject]@{ test = $name; statut = 'echoue'; attendu = $expected; reel = 'ERREUR : ' + $_.Exception.Message } }
 }
 $srv = [IO.File]::ReadAllText((Join-Path $root 'StonyAI.ps1'))
@@ -42,7 +42,7 @@ T 'StonyRepair.ps1 : liste modifiée avec une commande refusée' 'code 3' {
     $fake = Join-Path $tmp 'piege'; New-Item -ItemType Directory -Path $fake -Force | Out-Null
     Copy-Item -LiteralPath $helper -Destination $fake
     $bad = $srv -replace "\`$RepairCat = \[ordered\]@\{", "`$RepairCat = [ordered]@{ piege = @{ title = (Get-Date); steps = @() }; "
-    [IO.File]::WriteAllText((Join-Path $fake 'StonyAI.ps1'), $bad)
+    [IO.File]::WriteAllText((Join-Path $fake 'StonyAI.ps1'), $bad, [Text.UTF8Encoding]::new($true))
     & $ps -NoProfile -File (Join-Path $fake 'StonyRepair.ps1') -Id piege -Out (Join-Path $dataDir 'repair-piege-abc126.json') 2>$null | Out-Null
     @{ ok = ($LASTEXITCODE -eq 3); actual = "code $LASTEXITCODE" } }
 T 'Mode restreint : message écrit dans le journal de démarrage' 'MODE-RESTREINT + startup-error.log' { $ok = $srv.Contains('MODE-RESTREINT') -and $srv.Contains("Join-Path `$ld 'startup-error.log'"); @{ ok = $ok; actual = "$ok" } }

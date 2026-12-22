@@ -34,7 +34,7 @@ if ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) { $sp.WindowStyle = 'H
 $sd = Join-Path $tmp 'STONY AI'; New-Item -ItemType Directory -Path $sd -Force | Out-Null
 [IO.File]::WriteAllText((Join-Path $sd 'maintenance.json'), (@{ enabled = $true; monthlyReport = $false; batterySaver = $true } | ConvertTo-Json))
 $pxf = Join-Path $tmp 'proxy.json'; [IO.File]::WriteAllText($pxf, '{"enable":1,"server":"127.0.0.1:8899"}'); $env:STONY_FAKE_PROXYFILE = $pxf; $env:STONY_FAKE_PROXY_UP = '0'
-$rnf = Join-Path $tmp 'run.json'; [IO.File]::WriteAllText($rnf, '{"run":{"Realtek":"C:\\rt.exe"},"off":{},"signed":{"Realtek":"Valid","Spotify":"Valid"}}'); $env:STONY_FAKE_RUNFILE = $rnf
+$rnf = Join-Path $tmp 'run.json'; $rtExe = $(if ($env:OS -eq 'Windows_NT') { (Join-Path $env:SystemRoot 'System32\notepad.exe').Replace('\', '\\') } else { 'C:\\rt.exe' }); [IO.File]::WriteAllText($rnf, '{"run":{"Realtek":"__RT__"},"off":{},"signed":{"Realtek":"Valid","Spotify":"Valid"}}'.Replace('__RT__', $rtExe)); $env:STONY_FAKE_RUNFILE = $rnf
 $pwf = Join-Path $tmp 'power.txt'; [IO.File]::WriteAllText($pwf, '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'); $env:STONY_FAKE_POWERFILE = $pwf
 $btf = Join-Path $tmp 'battery.txt'; [IO.File]::WriteAllText($btf, '1'); $env:STONY_ON_BATTERY_FILE = $btf
 $env:STONY_FAKE_ONEDRIVE = '{"installed":true,"configured":true,"running":false}'

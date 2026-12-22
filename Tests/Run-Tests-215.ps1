@@ -10,7 +10,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('stony-215-' + [guid]::NewGuid().ToString('N').Substring(0, 6)); New-Item -ItemType Directory -Path $tmp | Out-Null
 $fakeTemp = Join-Path $tmp 'Temp'; $fakeDl = Join-Path $tmp 'Downloads'; New-Item -ItemType Directory -Path $fakeTemp, $fakeDl -Force | Out-Null
 $old = (Get-Date).AddDays(-40)
-function OldFile($p, [int]$kb) { [IO.File]::WriteAllBytes($p, (New-Object byte[] ($kb * 1024))); (Get-Item -LiteralPath $p).LastWriteTime = $old }
+function OldFile($p, [int]$kb) { [IO.File]::WriteAllBytes($p, (New-Object byte[] ($kb * 1024))); $it = Get-Item -LiteralPath $p; $it.CreationTime = $old; $it.LastWriteTime = $old }
 OldFile (Join-Path $fakeTemp 'vieux1.tmp') 300; OldFile (Join-Path $fakeTemp 'vieux2.log') 200; [IO.File]::WriteAllText((Join-Path $fakeTemp 'recent.tmp'), 'x')
 OldFile (Join-Path $fakeDl 'photo.jpg') 5; OldFile (Join-Path $fakeDl 'facture.pdf') 5; OldFile (Join-Path $fakeDl 'setup.exe') 5; OldFile (Join-Path $fakeDl 'inconnu.xyz') 5; OldFile (Join-Path $fakeDl 'encours.crdownload') 5
 [IO.File]::WriteAllText((Join-Path $fakeDl 'nouveau.pdf'), 'x')
