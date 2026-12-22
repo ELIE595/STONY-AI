@@ -25,7 +25,7 @@ for f in glob.glob(s.sd+'/*.json'):
     except Exception as x: bad.append(os.path.basename(f)+': '+str(x)[:40])
 ck('CHA-002',D,'Arrêt brutal pendant une écriture : aucun fichier abîmé',not bad,'0',bad or f"{len(glob.glob(s.sd+'/*.json'))} fichiers JSON valides",'P1')
 t0=time.time(); s2=Srv(data=base); ck('CHA-003',D,'Redémarrage après arrêt brutal',s2.alive(),'redémarre',f"{s2.start:.1f} s, souvenirs={len(s2.j('GET','/api/memory').get('items',[]))}",'P1'); 
-o=subprocess.run(['pgrep','-fa',base],capture_output=True,text=True).stdout; s2.kill(True); time.sleep(1)
+s2.kill(True); time.sleep(1)
 ck('CHA-004',D,"Fermeture propre : aucun processus ni jeton laissé",s2.p.poll() is not None and not os.path.exists(s2.sd+'/session.token'),'rien',f"jeton présent={os.path.exists(s2.sd+'/session.token')}",'P2')
 # 3. chaque fichier de données abîmé, un par un
 files=[f for f in glob.glob(base+'/STONY AI/**',recursive=True) if os.path.isfile(f) and f.endswith(('.json','.jsonl')) ]
