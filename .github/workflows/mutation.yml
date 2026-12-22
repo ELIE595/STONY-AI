@@ -1,0 +1,33 @@
+name: NIGHTFALL — sabotage volontaire (mutation)
+on:
+  push:
+    branches: [tests-windows]
+    paths: ['mutation/**']
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.l.outputs.m }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "m=$(python3 mutation/mutations.py liste)" >> $GITHUB_OUTPUT
+  mutant:
+    needs: liste
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { m: '${{ fromJson(needs.liste.outputs.m) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 mutation/mutations.py ${{ matrix.m }} StonyAI.ps1
+      - shell: bash
+        run: |
+          rm -f Tests/resultats*.json; timeout 3000 pwsh -NoProfile -File Tests/Run-All.ps1 > /tmp/r.txt 2>&1 || true
+          grep -a "Total\|sans r" /tmp/r.txt | sed 's/^/MUTRES ${{ matrix.m }} /'
+          python3 - <<'P'
+          import json,glob
+          for f in sorted(glob.glob('Tests/resultats*.json')):
+              try: d=json.load(open(f,encoding='utf-8-sig'))
+              except Exception: continue
+              for x in (d if isinstance(d,list) else [d]):
+                  if x.get('statut')=='echoue': print('MUTECH ${{ matrix.m }}',f[6:],'|',x['test'][:140])
+          P
