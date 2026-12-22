@@ -1,0 +1,63 @@
+name: NIGHTFALL — attaques sur Windows
+on: { push: { branches: [tests-windows], paths: ['attaques/**'] } }
+jobs:
+  course:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_course.py
+  securite:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_securite.py
+  api:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_api.py
+  chaos:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_chaos.py
+  fuzz:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_fuzz.py
+  ia:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u attaques/15_AUTOMATION/t_ia.py

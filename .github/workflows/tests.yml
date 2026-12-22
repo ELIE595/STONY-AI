@@ -3,7 +3,7 @@ name: STONY AI — tests, paquet et signature (Windows réel)
 # 1.5.0 : à chaque envoi de code, toute la suite de tests tourne sur un vrai Windows (PowerShell 5.1),
 # puis le paquet STONY-AI-<version>-complet.zip est construit, signé si un certificat est configuré, et mis à disposition.
 on:
-  push: { paths-ignore: ['diag/**', 'mutation/**', 'nightfall/**', '.github/**'] }
+  push: { paths-ignore: ['diag/**', 'attaques/**', 'mutation/**', 'nightfall/**', '.github/**'] }
   pull_request:
   workflow_dispatch:
 
