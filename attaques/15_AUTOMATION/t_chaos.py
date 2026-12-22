@@ -35,7 +35,7 @@ for f in sorted(files):
     if '/' in rel: continue
     for kind,data in(('coupé',b'{"a":[1,'),('vide',b''),('zéros',b'\0'*200),('mauvais type',b'[1,"x",null]')):
         if kind!='coupé' and rel not in('settings.json','maintenance.json','notif.json','autofix.json','memory.json'): continue
-        d=tempfile.mkdtemp(prefix='nf-c-'); shutil.rmtree(d); shutil.copytree(base,d,ignore=shutil.ignore_patterns('Tmp','sortie.txt')); open(d+'/STONY AI/'+rel,'wb').write(data)
+        d=tempfile.mkdtemp(prefix='nf-c-'); shutil.rmtree(d); shutil.copytree(base,d,ignore=shutil.ignore_patterns('Tmp','sortie.txt','AppData')); open(d+'/STONY AI/'+rel,'wb').write(data)
         z=Srv(data=d,wait=40); ok=z.p.poll() is None and z.tok is not None
         c={r:z.req('GET',r,to=30)[0] for r in('/api/health','/api/settings','/api/maintenance','/api/alerts','/api/activity','/api/memory','/api/skills','/api/routines','/api/checks')} if ok else {}
         e=[k for k,v in c.items() if v>=500 or v<0]; res.append(dict(fichier=rel,cas=kind,demarre=ok,erreurs=e)); 
