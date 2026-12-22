@@ -56,10 +56,10 @@ Et aussi :
 **Mots-clés** [7 max]
 entretien PC, réparation Windows, nettoyage, diagnostic, sécurité, assistant, santé PC
 
-**Notes de version** [1.24.1]
-Version 1.24.1 : nouveau Mode Priorité (le programme sur lequel vous travaillez passe en premier, rien n'est fermé, tout revient comme avant à l'arrêt) ; lecture des messages d'erreur dessinés comme une image, sur votre PC ; pour les entreprises : entretien automatique imposé, plage horaire et rapport du mois copié dans un dossier partagé (stratégie de groupe fournie) ; erreurs ignorées désormais comptées et visibles dans le rapport de diagnostic. Version 1.23.0 : bouton « Accélérer mon PC » avec avant/après en chiffres, rangement annulable.
+**Notes de version** [1.25.0]
+Version 1.25.0 : nouveau Pilote automatique (une seule question, puis STONY AI entretient le PC et vous montre ce qu'il a fait) ; vos réglages et souvenirs sont mieux protégés ; l'assistant ne bloque plus le reste de l'application ; l'arrêt d'urgence répond tout de suite ; messages plus clairs quand l'IA ne répond pas ; assistant plus rapide ; corrections de traductions.
 
-Release notes (EN): Version 1.24.1: new Priority Mode (the program you are working in goes first, nothing is closed, everything goes back to normal when you stop); error messages drawn as images can now be read, on your PC; for companies: enforced automatic maintenance, time window and monthly report copied to a shared folder (Group Policy templates included); ignored errors are now counted and shown in the diagnostic report. Version 1.23.0: “Speed up my PC” button with before/after numbers, undoable tidy-ups.
+Release notes (EN): Version 1.25.0: new Autopilot (one question, then STONY AI maintains the PC and shows what it did); settings and memories are better protected; the assistant no longer blocks the rest of the app; the emergency stop answers at once; clearer messages when the AI does not answer; faster assistant; translation fixes.
 
 **Configuration requise (recommandée)**
 Windows 10 version 2004 ou plus récent, ou Windows 11. 4 Go de mémoire. Microsoft Edge (déjà installé avec Windows).

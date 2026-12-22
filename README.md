@@ -11,28 +11,38 @@
 - **Ce qu'il ne fait jamais** : fermer vos programmes, toucher à vos documents sans demander, lancer une commande inventée par l'IA, envoyer vos données sur Internet sans votre accord.
 - **Pour tout voir** : page **Ce que fait STONY AI** (ce qu'il gère en ce moment, ses progrès, l'historique des notifications, un résumé de la semaine).
 - **Pour tout comprendre** : page **Comment ça marche** (chaque fonction expliquée : ce qu'elle fait, comment, et si elle est automatique, avec accord ou en lecture seule), plus une aide « Comment faire… sur Windows » et l'explication d'un message d'erreur collé.
-- **Au premier lancement** : trois questions règlent l'essentiel.
+- **Au premier lancement** : une seule question règle l'essentiel.
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.24.1-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.25.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.24.1**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.25.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.25.0 — Pilote automatique, données protégées, jamais figé
+
+- **Nouveau : Pilote automatique.** Une seule question au premier lancement. Ensuite STONY AI entretient le PC, range ce que vous avez accepté et montre en une phrase ce qu'il a fait cette semaine. Il vous demande une seule chose à la fois, la plus grave. Un bouton l'arrête.
+- **Données protégées** : tous les réglages s'enregistrent l'un après l'autre. Avant, des souvenirs ou des compétences ajoutés en même temps pouvaient s'effacer.
+- **Jamais figé** : l'IA a ses propres fils. Une IA lente ne bloque plus le reste, et l'arrêt d'urgence répond tout de suite ; il coupe aussi les questions en attente.
+- **L'écran dit la vérité** : bandeau « STONY AI est arrêté », réponse de l'IA coupée ou vide annoncée, phrases simples au lieu d'erreurs en anglais, bouton « Réessayer », réglages abîmés signalés.
+- **Plus rapide** : les lectures de l'assistant partent ensemble et sont réutilisées 45 s ; le score de sécurité n'est plus recalculé plusieurs fois de suite en interne.
+- **Corrigé** : Sécurité à 0 % dans le contrôle complet, une demande vide qui levait l'arrêt d'urgence, fiches d'aide hors sujet, actions déclenchées par une simple lecture, phrases non traduites (disques, BitLocker, antivirus), « Ox… » lu à la place de « 0x… ».
+- **Mesures et limites** : voir `docs/AUDIT-1.25.0.md`.
 
 ## 1.24.1 — Rapport plus solide, vérification sur Windows
 

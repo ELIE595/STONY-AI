@@ -199,7 +199,7 @@ try {
 } catch { if ($function:StonySoft) { StonySoft 'main#21' $_ } }
 $S = [hashtable]::Synchronized(@{
     SoftQ = [System.Collections.Concurrent.ConcurrentQueue[string]]::new(); SoftN = 0
-    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{})   # 1.25.0 : verrous des fichiers et des modifications de listes
+    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); Bodies = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{})   # 1.25.0 : verrous des fichiers et des modifications de listes
     Root = $Root
     Packaged = [bool]$Packaged
     # 1.1.0 : identifiant des notifications Windows de l'édition Store (nom de famille du paquet + « !StonyAI »), lu dans le dossier d'installation.
@@ -817,9 +817,10 @@ $handler = {
     }
     function Check($id, $title, $status, $value, $source, $detail) { [ordered]@{ id = $id; title = $title; status = $status; value = $value; source = $source; detail = $detail } }
     $RmwRoutes = @('/api/memory', '/api/skills', '/api/reminders', '/api/conversations', '/api/lab/propose', '/api/lab/decide', '/api/knowledge', '/api/evolution/propose', '/api/access', '/api/assistant/prefs', '/api/assistant/profile', '/api/notifications', '/api/extensions', '/api/extensions/save', '/api/extensions/delete')
+    function BodyStream { $bs = $S.Bodies[[string]$c.Request.RequestTraceIdentifier]; if ($null -ne $bs) { $bs.Position = 0; return , $bs }; , $c.Request.InputStream }   # déjà reçue en entier par la boucle principale
     function Body {
         if ($null -ne $__bd) { return $__bd.v }
-        ReadJsonBody $c.Request.InputStream $c.Request.ContentLength64
+        ReadJsonBody (BodyStream) $c.Request.ContentLength64
     }
     function ReadJsonBody($stream, [long]$contentLength, [int]$limit = 2097152) {
         if ($contentLength -gt $limit) { throw 'Requête trop volumineuse (limite 2 Mo).' }
@@ -4804,7 +4805,7 @@ $handler = {
                     'backup' { $bk = BkRun $true; $res += $(if ($bk.ran) { "Sauvegarde : $($bk.copied) fichier(s) copié(s)" } else { "Sauvegarde non lancée ($($bk.reason))" }) }
                     'health' { $h = HealthScoreNow; $txt = if ($h) { "Santé du PC : $($h.score)/100" + $(if (@($h.problems).Count) { ' — à regarder : ' + (@($h.problems) -join ', ') } else { '' }) } else { 'Santé du PC : mesure indisponible pour le moment.' }; if (-not $quiet -or $manual) { $S.AlertIn.Enqueue([pscustomobject]@{ id = 'routine-health'; title = [string]$r.name; detail = $txt; action = 'diag' }) }; $res += $txt }
                     'diag' { $cc = ChecksCached $true; $res += "Diagnostic rafraîchi ($(@($cc.checks).Count) contrôles)" }
-                    'security' { $sc = SecScore; $before = @((SecChanges).items).Count; [void](SecHistRecord $sc); $new = @(@((SecChanges).items) | Select-Object -First ([math]::Max(0, @((SecChanges).items).Count - $before)) | Where-Object { $_.worse })
+                    'security' { $sc = SecScore -fresh; $before = @((SecChanges).items).Count; [void](SecHistRecord $sc); $new = @(@((SecChanges).items) | Select-Object -First ([math]::Max(0, @((SecChanges).items).Count - $before)) | Where-Object { $_.worse })
                         $txt = "Sécurité : $(if ($null -ne $sc.score) { "$($sc.score)/100" } else { 'mesure indisponible' })" + $(if ($new.Count) { ' — moins bien : ' + (@($new | ForEach-Object { $_.label }) -join ', ') } else { '' })
                         if (($new.Count -or ($null -ne $sc.score -and $sc.score -lt 70)) -and (-not $quiet -or $manual)) { $S.AlertIn.Enqueue([pscustomobject]@{ id = 'routine-sec-' + $r.id; title = 'STONY AI : sécurité à regarder'; detail = $txt; action = 'sec' }) }
                         $res += $txt }
@@ -6057,7 +6058,7 @@ $handler = {
         $t.Trim()
     }
     $KbStop = @{}; foreach ($w in @('le', 'la', 'les', 'l', 'un', 'une', 'des', 'de', 'du', 'd', 'et', 'ou', 'a', 'au', 'aux', 'en', 'dans', 'sur', 'pour', 'par', 'avec', 'sans', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'sa', 'ses', 'ce', 'cet', 'cette', 'ces', 'je', 'j', 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'me', 'm', 'te', 't', 'se', 's', 'y', 'qui', 'que', 'qu', 'quoi', 'est', 'sont', 'suis', 'ai', 'as', 'ont', 'faire', 'fait', 'comment', 'pourquoi', 'quand', 'quel', 'quelle', 'quels', 'quelles', 'pas', 'ne', 'n', 'plus', 'tres', 'trop', 'bien', 'peux', 'peut', 'veux', 'voudrais', 'faut', 'dois', 'devrais',
-        'svp', 'stp', 'merci', 'bonjour', 'salut', 'aide', 'aidez', 'moi', 'toi', 'c', 'ca', 'cela', 'super', 'hyper', 'vraiment', 'devenu', 'devient', 'toujours', 'encore', 'beaucoup', 'souvent', 'completement', 'tellement', 'juste', 'depuis', 'temps', 'chaque', 'tous', 'toutes', 'tout', 'retrouver', 'retrouve', 'trouver', 'trouve', 'chercher', 'cherche', 'the', 'my', 'is', 'it', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'with', 'how', 'why', 'what', 'can', 'i', 'do', 'does', 'not', 'dont', 'won', 'an', 'please', 'help', 'keeps')) { $KbStop[$w] = $true }
+        'ete', 'etait', 'etaient', 'serait', 'avait', 'svp', 'stp', 'merci', 'bonjour', 'salut', 'aide', 'aidez', 'moi', 'toi', 'c', 'ca', 'cela', 'super', 'hyper', 'vraiment', 'devenu', 'devient', 'toujours', 'encore', 'beaucoup', 'souvent', 'completement', 'tellement', 'juste', 'depuis', 'temps', 'chaque', 'tous', 'toutes', 'tout', 'retrouver', 'retrouve', 'trouver', 'trouve', 'chercher', 'cherche', 'the', 'my', 'is', 'it', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'with', 'how', 'why', 'what', 'can', 'i', 'do', 'does', 'not', 'dont', 'won', 'an', 'please', 'help', 'keeps')) { $KbStop[$w] = $true }
     # 1.10.0 : mots vides swahili, espagnols et arabes (écrits déjà « normalisés » : sans accents ni hamza)
     foreach ($w in @('na', 'ya', 'wa', 'za', 'kwa', 'ni', 'si', 'hii', 'hiyo', 'huu', 'yangu', 'wangu', 'changu', 'langu', 'zangu', 'yako', 'sana', 'tu', 'pia', 'lakini', 'nini', 'vipi', 'gani', 'je', 'mimi', 'wewe', 'nina', 'sina', 'bado', 'kila', 'tafadhali', 'msaada', 'nisaidie', 'saidia', 'asante', 'jinsi', 'kufanya', 'naweza', 'siwezi', 'nataka', 'kuna', 'kwenye', 'katika', 'ndani', 'imekuwa', 'inakuwa', 'kabisa', 'tena', 'leo', 'sasa',
         'el', 'los', 'las', 'una', 'unos', 'unas', 'del', 'al', 'y', 'o', 'mi', 'mis', 'tu', 'su', 'sus', 'es', 'esta', 'este', 'esto', 'muy', 'no', 'lo', 'por', 'para', 'con', 'sin', 'como', 'quien', 'quienes', 'cuando', 'porque', 'por que', 'ayuda', 'ayudame', 'hola', 'gracias', 'puedo', 'quiero', 'hacer', 'tengo', 'hay', 'ya', 'nada', 'mucho', 'siempre', 'todo', 'todos', 'desde', 'hace', 'va', 'vas', 'voy')) { $KbStop[$w] = $true }
@@ -6166,15 +6167,15 @@ $handler = {
         $qt = @(@(foreach ($w in $qt) { if ([double]$df[$w] -gt 0) { $w } else { $fx = KbFix $w; if ($fx) { $fx } else { $w } } }) | Select-Object -Unique)   # 1.12.0 : fautes de frappe
         foreach ($w in $qt) { $d = [double]$df[$w]; $wq[$w] = $(if ($d -gt 0) { [math]::Log(1 + $kbCount / $d) } else { 0.0 }); $tot += $(if ($d -gt 0) { $wq[$w] } else { 1.0 }) }
         $kx = 0; $res = foreach ($p in $all) {
-            $sc = 0.0; $hitW = 0.0; $qualified = $false; $phr = $false
+            $sc = 0.0; $hitW = 0.0; $qualified = $false; $phr = $false; $hw = @()
             foreach ($k in $p.kp) { if ($qr.Contains($k.raw) -or ($k.st -and $qp.Contains($k.st))) { $sc += 2 + 0.5 * ($k.n - 2); $qualified = $true; $phr = $true } }
             foreach ($w in $qt) {
                 $hit = $(if ($p.tt -contains $w) { 1.5 } elseif ($p.tk -contains $w) { 1.0 } else { 0 })
-                if ($hit) { $sc += $hit * $wq[$w]; $hitW += $wq[$w]; if ([double]$df[$w] -le $rare) { $qualified = $true } }
+                if ($hit) { $sc += $hit * $wq[$w]; $hitW += $wq[$w]; $hw += $w; if ([double]$df[$w] -le $rare) { $qualified = $true } }
             }
             if ($tot -gt 0) { $sc += 2 * ($hitW / $tot) }
             # Il faut au moins une expression connue ou un mot assez précis : « pc » ou « windows » seuls ne suffisent pas.
-            if ($qualified -and $sc -ge 3) { [pscustomobject]@{ e = $p.e; score = [math]::Round($sc, 1); ix = $kx; cover = $(if ($phr -or $tot -le 0) { 1.0 } else { [math]::Round($hitW / $tot, 2) }) } }; $kx++
+            if ($qualified -and $sc -ge 3) { [pscustomobject]@{ e = $p.e; score = [math]::Round($sc, 1); ix = $kx; hits = $hw; cover = $(if ($phr -or $tot -le 0) { 1.0 } else { [math]::Round($hitW / $tot, 2) }) } }; $kx++
         }
         # 1.25.0 : à égalité, l'ordre des fiches départage (Windows PowerShell 5.1 ne garde pas l'ordre des égalités et donnait une autre fiche).
         @($res | Sort-Object @{ e = 'score'; Descending = $true }, @{ e = 'ix'; Descending = $false } | Select-Object -First $n)
@@ -6182,7 +6183,7 @@ $handler = {
     function KbView($hit, [string]$lang) {
         $e = $hit.e; $L = $(if ($lang -in 'es', 'ar', 'sw' -and $e.$lang -and $e.$lang.t) { $e.$lang } elseif ($lang -in 'en', 'es', 'ar', 'sw') { $e.en } else { $e.fr })   # 1.10.0 : fiche dans la langue choisie, sinon anglais
         $tools = @(foreach ($tid in @($e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t) { $t.id } })
-        @{ id = [string]$e.id; cat = [string]$e.cat; title = [string]$L.t; steps = @($L.s); warn = [string]$L.w; tools = @($tools); score = $hit.score; confident = ($hit.score -ge 7 -and ($hit.cover -ge 0.5 -or $hit.score -ge 9)) }   # 1.25.0 : une fiche qui ne couvre qu'une petite partie de la question est proposée, pas affirmée
+        @{ id = [string]$e.id; cat = [string]$e.cat; title = [string]$L.t; steps = @($L.s); warn = [string]$L.w; tools = @($tools); score = $hit.score; confident = ($hit.score -ge 7 -and ($hit.cover -ge 0.75 -or @($hit.hits).Count -ne 1 -or $hit.score -ge 12)) }   # 1.25.0 : un seul mot en commun ne suffit pas pour affirmer une fiche ; elle est seulement proposée
     }
     function KbPrompt([string]$q) {
         # Fiches les plus proches, résumées pour l'IA : elle s'appuie dessus au lieu d'inventer.
@@ -8196,8 +8197,8 @@ $handler = {
         try { $r.hvci = ([int](Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' -ErrorAction Stop).Enabled -eq 1) } catch { if ($function:StonySoft) { StonySoft 'SecRaw#17' $_ } }
         [pscustomobject]$r
     }
-    # 1.25.0 (audit NF-015) : le score est gardé 60 s ; toute action demandée (POST) le fait recalculer.
-    function SecScore { $k = $S.ScoreKeep; if ($k -and $k.v -and ((Get-Date) - $k.at).TotalSeconds -lt 60) { return $k.v }; $n = [long]$S.PostN; $v = SecScoreNow; if ($v -and $n -eq [long]$S.PostN) { $S.ScoreKeep = @{ at = (Get-Date); v = $v } }; $v }
+    # 1.25.0 (audit NF-015) : l'écran recalcule TOUJOURS le score (-fresh) ; les calculs internes réutilisent celui de la dernière minute.
+    function SecScore([switch]$fresh) { $k = $S.ScoreKeep; if (-not $fresh -and $k -and $k.v -and ((Get-Date) - $k.at).TotalSeconds -lt 60) { return $k.v }; $n = [long]$S.PostN; $v = SecScoreNow; if ($v -and $n -eq [long]$S.PostN) { $S.ScoreKeep = @{ at = (Get-Date); v = $v } }; $v }
     function SecScoreNow {
         $r = SecRaw; $items = @()
         $add = { param($id, $label, $w, $st, $detail, $fix) $script:secItems += @{ id = $id; label = $label; weight = $w; status = $st; detail = $detail; fix = $fix } }
@@ -10131,7 +10132,8 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     }
                 }
                 '/api/chat' {
-                    $in = Body
+                    if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405; break }
+                    $in = Body; $m0 = @($in.messages | Where-Object { $_ -and $null -ne $_.content }); if (-not $m0.Count) { Send @{ ok = $false; error = 'Écrivez d''abord votre question.' } 400; break }
                     $sys = ChatBaseSys
                     if ($cfg.useContext -and -not $in.fast) { $sys += "`nMesures reelles actuelles :`n" + (Ctx) + "`nUne mesure 'unavailable' est inconnue, ne la devine pas." }
                     if (-not $in.fast) { $sys += MemCtx }
@@ -10292,9 +10294,10 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     }
                 }
                 '/api/actions/undo' {
+                    if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405; break }
                     $in = Body; $n = [string]$in.name
                     if (PkgRegBlocked 'startup') { try { Start-Process $PkgRegOpen['startup'] } catch { if ($function:StonySoft) { StonySoft 'handler#15' $_ } }; Send @{ ok = $false; error = $PkgRegMsg }; break }
-                    try { $v = (Get-Item $OffKey -ErrorAction Stop).GetValue($n); if ($null -eq $v) { throw 'Entrée introuvable.' }; Set-ItemProperty $RunKey -Name $n -Value $v; Remove-ItemProperty $OffKey -Name $n; $ver = ($null -ne (Get-Item $RunKey).GetValue($n)); Audit 'Action : startup_disable' 'Annulée' $n; Send @{ ok = $true; verified = $ver; message = "« $n » réactivé au démarrage." } }
+                    try { $v = $null; if ($n -and (Test-Path $OffKey)) { $v = (Get-Item $OffKey -ErrorAction Stop).GetValue($n) }; if ($null -eq $v) { Send @{ ok = $false; error = 'Entrée introuvable : ce programme n''a pas été désactivé par STONY AI.' } 404; break }; Set-ItemProperty $RunKey -Name $n -Value $v; Remove-ItemProperty $OffKey -Name $n; $ver = ($null -ne (Get-Item $RunKey).GetValue($n)); Audit 'Action : startup_disable' 'Annulée' $n; Send @{ ok = $true; verified = $ver; message = "« $n » réactivé au démarrage." } }
                     catch { Audit 'Action : startup_disable' 'Échec annulation' $_.Exception.Message; Send @{ ok = $false; error = $_.Exception.Message } 500 }
                 }
                 '/api/access' {
@@ -11236,7 +11239,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/disk/forecast' { Send (DiskForecast) }
                 '/api/space' { try { Send (SpaceMap) } catch { Send @{ folders = @(); error = $_.Exception.Message } 500 } }
                 '/api/space/reveal' { $in = Body; Send (RevealSpace ([string]$in.path)) }
-                '/api/security/score' { try { $scv = SecScore; try { [void](SecHistRecord $scv) } catch { if ($function:StonySoft) { StonySoft 'handler#23' $_ } }; Send $scv } catch { Send @{ score = $null; items = @(); note = $_.Exception.Message } } }
+                '/api/security/score' { try { $scv = SecScore -fresh; try { [void](SecHistRecord $scv) } catch { if ($function:StonySoft) { StonySoft 'handler#23' $_ } }; Send $scv } catch { Send @{ score = $null; items = @(); note = $_.Exception.Message } } }
                 '/api/security/tasks' { Send (SuspiciousTasks) }
                 '/api/security/tasks/toggle' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405 } else { $in = Body; Send (TaskToggle ([string]$in.path) ([string]$in.name) ([bool]$in.enable)) } }
                 '/api/scamcheck' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405 } else { $in = Body; $tx = [string]$in.text; if (-not $tx.Trim()) { Send @{ ok = $false; error = 'Collez d''abord le texte du message ou de la fenêtre.' } } else { Send (ScamCheck $tx) } } }
@@ -11268,7 +11271,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/update/apply' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST requis.' } 405; break }; $in = Body; try { $r = UpdApply ([string]$in.path); Send $r $(if ($r.ok) { 200 } else { 400 }) } catch { Send @{ ok = $false; error = 'Mise à jour impossible : ' + $_.Exception.GetBaseException().Message } 400 } }
                 '/api/fullcheck/blocks' { Send @{ items = @($FcBlocks.Keys | ForEach-Object { @{ id = $_; title = $FcBlocks[$_] } }) } }
                 '/api/fullcheck/block' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST requis.' } 405; break }; $in = Body; if (-not $FcBlocks.Contains([string]$in.id)) { Send @{ error = 'Bloc inconnu.' } 404 } else { Send (FcBlock ([string]$in.id)) } }
-                '/api/fullcheck/save' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST requis.' } 405; break }; try { Send (FcSave (Body)) } catch { Send @{ ok = $false; error = $_.Exception.GetBaseException().Message } 500 } }
+                '/api/fullcheck/save' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST requis.' } 405; break }; $in = Body; try { Send (FcSave $in) } catch { Send @{ ok = $false; error = $_.Exception.GetBaseException().Message } 500 } }
                 '/api/powerfit' { try { Send (PowerFit) } catch { Send @{ ok = $false; note = $_.Exception.Message } } }
                 '/api/suggestions' { Send @{ items = @(Suggestions) } }
                 '/api/crash/explain' { Send (BugcheckExplain) }
@@ -11614,7 +11617,7 @@ try {
         if ($okClauses) {
             # 1.25.0 : ces routes lisent une liste, la changent, puis la réenregistrent : une seule à la fois, sinon le dernier efface les autres.
             # Le contenu de la demande est lu AVANT le verrou : un client lent ne bloque personne.
-            $disp = '$__bd = $null; $__lk = $false; if ($req.HttpMethod -eq "POST") { $S.ScoreKeep = $null; $S.PostN = [long]$S.PostN + 1 }; if ($req.HttpMethod -eq "POST" -and $RmwRoutes -contains $p) { $__bd = @{ v = (ReadJsonBody $c.Request.InputStream $c.Request.ContentLength64) }; [Threading.Monitor]::TryEnter($S.WriteLock, 20000, [ref]$__lk); if (-not $__lk) { throw "STONY AI est occupé : réessayez dans quelques secondes." } }; ' +
+            $disp = '$__bd = $null; $__lk = $false; if ($req.HttpMethod -eq "POST") { $S.ScoreKeep = $null; $S.PostN = [long]$S.PostN + 1 }; if ($req.HttpMethod -eq "POST" -and $RmwRoutes -contains $p) { $__bd = @{ v = (ReadJsonBody (BodyStream) $c.Request.ContentLength64) }; [Threading.Monitor]::TryEnter($S.WriteLock, 20000, [ref]$__lk); if (-not $__lk) { throw "STONY AI est occupé : réessayez dans quelques secondes." } }; ' +
                 'try { $__rb = $global:StonyRoutes[[string]$p]; if ($null -eq $__rb) { $__rb = $global:StonyRouteDefault }; if ($__rb) { do { . $__rb } while ($false) } } finally { if ($__lk) { [Threading.Monitor]::Exit($S.WriteLock) } }'
             $handlerReq = $handlerReq.Substring(0, $rSw.Extent.StartOffset) + $disp + $handlerReq.Substring($rSw.Extent.EndOffset)
         } else { $routeTexts = @{} }
@@ -11636,32 +11639,48 @@ function MemGiveBack {
         $me.Refresh(); $S.MemBack = @{ before = [math]::Round($a / 1MB); after = [math]::Round($me.WorkingSet64 / 1MB); live = [math]::Round([GC]::GetTotalMemory($false) / 1MB); ms = [int]$sw.ElapsedMilliseconds; at = (Get-Date).ToString('o') }
     } catch { StonySoft 'MemGiveBack' $_ }
 }
+function JobsClean { foreach ($j in @($jobs)) { if ($j.h.IsCompleted) { $j.ps.Dispose(); if ($j.k) { $S.AiAt.Remove($j.k); $S.Bodies.Remove($j.k) }; $jobs.Remove($j) } } }
+function JobStart($ctx, [bool]$isAi, $body) {
+    $k = [string]$ctx.Request.RequestTraceIdentifier; if ($null -ne $body) { $S.Bodies[$k] = $body }
+    $ps = [powershell]::Create(); $ps.RunspacePool = $(if ($isAi) { $aiPool } else { $pool }); [void]$ps.AddScript($handlerBoot).AddArgument($ctx).AddArgument($S).AddArgument($handlerInit).AddArgument($handlerReq).AddArgument($routeTexts).AddArgument($routeDefault)
+    [void]$jobs.Add(@{ ps = $ps; ai = $isAi; k = $k; h = $ps.BeginInvoke() })
+}
+# 1.25.0 (audit NF-002) : une demande n'occupe un fil que lorsqu'elle est arrivée EN ENTIER. Celles qui traînent (page figée, connexion
+# coupée) attendent ici sans rien bloquer, et sont abandonnées après 6 s.
+$slow = [System.Collections.ArrayList]::new(); $t = $null
 while (-not $S.Stop) {
-    $t = $listener.GetContextAsync()
-    while (-not $t.Wait(500)) {
-        if ($S.Stop) { break }
-        if ((Get-Date) -ge $memNext) {
-            foreach ($j in @($jobs)) { if ($j.h.IsCompleted) { $j.ps.Dispose(); $jobs.Remove($j) } }
-            if (-not $jobs.Count) { MemGiveBack; $memNext = (Get-Date).AddMinutes(10) }
-        }
+    if ($null -eq $t) { $t = $listener.GetContextAsync() }
+    $all = [Threading.Tasks.Task[]]@(@($t) + @($slow | ForEach-Object { $_.task })); [void][Threading.Tasks.Task]::WaitAny($all, 500)
+    foreach ($w in @($slow)) {
+        if ($w.task.IsCompleted) { $slow.Remove($w); if ($w.task.IsFaulted -or $w.task.IsCanceled) { StonySoft 'demande coupée' $w.task.Exception; try { $w.ctx.Response.Abort() } catch { StonySoft 'demande coupée#2' $_ } } else { JobStart $w.ctx $w.ai $w.ms } }
+        elseif (([DateTime]::UtcNow - $w.at).TotalSeconds -ge 6) { $slow.Remove($w); QuickSend $w.ctx 408 '{"ok":false,"error":"Demande incomplète : délai dépassé."}'; try { $w.ctx.Response.Abort() } catch { StonySoft 'demande lente' $_ } }
     }
-    if ($S.Stop -and -not $t.IsCompleted) { break }
-    $ctx = $t.Result; $lane = $pool; $isAi = $false
+    if (-not $t.IsCompleted) {
+        if ((Get-Date) -ge $memNext) { JobsClean; if (-not $jobs.Count -and -not $slow.Count) { MemGiveBack; $memNext = (Get-Date).AddMinutes(10) } }
+        continue
+    }
+    if ($t.IsFaulted -or $t.IsCanceled) { StonySoft 'écoute' $t.Exception; $t = $null; if (-not $listener.IsListening) { break }; continue }
+    $ctx = $t.Result; $t = $null; $isAi = $false; $rq = $ctx.Request
     try {
-        $rp = $ctx.Request.Url.AbsolutePath
-        if ($ctx.Request.Headers['X-Stony-Token'] -ceq $S.Token -and $ctx.Request.Url.Host -in '127.0.0.1', 'localhost') {
+        $rp = $rq.Url.AbsolutePath; $mine = ($rq.Headers['X-Stony-Token'] -ceq $S.Token -and $rq.Url.Host -in '127.0.0.1', 'localhost')
+        # Une page d'un autre site ne doit jamais commander STONY AI, même si elle connaissait le jeton.
+        $og = [string]$rq.Headers['Origin']; if ($og -and $og -notin "http://127.0.0.1:$($S.Port)", "http://localhost:$($S.Port)") { QuickSend $ctx 403 '{"ok":false,"error":"Origine refusée."}'; continue }
+        if ($mine) {
             # Arrêt d'urgence immédiat : posé ici même, avant toute file d'attente. Le nettoyage complet suit par /api/panic.
-            if ($rp -eq '/api/panic/now' -and $ctx.Request.HttpMethod -eq 'POST') { $S.Panic = $true; $S.PanicAt = [DateTime]::UtcNow.Ticks; QuickSend $ctx 200 '{"ok":true,"panic":true}'; continue }
+            if ($rp -eq '/api/panic/now' -and $rq.HttpMethod -eq 'POST') { $S.Panic = $true; $S.PanicAt = [DateTime]::UtcNow.Ticks; QuickSend $ctx 200 '{"ok":true,"panic":true}'; continue }
             if ($rp -eq '/api/ping') { QuickSend $ctx 200 ('{"ok":true,"version":"' + $S.Version + '","panic":' + ([string][bool]$S.Panic).ToLower() + '}'); continue }
-            if ($AiRoutes -contains $rp -and $ctx.Request.HttpMethod -eq 'POST') {
-                $isAi = $true; $lane = $aiPool; $S.AiAt[[string]$ctx.Request.RequestTraceIdentifier] = [DateTime]::UtcNow.Ticks
+            if ($AiRoutes -contains $rp -and $rq.HttpMethod -eq 'POST') {
+                $isAi = $true; $S.AiAt[[string]$rq.RequestTraceIdentifier] = [DateTime]::UtcNow.Ticks
                 if (@($jobs | Where-Object { $_.ai -and -not $_.h.IsCompleted }).Count -ge 5) { QuickSend $ctx 503 '{"ok":false,"error":"L\u0027IA travaille déjà sur plusieurs demandes. Attendez la fin, ou cliquez sur Arrêter, puis réessayez."}'; continue }
+            }
+            if ($rq.HttpMethod -eq 'POST' -and $rq.ContentLength64 -gt 0 -and $rq.ContentLength64 -le 2097152) {
+                $ms = [IO.MemoryStream]::new(); $ct = $rq.InputStream.CopyToAsync($ms); $okB = $false; try { $okB = $ct.Wait(15) } catch { StonySoft 'demande coupée' $_; try { $ctx.Response.Abort() } catch { StonySoft 'demande coupée#2' $_ }; continue }
+                if (-not $okB) { if ($slow.Count -ge 60) { QuickSend $ctx 503 '{"ok":false,"error":"STONY AI est occupé : réessayez dans quelques secondes."}' } else { [void]$slow.Add(@{ ctx = $ctx; ms = $ms; task = $ct; ai = $isAi; at = [DateTime]::UtcNow }) }; continue }
+                JobStart $ctx $isAi $ms; JobsClean; continue
             }
         }
     } catch { StonySoft 'aiguillage' $_ }
-    $ps = [powershell]::Create(); $ps.RunspacePool = $lane; [void]$ps.AddScript($handlerBoot).AddArgument($ctx).AddArgument($S).AddArgument($handlerInit).AddArgument($handlerReq).AddArgument($routeTexts).AddArgument($routeDefault)
-    [void]$jobs.Add(@{ ps = $ps; ai = $isAi; h = $ps.BeginInvoke() })
-    foreach ($j in @($jobs)) { if ($j.h.IsCompleted) { $j.ps.Dispose(); $jobs.Remove($j) } }
+    JobStart $ctx $isAi $null; JobsClean
 }
 Start-Sleep -Milliseconds 300; $S.Stop = $true; $listener.Stop(); $pool.Close(); $aiPool.Close()
 if ($notifyAsync -and $notifyAsync.AsyncWaitHandle.WaitOne(2500)) { try { $notifyPowerShell.EndInvoke($notifyAsync) | Out-Null } catch { if ($function:StonySoft) { StonySoft 'main#28' $_ } } }

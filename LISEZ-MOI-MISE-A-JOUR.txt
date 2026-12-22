@@ -1,4 +1,4 @@
-STONY AI 1.24.1 - INSTALLATION (A LIRE)
+STONY AI 1.25.0 - INSTALLATION (A LIRE)
 =======================================
 
 Ce paquet est complet : moteur, interface (celle de Copilot, completee), logo et tests.
@@ -9,8 +9,8 @@ INSTALLATION EN UN DOUBLE-CLIC
    3. Reponds Entree (= oui) aux questions.
 
 INSTALLER ET LANCER EN POWERSHELL (zip dans Telechargements)
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.24.1'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0'
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
@@ -29,7 +29,7 @@ ENSUITE : UN SEUL CLIC
    Pour l'avoir dans la barre des taches : menu Demarrer > clic droit sur STONY AI >
    "Epingler a la barre des taches".
    Si une ancienne copie de STONY AI est bloquee, une fenetre propose de la redemarrer.
-   Le titre de la fenetre doit indiquer 1.24.1.
+   Le titre de la fenetre doit indiquer 1.25.0.
    Si tu vois encore l'ancienne version : ferme TOUTES les fenetres STONY AI
    (et l'icone pres de l'horloge > Quitter), puis rouvre STONY AI.
 

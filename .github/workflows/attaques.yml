@@ -5,7 +5,7 @@ jobs:
     name: ${{ matrix.t }}
     runs-on: windows-latest
     timeout-minutes: 55
-    strategy: { fail-fast: false, matrix: { t: [course, securite, api, chaos, fuzz, ia] } }
+    strategy: { fail-fast: false, matrix: { t: [course, securite, api, chaos, fuzz, ia, lent] } }
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
