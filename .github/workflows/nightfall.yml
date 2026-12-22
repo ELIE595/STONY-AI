@@ -1,0 +1,47 @@
+name: NIGHTFALL — audit sur Windows réel (1.24.1)
+on:
+  push:
+    branches: [tests-windows]
+    paths: ['nightfall/**', '.github/workflows/nightfall.yml']
+jobs:
+  diagnostics:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\nightfall\15_AUTOMATION\windows-diag.ps1
+  installation:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\nightfall\15_AUTOMATION\windows-install.ps1
+  attaques:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env: { NF_APP: '${{ github.workspace }}', PYTHONIOENCODING: utf-8, PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: powershell
+        continue-on-error: true
+        run: python nightfall/15_AUTOMATION/t_course.py
+      - shell: powershell
+        if: always()
+        continue-on-error: true
+        run: python nightfall/15_AUTOMATION/t_securite.py
+      - shell: powershell
+        if: always()
+        continue-on-error: true
+        run: python nightfall/15_AUTOMATION/t_api.py
+      - shell: powershell
+        if: always()
+        continue-on-error: true
+        run: python nightfall/15_AUTOMATION/t_chaos.py
+      - shell: powershell
+        if: always()
+        continue-on-error: true
+        run: python nightfall/15_AUTOMATION/t_fuzz.py

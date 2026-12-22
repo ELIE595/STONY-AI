@@ -1,0 +1,2282 @@
+[
+  {
+    "route": "/api/metrics",
+    "ligne": 9880,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/device",
+    "ligne": 9881,
+    "lignes": 6,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/large-files",
+    "ligne": 9887,
+    "lignes": 5,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/installed-apps",
+    "ligne": 9892,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/checks",
+    "ligne": 9893,
+    "lignes": 7,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/processes",
+    "ligne": 9900,
+    "lignes": 23,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/settings",
+    "ligne": 9923,
+    "lignes": 42,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/lmstudio/models",
+    "ligne": 9965,
+    "lignes": 5,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/models",
+    "ligne": 9970,
+    "lignes": 25,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/chat",
+    "ligne": 9995,
+    "lignes": 103,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/actions",
+    "ligne": 10098,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/actions/plan",
+    "ligne": 10099,
+    "lignes": 16,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/actions/run",
+    "ligne": 10115,
+    "lignes": 20,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/actions/undo",
+    "ligne": 10135,
+    "lignes": 6,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/access",
+    "ligne": 10141,
+    "lignes": 26,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/computer/windows",
+    "ligne": 10167,
+    "lignes": 3,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/start",
+    "ligne": 10170,
+    "lignes": 22,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/jobs",
+    "ligne": 10192,
+    "lignes": 10,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/resume",
+    "ligne": 10202,
+    "lignes": 15,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/stop",
+    "ligne": 10217,
+    "lignes": 14,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/recover",
+    "ligne": 10231,
+    "lignes": 27,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/delete",
+    "ligne": 10258,
+    "lignes": 10,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/plan",
+    "ligne": 10268,
+    "lignes": 106,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/computer/run",
+    "ligne": 10374,
+    "lignes": 54,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/mission/plan",
+    "ligne": 10428,
+    "lignes": 96,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/mission/run",
+    "ligne": 10524,
+    "lignes": 78,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/warmup",
+    "ligne": 10602,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/lab",
+    "ligne": 10603,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/lab/propose",
+    "ligne": 10604,
+    "lignes": 14,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/lab/decide",
+    "ligne": 10618,
+    "lignes": 10,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/memory",
+    "ligne": 10628,
+    "lignes": 13,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/skills",
+    "ligne": 10641,
+    "lignes": 14,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/web/plan",
+    "ligne": 10655,
+    "lignes": 5,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/web/run",
+    "ligne": 10660,
+    "lignes": 18,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/alerts",
+    "ligne": 10678,
+    "lignes": 6,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/advice",
+    "ligne": 10684,
+    "lignes": 7,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/investigate",
+    "ligne": 10691,
+    "lignes": 23,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/projects/restore",
+    "ligne": 10714,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/reminders",
+    "ligne": 10715,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/plan",
+    "ligne": 10716,
+    "lignes": 13,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/templates",
+    "ligne": 10729,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/template",
+    "ligne": 10730,
+    "lignes": 6,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/simulate",
+    "ligne": 10736,
+    "lignes": 5,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/run",
+    "ligne": 10741,
+    "lignes": 20,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/stop",
+    "ligne": 10761,
+    "lignes": 5,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/recover",
+    "ligne": 10766,
+    "lignes": 23,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/delete",
+    "ligne": 10789,
+    "lignes": 5,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/rerun",
+    "ligne": 10794,
+    "lignes": 6,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/undo",
+    "ligne": 10800,
+    "lignes": 11,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/open",
+    "ligne": 10811,
+    "lignes": 12,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/catchup",
+    "ligne": 10823,
+    "lignes": 13,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/projects",
+    "ligne": 10836,
+    "lignes": 8,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/project/step",
+    "ligne": 10844,
+    "lignes": 61,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/anomalies",
+    "ligne": 10905,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/causes",
+    "ligne": 10906,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/crash",
+    "ligne": 10907,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/regression/events",
+    "ligne": 10908,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/regression/check",
+    "ligne": 10909,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/quick",
+    "ligne": 10910,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/selftest",
+    "ligne": 10911,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/support/bundle",
+    "ligne": 10912,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/backup",
+    "ligne": 10913,
+    "lignes": 13,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/backup/tick",
+    "ligne": 10926,
+    "lignes": 6,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/backup/verify",
+    "ligne": 10932,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/backup/search",
+    "ligne": 10933,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/backup/versions",
+    "ligne": 10934,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": true
+  },
+  {
+    "route": "/api/backup/restore",
+    "ligne": 10935,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/health/weekly",
+    "ligne": 10936,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/files/safety",
+    "ligne": 10937,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/health/plan",
+    "ligne": 10938,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/health/usual",
+    "ligne": 10939,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/timeline",
+    "ligne": 10940,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/files/find",
+    "ligne": 10941,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/files/reveal",
+    "ligne": 10942,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/files/duplicates",
+    "ligne": 10943,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/files/dedupe",
+    "ligne": 10944,
+    "lignes": 7,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/updates",
+    "ligne": 10951,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/updates/jobs",
+    "ligne": 10952,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/startup/impact",
+    "ligne": 10953,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry",
+    "ligne": 10954,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/consent",
+    "ligne": 10955,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/event",
+    "ligne": 10956,
+    "lignes": 7,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/start",
+    "ligne": 10963,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/preview",
+    "ligne": 10964,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/flush",
+    "ligne": 10965,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/telemetry/forget",
+    "ligne": 10966,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/support/report",
+    "ligne": 10967,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/support/send",
+    "ligne": 10968,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/support/tickets",
+    "ligne": 10969,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/account",
+    "ligne": 10970,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/account/start",
+    "ligne": 10971,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/verify",
+    "ligne": 10972,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/pcs",
+    "ligne": 10973,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/account/link",
+    "ligne": 10974,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/rename",
+    "ligne": 10975,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/unlink",
+    "ligne": 10976,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/export",
+    "ligne": 10977,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/delete",
+    "ligne": 10978,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/account/logout",
+    "ligne": 10979,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate",
+    "ligne": 10980,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate/check",
+    "ligne": 10981,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate/tick",
+    "ligne": 10982,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate/download",
+    "ligne": 10983,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate/install",
+    "ligne": 10984,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/appupdate/rollback",
+    "ligne": 10985,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/feedback",
+    "ligne": 10986,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/test/oops",
+    "ligne": 10987,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/test/uirisk",
+    "ligne": 10988,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/repair/helper",
+    "ligne": 10989,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/repairs",
+    "ligne": 10990,
+    "lignes": 8,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/repairs/feedback",
+    "ligne": 10998,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/conversations",
+    "ligne": 10999,
+    "lignes": 15,
+    "corps": true,
+    "controlePost": true,
+    "query": true
+  },
+  {
+    "route": "/api/quiet",
+    "ligne": 11014,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/routines",
+    "ligne": 11015,
+    "lignes": 18,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/morning",
+    "ligne": 11033,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/impact",
+    "ligne": 11034,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/report/html",
+    "ligne": 11035,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/report/open",
+    "ligne": 11036,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/selfcheck",
+    "ligne": 11037,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/report/pdf",
+    "ligne": 11038,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/settings/export",
+    "ligne": 11039,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/settings/import",
+    "ligne": 11040,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/assist/guide",
+    "ligne": 11041,
+    "lignes": 2,
+    "corps": true,
+    "controlePost": true,
+    "query": true
+  },
+  {
+    "route": "/api/assist/follow",
+    "ligne": 11043,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/assist/solved",
+    "ligne": 11044,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/assist/tools",
+    "ligne": 11045,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/kb/search",
+    "ligne": 11046,
+    "lignes": 4,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/kb/stats",
+    "ligne": 11050,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/advisor",
+    "ligne": 11051,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/ai/pull",
+    "ligne": 11052,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/pull/cancel",
+    "ligne": 11053,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/bench",
+    "ligne": 11054,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/use",
+    "ligne": 11055,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/start",
+    "ligne": 11056,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/install",
+    "ligne": 11057,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/chat/preview",
+    "ligne": 11058,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/readings",
+    "ligne": 11059,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/readings/run",
+    "ligne": 11060,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/assistant/prefs",
+    "ligne": 11061,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/assistant/profile",
+    "ligne": 11062,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": true
+  },
+  {
+    "route": "/api/route",
+    "ligne": 11063,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/eval",
+    "ligne": 11064,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/eval/start",
+    "ligne": 11065,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/eval/step",
+    "ligne": 11066,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/eval/score",
+    "ligne": 11067,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/eval/run",
+    "ligne": 11068,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/oldpc",
+    "ligne": 11069,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/oldpc/lite",
+    "ligne": 11070,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/oldpc/report",
+    "ligne": 11071,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/updcheck",
+    "ligne": 11072,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/updcheck/run",
+    "ligne": 11073,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/wintheme",
+    "ligne": 11074,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/slow",
+    "ligne": 11075,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/leaks",
+    "ligne": 11076,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/disk/forecast",
+    "ligne": 11077,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/space",
+    "ligne": 11078,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/space/reveal",
+    "ligne": 11079,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/score",
+    "ligne": 11080,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/tasks",
+    "ligne": 11081,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/tasks/toggle",
+    "ligne": 11082,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/scamcheck",
+    "ligne": 11083,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/security/ports",
+    "ligne": 11084,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/link",
+    "ligne": 11085,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/security/scammed",
+    "ligne": 11086,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/changes",
+    "ligne": 11087,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/security/lost",
+    "ligne": 11088,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/changelog",
+    "ligne": 11089,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/history/csv",
+    "ligne": 11090,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/data/health",
+    "ligne": 11091,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/data/restore",
+    "ligne": 11092,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/data/snapshot",
+    "ligne": 11093,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/net/wifi",
+    "ligne": 11094,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/net/speed",
+    "ligne": 11095,
+    "lignes": 4,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/audit/verify",
+    "ligne": 11099,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/next-action",
+    "ligne": 11100,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/repairtask",
+    "ligne": 11101,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/ai/ollama-page",
+    "ligne": 11102,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/net/steps",
+    "ligne": 11103,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/battery",
+    "ligne": 11104,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/drivers",
+    "ligne": 11105,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/drivers/old",
+    "ligne": 11106,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/errors/recent",
+    "ligne": 11107,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/update/scan",
+    "ligne": 11108,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/update/apply",
+    "ligne": 11109,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/fullcheck/blocks",
+    "ligne": 11110,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fullcheck/block",
+    "ligne": 11111,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/fullcheck/save",
+    "ligne": 11112,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/powerfit",
+    "ligne": 11113,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/suggestions",
+    "ligne": 11114,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/crash/explain",
+    "ligne": 11115,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/portable",
+    "ligne": 11116,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/portable/create",
+    "ligne": 11117,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/windows",
+    "ligne": 11118,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/windows/updates",
+    "ligne": 11119,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/errorcode",
+    "ligne": 11120,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/newpc",
+    "ligne": 11121,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/autofix",
+    "ligne": 11122,
+    "lignes": 8,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/lighten/installers",
+    "ligne": 11130,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/lighten/desktop",
+    "ligne": 11131,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/lighten/unused",
+    "ligne": 11132,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/lighten/open",
+    "ligne": 11133,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/activity",
+    "ligne": 11134,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/notifications",
+    "ligne": 11135,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/notifications/test",
+    "ligne": 11136,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/disk/predict",
+    "ligne": 11137,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/error/screen",
+    "ligne": 11138,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/error/explain",
+    "ligne": 11139,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/report/simple",
+    "ligne": 11140,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/restore",
+    "ligne": 11141,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/weekly-summary",
+    "ligne": 11142,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/onboarding",
+    "ligne": 11143,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/power",
+    "ligne": 11144,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/power/plan",
+    "ligne": 11145,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/focus",
+    "ligne": 11146,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/onedrive",
+    "ligne": 11147,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/onedrive/show",
+    "ligne": 11148,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/upgrade-space",
+    "ligne": 11149,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/temperature",
+    "ligne": 11150,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/usage",
+    "ligne": 11151,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/settings/links",
+    "ligne": 11152,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/settings/open",
+    "ligne": 11153,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/startup/dated",
+    "ligne": 11154,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/devices",
+    "ligne": 11155,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/activation",
+    "ligne": 11156,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/netaudit",
+    "ligne": 11157,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/outages",
+    "ligne": 11158,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/compare",
+    "ligne": 11159,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/maintenance",
+    "ligne": 11160,
+    "lignes": 16,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/policy",
+    "ligne": 11176,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/policy/report",
+    "ligne": 11177,
+    "lignes": 5,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/maintenance/tick",
+    "ligne": 11182,
+    "lignes": 17,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/bgtasks",
+    "ligne": 11200,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/bgtasks/catalog",
+    "ligne": 11201,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/bgtasks/task",
+    "ligne": 11202,
+    "lignes": 6,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/bgtasks/tick",
+    "ligne": 11208,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/bgtasks/journal",
+    "ligne": 11209,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/task-catalog",
+    "ligne": 11211,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/task-scheduler",
+    "ligne": 11212,
+    "lignes": 7,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/maintenance/undo-downloads",
+    "ligne": 11219,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/knowledge",
+    "ligne": 11220,
+    "lignes": 13,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/knowledge/search",
+    "ligne": 11233,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/evolution/scan",
+    "ligne": 11234,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/evolution/propose",
+    "ligne": 11235,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/models/registry",
+    "ligne": 11236,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/apps",
+    "ligne": 11238,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/boost",
+    "ligne": 11239,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/priority",
+    "ligne": 11240,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/priority/start",
+    "ligne": 11241,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/priority/stop",
+    "ligne": 11242,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/boost/run",
+    "ligne": 11243,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/fix/browsers",
+    "ligne": 11244,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/browsers/open",
+    "ligne": 11245,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/wu",
+    "ligne": 11246,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/drivers",
+    "ligne": 11247,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/bluetooth",
+    "ligne": 11248,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/displays",
+    "ligne": 11249,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/displays/mode",
+    "ligne": 11250,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/scanners",
+    "ligne": 11251,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/scan",
+    "ligne": 11252,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/rescue",
+    "ligne": 11253,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/rescue/sheet",
+    "ligne": 11254,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/rescue/usb",
+    "ligne": 11255,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/office",
+    "ligne": 11256,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/content/index",
+    "ligne": 11257,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/content/search",
+    "ligne": 11258,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/content/clear",
+    "ligne": 11259,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/lost",
+    "ligne": 11260,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": true
+  },
+  {
+    "route": "/api/fix/plan",
+    "ligne": 11261,
+    "lignes": 8,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/fix/run",
+    "ligne": 11269,
+    "lignes": 9,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/web/search",
+    "ligne": 11278,
+    "lignes": 5,
+    "corps": true,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/health",
+    "ligne": 11283,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/panic",
+    "ligne": 11284,
+    "lignes": 7,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/report",
+    "ligne": 11291,
+    "lignes": 16,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/autopilot/run",
+    "ligne": 11307,
+    "lignes": 4,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/stop",
+    "ligne": 11311,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/reports/list",
+    "ligne": 11312,
+    "lignes": 8,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/tools",
+    "ligne": 11320,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/privacy",
+    "ligne": 11321,
+    "lignes": 20,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/ai/report",
+    "ligne": 11341,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/privacy/inventory",
+    "ligne": 11342,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/privacy/forget",
+    "ligne": 11343,
+    "lignes": 1,
+    "corps": true,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/privacy/purge",
+    "ligne": 11344,
+    "lignes": 20,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/privacy/clean",
+    "ligne": 11364,
+    "lignes": 13,
+    "corps": false,
+    "controlePost": true,
+    "query": false
+  },
+  {
+    "route": "/api/audit",
+    "ligne": 11377,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  },
+  {
+    "route": "/api/quit",
+    "ligne": 11378,
+    "lignes": 1,
+    "corps": false,
+    "controlePost": false,
+    "query": false
+  }
+]
