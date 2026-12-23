@@ -8868,7 +8868,8 @@
     "tengo un virus",
     "pc con virus",
     "malware",
-    "programa malicioso"
+    "programa malicioso",
+    "pc tiene un virus"
    ],
    "s": [
     "Haz un análisis rápido con el antivirus de Windows (Defender).",
@@ -8884,7 +8885,9 @@
     "عندي فيروس",
     "الحاسوب فيه فيروس",
     "برمجيات خبيثة",
-    "malware"
+    "malware",
+    "لدي فيروس",
+    "فيروس في حاسوبي"
    ],
    "s": [
     "شغّل فحصًا سريعًا بمكافح فيروسات Windows (Defender).",
@@ -16069,6 +16072,103 @@
     "Tengeneza nakala, kisha ondoa kwenye nakala kurasa, picha na safu tupu zisizohitajika.",
     "Katika Excel: Formulas > Calculation Options > « Manual », kisha bonyeza F9 kukokotoa unapotaka.",
     "Excel inakwama hata na faili ndogo: tumia « Word, Excel, Outlook » ndani ya STONY AI."
+   ]
+  }
+ },
+ {
+  "id": "file-tidy-desktop",
+  "cat": "fichiers",
+  "tools": [
+   "card:lighten",
+   "card:dup",
+   "card:bigfiles"
+  ],
+  "fr": {
+   "t": "Ranger le Bureau et les Téléchargements",
+   "k": [
+    "range mon bureau",
+    "ranger mon bureau",
+    "ranger le bureau",
+    "range mes fichiers",
+    "ranger mes fichiers",
+    "organiser mes fichiers",
+    "organise mon bureau",
+    "bureau en desordre",
+    "trier mes fichiers",
+    "ranger mes telechargements",
+    "trop d icones sur le bureau"
+   ],
+   "s": [
+    "Ouvrez « Alléger le PC », puis « Ranger le Bureau » > « Ranger maintenant » : les fichiers de plus de 2 jours vont dans le dossier « Rangé par STONY AI », classés par type.",
+    "Pour les Téléchargements : « Accélérer mon PC » sur l'accueil, cochez « Ranger les Téléchargements ».",
+    "Rien n'est effacé et vos raccourcis restent en place. Pour revenir en arrière : « Annuler le dernier rangement » sur l'accueil.",
+    "Pour que ce soit fait régulièrement : activez le Pilote automatique sur l'accueil."
+   ]
+  },
+  "en": {
+   "t": "Tidy the Desktop and Downloads",
+   "k": [
+    "tidy my desktop",
+    "clean my desktop",
+    "organize my files",
+    "organise my files",
+    "messy desktop",
+    "sort my files",
+    "tidy my files",
+    "clean up downloads"
+   ],
+   "s": [
+    "Open “Lighten the PC”, then “Tidy the Desktop”, “Tidy now”: files older than 2 days go into a folder made by STONY AI, sorted by type.",
+    "For Downloads: “Speed up my PC” on the home page, tick “Tidy up Downloads”.",
+    "Nothing is deleted and your shortcuts stay in place. To go back: “Undo the last tidy-up” on the home page.",
+    "To have it done regularly: turn on the Autopilot on the home page."
+   ]
+  },
+  "es": {
+   "t": "Ordenar el escritorio y las descargas",
+   "k": [
+    "ordenar mi escritorio",
+    "ordena mi escritorio",
+    "organizar mis archivos",
+    "ordenar mis archivos",
+    "escritorio desordenado"
+   ],
+   "s": [
+    "Abra «Aligerar el PC» y pulse el botón de ordenar el escritorio: los archivos de más de 2 días van a una carpeta de STONY AI, clasificados por tipo.",
+    "Para las descargas: «Acelerar mi PC» en la página de inicio, marque «Ordenar Descargas».",
+    "No se borra nada y sus accesos directos se quedan. Para volver atrás: «Deshacer el último orden» en la página de inicio.",
+    "Para hacerlo con regularidad: active el Piloto automático en la página de inicio."
+   ]
+  },
+  "ar": {
+   "t": "ترتيب سطح المكتب والتنزيلات",
+   "k": [
+    "رتب سطح المكتب",
+    "ترتيب سطح المكتب",
+    "تنظيم ملفاتي",
+    "رتب ملفاتي",
+    "سطح المكتب فوضى"
+   ],
+   "s": [
+    "افتح «تخفيف الحاسوب» ثم اضغط زر ترتيب سطح المكتب: الملفات الأقدم من يومين تنتقل إلى مجلد خاص بـ STONY AI مرتبة حسب النوع.",
+    "للتنزيلات: «تسريع حاسوبي» في الصفحة الرئيسية، وحدد «ترتيب التنزيلات».",
+    "لا يُحذف شيء وتبقى الاختصارات في مكانها. للرجوع: «التراجع عن آخر ترتيب» من الصفحة الرئيسية.",
+    "ليتم ذلك بانتظام: فعّل الطيار الآلي في الصفحة الرئيسية."
+   ]
+  },
+  "sw": {
+   "t": "Panga eneo-kazi na Vipakuliwa",
+   "k": [
+    "panga eneo kazi",
+    "panga desktop",
+    "panga faili zangu",
+    "desktop imejaa vitu"
+   ],
+   "s": [
+    "Fungua « Punguza mzigo wa PC » kisha bonyeza kitufe cha kupanga eneo-kazi: faili za zaidi ya siku 2 zinaenda kwenye folda ya STONY AI, zikipangwa kwa aina.",
+    "Kwa Vipakuliwa: « Ongeza kasi ya PC yangu » kwenye ukurasa wa mwanzo, weka alama « Panga Vipakuliwa ».",
+    "Hakuna kinachofutwa na njia za mkato zinabaki. Kurudi nyuma: « Tendua upangaji wa mwisho » kwenye ukurasa wa mwanzo.",
+    "Ili ifanyike mara kwa mara: washa Rubani otomatiki kwenye ukurasa wa mwanzo."
    ]
   }
  }

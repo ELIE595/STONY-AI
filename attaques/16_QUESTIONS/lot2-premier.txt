@@ -1,0 +1,16 @@
+FAUX  fr Mon PC est rapide mais il est très lent. Que faire ? -> slow-hdd | [('slow-hdd', 7.6, True), ('net-wifi-no-internet', 7.0, False)] AMBIGU | attendu ['slow-general']
+## ancien 44 / 45 laissées à l IA 0 mauvaise réponse 1 dont choix A ou B 2
+## neuf 60 / 60 laissées à l IA 0 mauvaise réponse 0 dont choix A ou B 4
+FAUX  fr jai deux ecrans mais un seul marche -> display-window-offscreen | [('display-window-offscreen', 10.0, True), ('net-wifi-no-internet', 9.4, True)] AMBIGU | attendu ['display-second-screen']
+ia    fr mon imprimante fait des traits noirs -> ia | [('print-quality', 8.7, False), ('print-wont-print', 6.1, False)] | attendu ['print-quality']
+ia    fr les videos youtube saccadent -> ia | [('slow-games', 8.9, False), ('space-external', 7.0, False)] | attendu ['slow-browser', 'net-slow', 'slow-games']
+ia    fr est ce que je dois eteindre mon pc tous les soirs -> ia | [('display-night', 8.9, False), ('slow-restart-needed', 7.8, False)] AMBIGU | attendu ['slow-restart-needed', 'bat-hibernate']
+ia    fr je veux creer une session pour ma fille -> ia | [('space-onedrive', 7.6, False), ('acc-slow-login', 6.9, False)] AMBIGU | attendu ['acc-new-user', 'acc-parental']
+ia    fr ya une dll qui manque -> ia | [('crash-dll', 8.9, False), ('slow-ram', 5.5, False)] | attendu ['crash-dll']
+FAUX  fr quel est le meilleur telephone -> net-hotspot | [('net-hotspot', 7.9, True), ('dev-phone-photos', 7.9, True)] AMBIGU | attendu ['none']
+FAUX  fr quelle heure est il a tokyo -> mesure | Nous sommes le mercredi 23 décembre 2026, 04:47. | attendu ['none']
+ia    en my mouse is not moving -> ia | [('space-external', 8.9, False), ('boot-black-screen-cursor', 7.8, False)] AMBIGU | attendu ['input-mouse']
+ia    en how can i free up space -> ia | [('sec-download-safe', 6.1, False), ('space-big-files', 5.6, False)] AMBIGU | attendu ['space-full']
+FAUX  en word crashed and i lost my work -> app-office | [('app-office', 14.8, True), ('app-office-unsaved', 10.6, True)] | attendu ['app-office-unsaved']
+FAUX  ar كيف ألتقط صورة للشاشة -> display-resolution | [('display-resolution', 8.5, True), ('display-wallpaper', 8.5, True)] AMBIGU | attendu ['input-screenshot']
+## lot2 48 / 60 laissées à l IA 7 mauvaise réponse 5 dont choix A ou B 8

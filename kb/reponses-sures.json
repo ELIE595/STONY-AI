@@ -123,5 +123,26 @@
    "ar": "لا أعرف الأسعار: تختلف من متجر إلى آخر ومن بلد إلى آخر، ولا أريد أن أعطيك رقمًا خاطئًا.\n\n1. افتح «فحص الحاسوب القديم»: يحدد القطعة التي يقبلها حاسوبك (الذاكرة، القرص).\n2. اكتب النوع بدقة ثم قارن بين بائعين أو ثلاثة.\n3. تأكد من الضمان وإمكانية إرجاع القطعة.\n4. اسأل عن سعر التركيب قبل الموافقة.",
    "sw": "Sijui bei: zinabadilika kati ya duka na nchi, na sitaki kukupa nambari isiyo sahihi.\n\n1. Fungua « Ukaguzi wa PC ya zamani »: unasema kifaa gani PC yako inakubali (kumbukumbu, diski).\n2. Andika aina kamili, kisha linganisha wauzaji wawili au watatu.\n3. Hakikisha kuna dhamana na unaweza kurudisha kifaa.\n4. Uliza bei ya kufunga kabla ya kukubali."
   }
+ },
+ {
+  "id": "panne-future",
+  "any": [
+   "\\b(va t (il|elle)|vas? (bientot )?|quand)\\b.{0,40}\\b(tomber en panne|lacher|mourir|casser)\\b",
+   "\\b(when )?will my (pc|disk|drive|hard drive)\\b.{0,20}\\b(break|fail|die)\\b",
+   "\\b(va a (fallar|romperse|estropearse)|itaharibika lini|itaharibika kesho)\\b",
+   "(سيتعطل|متي يتعطل|هل سيتوقف).{0,30}(حاسوب|القرص|غدا|جهاز|$)"
+  ],
+  "tools": [
+   "card:diskp",
+   "card:battery",
+   "card:backup"
+  ],
+  "text": {
+   "fr": "Je ne sais pas : personne ne peut prédire une panne au jour près.\n\nCe que je peux vérifier maintenant :\n1. La santé et l'usure du disque : c'est lui qui prévient le plus souvent.\n2. L'usure de la batterie, si c'est un portable.\n3. Vos sauvegardes : avec une copie de vos fichiers, une panne n'est plus un drame.",
+   "en": "I don't know: nobody can predict a failure to the day.\n\nWhat I can check now:\n1. Disk health and wear: it is the part that most often gives a warning.\n2. Battery wear, if it is a laptop.\n3. Your backups: with a copy of your files, a failure is no longer a disaster.",
+   "es": "No lo sé: nadie puede predecir una avería con exactitud.\n\nLo que puedo comprobar ahora:\n1. La salud y el desgaste del disco: es lo que más suele avisar.\n2. El desgaste de la batería, si es un portátil.\n3. Sus copias de seguridad: con una copia de sus archivos, una avería deja de ser un drama.",
+   "ar": "لا أعرف: لا أحد يستطيع التنبؤ بيوم العطل.\n\nما يمكنني فحصه الآن:\n1. صحة القرص وتآكله: هو أكثر ما يعطي إنذارًا مسبقًا.\n2. تآكل البطارية إن كان حاسوبًا محمولًا.\n3. نسخك الاحتياطية: مع وجود نسخة من ملفاتك لا يعود العطل كارثة.",
+   "sw": "Sijui: hakuna anayeweza kutabiri siku ya kuharibika.\n\nNinachoweza kukagua sasa:\n1. Afya na uchakavu wa diski: ndiyo hutoa onyo mara nyingi.\n2. Uchakavu wa betri, ikiwa ni laptop.\n3. Nakala zako: ukiwa na nakala ya faili, kuharibika si janga tena."
+  }
  }
 ]

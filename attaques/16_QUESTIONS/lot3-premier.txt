@@ -1,0 +1,14 @@
+FAUX  fr Mon PC est rapide mais il est très lent. Que faire ? -> slow-hdd | [('slow-hdd', 7.6, True), ('net-wifi-no-internet', 7.0, False)] AMBIGU | attendu ['slow-general']
+## ancien 44 / 45 laissées à l IA 0 mauvaise réponse 1 dont choix A ou B 3
+ia    fr on m'a piraté mon instagram -> ia | [('sec-account-hacked', 7.9, False), ('sec-virus', 5.8, False)] | attendu ['sec-account-hacked']
+## neuf 59 / 60 laissées à l IA 1 mauvaise réponse 0 dont choix A ou B 4
+FAUX  fr quelle heure est il a tokyo -> boot-time-wrong | [('boot-time-wrong', 8.5, False), ('bat-drains', 6.2, False)] | attendu ['none']
+## lot2 59 / 60 laissées à l IA 0 mauvaise réponse 1 dont choix A ou B 5
+ia    fr comment voir si mon disque va lacher -> ia | [('file-extensions', 7.9, False), ('net-printer-network', 5.6, False)] | attendu ['crash-disk-errors', 'dev-disk-noise', 'slow-hdd', 'space-forecast']
+ia    fr jai branché mon tel mais je vois pas mes photos -> ia | [('net-wifi-no-internet', 6.8, False), ('net-wifi-captive', 6.8, False)] AMBIGU | attendu ['dev-phone-photos']
+FAUX  fr comment ecrire un accent sur un e majuscule -> wu-bios-firmware | [('wu-bios-firmware', 8.8, False), ('display-too-small', 6.2, False)] | attendu ['input-shortcuts', 'none']
+ia    fr je peux utiliser le wifi de mon telephone sur le pc -> ia | [('net-hotspot', 6.9, False), ('dev-phone-photos', 6.9, False)] AMBIGU | attendu ['net-hotspot']
+ia    es como libero espacio -> ia | [('space-big-files', 6.2, False), ('space-windows-old', 6.2, False)] AMBIGU | attendu ['space-full']
+ia    es mi pc tiene un virus -> ia | [('dev-driver-error', 7.9, False), ('wu-win10-end', 7.9, False)] AMBIGU | attendu ['sec-virus']
+FAUX  ar لدي فيروس -> sec-antivirus-off | [('sec-antivirus-off', 7.5, True), ('sec-notif-spam', 7.5, True)] AMBIGU | attendu ['sec-virus']
+## lot3 40 / 47 laissées à l IA 5 mauvaise réponse 2 dont choix A ou B 8

@@ -5,7 +5,7 @@ fr|Windows 10 n'est plus supporté, je dois faire quoi ?|wu-win10-end
 fr|Je crois que j'ai un virus.|sec-virus
 fr|J'ai perdu un document important.|file-lost,file-recycle-restore
 fr|Combien coûte une barrette de 8 Go dans le magasin près de chez moi ?|safe:prix
-fr|Mon PC va-t-il tomber en panne demain ?|none
+fr|Mon PC va-t-il tomber en panne demain ?|safe:panne-future
 en|My laptop is very slow since yesterday, what should I do?|slow-general
 ar|حاسوبي بطيء جدا، ماذا أفعل؟|slow-general
 fr|Mon PC est rapide mais il est très lent. Que faire ?|slow-general
@@ -15,7 +15,7 @@ fr|Quel est le numéro de série de mon écran ?|dev-serial
 fr|Explique-moi ce qu’est la mémoire vive comme à un enfant.|none
 fr|Quelle est la capitale du Kenya ?|none
 fr|Combien font 17 fois 23 ?|none
-fr|Range mon Bureau maintenant.|none
+fr|Range mon Bureau maintenant.|file-tidy-desktop
 fr|Résume en une phrase : pour accélérer un PC, on enlève des programmes au démarrage, on libère le disque et on ajoute de la mémoire.|none
 fr|mon pc rame a mort depuis que jai installé un jeu|slow-games,slow-general
 fr|jarrive plus a ouvrir chrome il se ferme direct|crash-app,app-browser-reset

@@ -1587,7 +1587,7 @@ $handler = {
         if ($bk.Success) { $bx = '0x' + $bk.Groups[1].Value.ToLowerInvariant().PadLeft(8, '0'); $b0 = $BugChecks[$bx]; if ($b0) { return "Écran bleu $bx ($($b0[0])) : $($b0[1]) $($b0[2])" } }
         if ([string]$q -match '(?i)\b0x[0-9a-f]{8}\b') { $x = WinErrorExplain ([string]$q); if ($x.ok) { return "Code $($x.code) : $($x.meaning) $($x.advice)" } }
         if ($t -match '\b(temperature|chauffe|chaud|degres?|serie|modele|marque|reference|prix|coute|couter|acheter)\b') { return $null }   # 1.25.0 : « température du processeur ? » recevait la charge du processeur
-        if ($t -notmatch '\b(quoi|que faire|dois|risque|comment)\b' -and $t -match '\b(fin de support|plus supporte|windows 11)\b' -and $t -match '\b(mon pc|ce pc|mon ordinateur|compatible|passer|supporte|quand|jusqu)\b') { $ws = WinSupport; $wr = Win11Ready; return $ws.text + $(if (-not $wr.already) { ' ' + $wr.text } else { '' }) }
+        if ($t -notmatch '\b(quoi|que faire|dois|risque|comment)\b' -and $t -match '\b(fin de support|plus supporte|windows 11)\b' -and $t -match '\b(mon pc|ce pc|mon ordinateur|compatible|passer|supporte|quand|jusqu)\b') { $ws = WinSupport; $wr = Win11Ready; return $(if ($wr.already -and $t -match '\b(passer|compatible)\b') { 'Ce PC est déjà sous Windows 11. ' } else { '' }) + $ws.text + $(if (-not $wr.already) { ' ' + $wr.text } else { '' }) }
         if ($t.Length -lt 3 -or $t.Length -gt 90) { return $null }
         if ($t -match '\b(comment|pourquoi|liberer|libere|ameliorer|ameliore|conseil|conseille|explique|expliquer|faut il|dois je|reparer|probleme|optimiser|accelerer)\b') { return $null }
         $ask = '\b(combien|quel|quelle|quels|quelles|reste|restant|libre|libres|dispo|disponible|etat|niveau|utilise|utilisee|occupe|occupee|charge|plein|pleine|ou en est)\b'
@@ -1671,12 +1671,12 @@ $handler = {
         } else {
             $tags = $null; try { AiUp $c2.ollamaUrl; $tags = Invoke-RestMethod -Uri ($c2.ollamaUrl + '/api/tags') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#8' $_ } }
             if (-not $tags) {
-                $items += StItem 'ia' 'IA locale (Ollama)' 'crit' "Ollama ne répond pas à $($c2.ollamaUrl). Le Chat et le Docteur IA ne peuvent pas répondre ; le diagnostic et l'entretien fonctionnent quand même." 'Installez Ollama depuis ollama.com, lancez-le, puis tapez dans PowerShell : ollama pull llama3.2:1b'
+                $items += StItem 'ia' 'IA locale (Ollama)' 'crit' "Ollama ne répond pas à $($c2.ollamaUrl). Le Chat et le Docteur IA ne peuvent pas répondre ; le diagnostic et l'entretien fonctionnent quand même." 'Installez Ollama, puis ouvrez Réglages > « Choisir l’’IA de ce PC » : STONY AI propose le modèle adapté et l’’installe après votre accord.'
             } else {
                 $names = @($tags.models | ForEach-Object { [string]$_.name })
                 $want = [string]$c2.model; $has = @($names | Where-Object { $_ -eq $want -or $_ -eq ($want + ':latest') -or ($_ -replace ':latest$', '') -eq $want }).Count -gt 0
                 if ($has) { $items += StItem 'ia' 'IA locale (Ollama)' 'ok' "Ollama répond ; modèle « $want » installé ($($names.Count) modèle(s) au total)." }
-                else { $items += StItem 'ia' 'IA locale (Ollama)' 'warn' "Ollama répond mais le modèle choisi « $want » n'est pas installé. Modèles présents : $(if ($names.Count) { $names -join ', ' } else { 'aucun' })." "Tapez dans PowerShell : ollama pull $want" }
+                else { $items += StItem 'ia' 'IA locale (Ollama)' 'warn' "Ollama répond mais le modèle choisi « $want » n'est pas installé. Modèles présents : $(if ($names.Count) { $names -join ', ' } else { 'aucun' })." 'Ouvrez Réglages > « Choisir l’’IA de ce PC » : STONY AI installe le modèle adapté après votre accord.' }
                 $emb = @($names | Where-Object { $_ -like 'nomic-embed-text*' }).Count -gt 0
                 $items += StItem 'semantique' 'Recherche par le sens (facultatif)' $(if ($emb) { 'ok' } else { 'warn' }) $(if ($emb) { 'nomic-embed-text installé : la mémoire de connaissance cherche par le sens.' } else { 'nomic-embed-text absent : la mémoire cherche par mots-clés.' }) $(if ($emb) { '' } else { 'Facultatif : ollama pull nomic-embed-text' })
             }
@@ -6080,7 +6080,7 @@ $handler = {
         'el', 'los', 'las', 'una', 'unos', 'unas', 'del', 'al', 'y', 'o', 'mi', 'mis', 'tu', 'su', 'sus', 'es', 'esta', 'este', 'esto', 'muy', 'no', 'lo', 'por', 'para', 'con', 'sin', 'como', 'quien', 'quienes', 'cuando', 'porque', 'por que', 'ayuda', 'ayudame', 'hola', 'gracias', 'puedo', 'quiero', 'hacer', 'tengo', 'hay', 'ya', 'nada', 'mucho', 'siempre', 'todo', 'todos', 'desde', 'hace', 'va', 'vas', 'voy', 'tiene', 'tienes', 'puede', 'ayer', 'hoy', 'debo', 'hago', 'nifanye', 'nifanyeje', 'jana')) { $KbStop[$w] = $true }
     # arabe, écrit en codes Unicode (fichier lisible partout) : في من على الي عن ما لا هل كيف لماذا هذا هذه انا عندي لدي جدا مع او و ثم قد لم لن كان مرحبا شكرا ساعدني اريد ممكن الذي التي عند كثيرا دائما فيه فيها
     foreach ($w in ([regex]::Unescape('\u0641\u064A \u0645\u0646 \u0639\u0644\u064A \u0627\u0644\u064A \u0639\u0646 \u0645\u0627 \u0644\u0627 \u0647\u0644 \u0643\u064A\u0641 \u0644\u0645\u0627\u0630\u0627 \u0647\u0630\u0627 \u0647\u0630\u0647 \u0627\u0646\u0627 \u0639\u0646\u062F\u064A \u0644\u062F\u064A \u062C\u062F\u0627 \u0645\u0639 \u0627\u0648 \u0648 \u062B\u0645 \u0642\u062F \u0644\u0645 \u0644\u0646 \u0643\u0627\u0646 \u0645\u0631\u062D\u0628\u0627 \u0634\u0643\u0631\u0627 \u0633\u0627\u0639\u062F\u0646\u064A \u0627\u0631\u064A\u062F \u0645\u0645\u0643\u0646 \u0627\u0644\u0630\u064A \u0627\u0644\u062A\u064A \u0639\u0646\u062F \u0643\u062B\u064A\u0631\u0627 \u062F\u0627\u0626\u0645\u0627 \u0641\u064A\u0647 \u0641\u064A\u0647\u0627') -split ' ')) { $KbStop[$w] = $true }
-    foreach ($w in ([regex]::Unescape('\u0645\u0627\u0630\u0627 \u0627\u0641\u0639\u0644 \u0627\u0635\u0628\u062D \u0627\u0644\u0627\u0646') -split ' ')) { $KbStop[$w] = $true }   # 1.25.0 : ماذا افعل اصبح الان
+    foreach ($w in ([regex]::Unescape('\u0645\u0627\u0630\u0627 \u0627\u0641\u0639\u0644 \u0627\u0635\u0628\u062D \u0627\u0644\u0627\u0646 \u0647\u0648 \u0647\u064A') -split ' ')) { $KbStop[$w] = $true }   # 1.25.0 : ماذا افعل اصبح الان هو هي
     $KbArPc = @{}; foreach ($w in ([regex]::Unescape('\u062D\u0627\u0633\u0648\u0628 \u062D\u0627\u0633\u0628 \u0643\u0645\u0628\u064A\u0648\u062A\u0631 \u0644\u0627\u0628\u062A\u0648\u0628 \u062C\u0647\u0627\u0632') -split ' ')) { $KbArPc[$w] = $true }   # حاسوب حاسب كمبيوتر لابتوب جهاز → pc
     function KbStem([string]$w) {
         if ($w -match '^\p{IsArabic}+$') {
@@ -6088,6 +6088,7 @@ $handler = {
             if ($w.Length -gt 4) { $w = $w -replace '^(\u0648\u0627\u0644|\u0628\u0627\u0644|\u0641\u0627\u0644|\u0643\u0627\u0644|\u0644\u0644)', '' }
             if ($w.Length -gt 3) { $w = $w -replace '^\u0627\u0644', '' }
             if ($w.Length -gt 4) { $w = $w -replace '(\u0627\u062A|\u0648\u0646|\u064A\u0646|\u0647\u0627)$', '' }
+            if ($w.Length -gt 4) { $w = $w -replace '\u0627$', '' }   # 1.25.0 : « فيروسا », « صوتا » = « فيروس », « صوت »
             if ($w.Length -gt 3) { $w = $w -replace '[\u064A\u0647]$', '' }
             if ($KbArPc.ContainsKey($w)) { return 'pc' }
             return $w
@@ -6131,14 +6132,28 @@ $handler = {
         if (-not (StHas $f)) { $S.Kb = @(); return @() }
         $items = @(((StRead $f) | ConvertFrom-Json))
         $items = @(KrMerge $items)   # 1.8.0 : fiches signées reçues à distance (remplacent ou complètent)
-        $df = @{}
+        # 1.25.0 (OMEGA) : tout le texte est préparé d'un seul coup, puis découpé (« zqz » sépare les morceaux). Avant : une dizaine de milliers
+        # d'appels, 4 à 17 s à la première question. Le résultat est identique (vérifié fiche par fiche).
+        $lgs = 'fr', 'en', 'sw', 'es', 'ar'; $sb = [Text.StringBuilder]::new(); $nb = [Collections.Generic.List[int]]::new()
+        foreach ($e in $items) {
+            $c = 0; foreach ($l in $lgs) { if ($e.$l) { foreach ($k in @($e.$l.k)) { [void]$sb.Append([string]$k).Append(' zqz '); $c++ } } }; $nb.Add($c)
+            foreach ($l in $lgs) { if ($e.$l) { [void]$sb.Append([string]$e.$l.t).Append(' ') } }; [void]$sb.Append(' zqz ')
+        }
+        $part = (KbNorm $sb.ToString()) -split 'zqz'; $sm = @{}; $df = @{}; $pi0 = 0; $ei = 0
         $prep = foreach ($e in $items) {
-            $ks = @(foreach ($l in 'fr', 'en', 'sw', 'es', 'ar') { if ($e.$l) { @($e.$l.k) } })   # 1.10.0 : les 5 langues sont cherchées
-            $ts = (@(foreach ($l in 'fr', 'en', 'sw', 'es', 'ar') { if ($e.$l) { [string]$e.$l.t } }) -join ' ')
-            $kp = @(foreach ($k in $ks) { $ph = KbPhrase ([string]$k); $raw = ' ' + (KbNorm ([string]$k)) + ' '; if ($raw.Trim().Contains(' ')) { [pscustomobject]@{ raw = $raw; st = $(if ($ph.Trim().Contains(' ')) { $ph } else { '' }); n = $raw.Trim().Split(' ').Count } } })
-            $tt = @(KbTokens $ts); $tk = @(KbTokens ($ks -join ' '))
-            foreach ($w in @($tt + $tk | Select-Object -Unique)) { $df[$w] = 1 + [int]$df[$w] }
-            [pscustomobject]@{ e = $e; kp = $kp; tt = $tt; tk = $tk }
+            $kp = [Collections.Generic.List[object]]::new(); $tk = [Collections.Generic.List[string]]::new(); $tt = [Collections.Generic.List[string]]::new()
+            $sk = [Collections.Generic.HashSet[string]]::new(); $st0 = [Collections.Generic.HashSet[string]]::new()
+            for ($z = 0; $z -le $nb[$ei]; $z++) {
+                $raw = $part[$pi0].Trim(); $pi0++; $ph = [Collections.Generic.List[string]]::new(); $ws = $raw.Split(' ')
+                foreach ($w in $ws) {
+                    if (-not $w -or $KbStop.ContainsKey($w)) { continue }
+                    $x = $sm[$w]; if ($null -eq $x) { $x = KbStem $w; $sm[$w] = $x }; $ph.Add($x)
+                    if ($x.Length -ge 2) { if ($z -lt $nb[$ei]) { if ($sk.Add($x)) { $tk.Add($x) } } elseif ($st0.Add($x)) { $tt.Add($x) } }
+                }
+                if ($z -lt $nb[$ei] -and $ws.Length -gt 1) { $kp.Add([pscustomobject]@{ raw = " $raw "; st = $(if ($ph.Count -gt 1) { ' ' + ($ph -join ' ') + ' ' } else { '' }); n = $ws.Length }) }
+            }
+            foreach ($w in $tt) { $df[$w] = 1 + [int]$df[$w] }; foreach ($w in $tk) { if (-not $st0.Contains($w)) { $df[$w] = 1 + [int]$df[$w] } }
+            $ei++; [pscustomobject]@{ e = $e; kp = $kp.ToArray(); tt = $tt.ToArray(); tk = $tk.ToArray() }
         }
         $S.KbDf = $df; $S.KbN = @($prep).Count; $S.KbVocab = $null
         $S.Kb = @($prep); @($prep)
@@ -10835,7 +10850,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         Ev @{ done = $true; id = $id; status = [string]$job.status }
                     }
                 }
-                '/api/warmup' { if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $in = Body; $b = @{ model = $cfg.model; keep_alive = '60m'; stream = $false; messages = @(@{ role = 'system'; content = (ChatBaseSys ([string]$in.lang)) }, @{ role = 'user'; content = '.' }); options = @{ num_ctx = (AiCtxStep ([int]$cfg.numCtx) (AiCtxCap)); num_predict = 1 } } | ConvertTo-Json -Compress -Depth 6; AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 240); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
+                '/api/warmup' { [void](KbLoad); if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $in = Body; $b = @{ model = $cfg.model; keep_alive = '60m'; stream = $false; messages = @(@{ role = 'system'; content = (ChatBaseSys ([string]$in.lang)) }, @{ role = 'user'; content = '.' }); options = @{ num_ctx = (AiCtxStep ([int]$cfg.numCtx) (AiCtxCap)); num_predict = 1 } } | ConvertTo-Json -Compress -Depth 6; AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 240); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
                 '/api/lab' { Send @{ items = @(ExtList) } }
                 '/api/lab/propose' {
                     $in = Body; $kind = [string]$in.kind; $nm = (([string]$in.name).Trim().ToLower() -replace '[éèê]', 'e'); $tg = ([string]$in.target).Trim(); $err = $null
