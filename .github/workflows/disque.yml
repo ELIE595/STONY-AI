@@ -1,0 +1,13 @@
+name: OMEGA — disque plein sur Windows
+on: { push: { branches: [tests-windows], paths: ['disque/**'] } }
+jobs:
+  disque:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u disque/t_disque.py
