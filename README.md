@@ -15,24 +15,31 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.26.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.27.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.26.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.26.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.27.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.27.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.26.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.27.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.27.0 — STONY AI plus léger, « Faire de la place »
+
+- **Moins de mémoire** : tous les fils de travail partagent une seule copie du programme, les fils inutiles se ferment après une minute, et la mémoire est rendue après un gros travail. Mesuré sous Windows, quatre minutes après une forte activité : 384 Mo réservés au lieu de 536.
+- **Faire de la place** : STONY AI calcule combien il manque pour atteindre 20 Go libres (15 % sur un petit disque), enlève après votre accord ce qui est inutile ou se retélécharge tout seul, et montre le reste avec sa taille. Vos fichiers, machines virtuelles et modèles d'IA ne sont jamais effacés par STONY AI.
+- L'alerte « disque presque plein » ouvre directement ce plan.
+- Tests : nouvelle suite `Run-Tests-1270.ps1`.
 
 ## 1.26.0 — Secours automatique, blocages vus, LM Studio renforcé
 

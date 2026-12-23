@@ -21,3 +21,4 @@ $mp="$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if(Test-Path $mp){ $o=& $
 'O','N'|& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-STONY-AI.ps1" *>&1|%{"$_"}|select -Last 8|%{ Say 'DESINST' $_ }
 Say 'APRES' "programme=$(Test-Path $inst) données=$(Test-Path $data) menu=$(@(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu" -Recurse -Filter '*STONY*').Count) registre=$(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STONY AI') tâches=$(@(Get-ScheduledTask -EA 0|?{$_.TaskName -match 'STONY'}).Count)"
 # 1.27.0
+# usage prolongé, version finale

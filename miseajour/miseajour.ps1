@@ -26,3 +26,4 @@ Say "copies en marche=$(@(Get-CimInstance Win32_Process|?{$_.CommandLine -match 
 $r=@(Get-ChildItem $inst -Recurse -File|?{ -not (Test-Path (Join-Path $Neuf $_.FullName.Substring($inst.Length+1))) }|%{$_.FullName.Substring($inst.Length+1)}); Say "restes de l'ancienne version : $($r.Count) $($r -join ' ')"
 foreach($f in 'errors.log','startup-error.log'){ if(Test-Path "$data\$f"){ gc "$data\$f" -Encoding UTF8|select -Last 6|%{ Say "$f $($_.Substring(0,[math]::Min(220,$_.Length)))" } } }
 # essai 1.24.1 -> 1.26.0
+# 1.24.1 -> 1.27.0
