@@ -57,7 +57,7 @@ $ui = [IO.File]::ReadAllText((Join-Path $root 'ui\index.html'))
 
 # --- Erreurs ignorées ---
 T 'Code : plus aucun « catch » vide dans StonyAI.ps1 (analyse de la syntaxe)' '0' { $tk = $null; $pe = $null; $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'StonyAI.ps1'), [ref]$tk, [ref]$pe); $em = @($ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CatchClauseAst] -and $args[0].Body.Statements.Count -eq 0 }, $true)); @{ ok = ($pe.Count -eq 0 -and $em.Count -eq 0); actual = "vides=$($em.Count) erreursSyntaxe=$($pe.Count)" } }
-T 'Erreurs ignorées : fonction écrite une seule fois et donnée à tous les fils' '1 définition, 2 usages de $iss' { $n = ([regex]::Matches($srvTxt, '(?m)^\s*function StonySoft\(')).Count; $ok = ($n -eq 1 -and $srvTxt.Contains('CreateRunspacePool($iss)') -and $srvTxt.Contains('CreateRunspace($iss)')); @{ ok = $ok; actual = "définitions=$n" } }
+T 'Erreurs ignorées : fonction écrite une seule fois et donnée à tous les fils' '1 définition, 2 usages de $iss' { $n = ([regex]::Matches($srvTxt, '(?m)^\s*function StonySoft\(')).Count; $ok = ($n -eq 1 -and $srvTxt.Contains('CreateRunspacePool($issH)') -and $srvTxt.Contains('$issH = $iss.Clone()') -and $srvTxt.Contains('CreateRunspace($iss)')); @{ ok = $ok; actual = "définitions=$n" } }
 # Erreur provoquée exprès : un fichier de souvenirs abîmé doit être ignoré ET compté (avant, le test dépendait du matériel).
 $mfT = Join-Path $sd 'memory.json'; [IO.File]::WriteAllText($mfT, '{abime'); $null = Api 'GET' '/api/memory' $null; Remove-Item -LiteralPath $mfT -Force
 $er = (Api 'GET' '/api/errors/recent' $null).json

@@ -22,7 +22,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     exit 2
 }
 trap { $detail = 'ERREUR : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')'; Write-Host $detail -ForegroundColor Red; if ($Data) { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' ' + $detail) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#1' $_ } } }; if ($Gui) { try { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show("STONY AI n'a pas pu démarrer.`n`n$detail`n`nDétail enregistré dans $(Join-Path $Data 'startup-error.log')", 'STONY AI', 'OK', 'Error') } catch { if ($function:StonySoft) { StonySoft 'main#2' $_ } } } elseif (-not $NoBrowser) { Read-Host 'Appuyez sur Entree pour fermer' }; exit 1 }
-$AppVersion = '1.27.0'   # 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé ; 1.25.0 : Pilote automatique (une seule question, puis STONY AI fait le travail et montre ce qu'il a fait) ; 1.24.1 : le rapport est créé même si une partie du PC est illisible, outil de vérification Windows ; 1.24.0 : Mode Priorité, règles d'entreprise, erreurs ignorées visibles, lecture d'écran par reconnaissance de texte ; 1.23.0 : « Accélérer mon PC » (analyse, liste à cocher, confirmation, avant/après mesuré, annulation), paquet Store allégé ; 1.22.1 : icône STONY AI dans la barre des tâches (au lieu d'Edge), mémoire du démarrage rendue, outil de mesure corrigé ; 1.22.0 : vitesse et fiabilité (nettoyage Temp sans danger pour les autres logiciels, journaux d'erreurs sans bruit, alertes espacées) (historique complet : README, « Nouveautés »).
+$AppVersion = '1.27.0'   # 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé (historique complet : README, « Nouveautés »).
 # 1.6.0 : adresse du serveur STONY. Vide tant que le serveur n'est pas en service : rien n'est envoyé, même avec l'accord de l'utilisateur.
 $StonyServerUrl = ''
 $StonyReleaseKey = ''   # 1.8.0 : clé PUBLIQUE de publication de l'éditeur (64 octets X||Y en base64). Vide = mises à jour en ligne désactivées.
@@ -7707,6 +7707,82 @@ $handler = {
         } finally { [Threading.Monitor]::Exit($S.ReliefLock) }
     }
 
+    # 1.27.0 : « Faire de la place ». Un but chiffré (20 Go libres, ou 15 % d'un petit disque), un plan pour l'atteindre, un seul accord.
+    # STONY AI fait lui-même ce qui est sans danger ou se retélécharge tout seul ; il montre le reste (vos fichiers, machines virtuelles,
+    # modèles d'IA) avec sa taille, et n'y touche jamais.
+    $PlaceDirs = @(
+        @{ key = 'gradle'; root = 'home'; rel = '.gradle\caches'; label = 'Copies de travail de Gradle (Android)'; safe = $true; busy = @('java', 'studio64', 'gradle') }
+        @{ key = 'nuget'; root = 'home'; rel = '.nuget\packages'; label = 'Copies de travail de NuGet (.NET)'; safe = $true; busy = @('devenv', 'dotnet', 'msbuild', 'unity') }
+        @{ key = 'npm'; root = 'local'; rel = 'npm-cache\_cacache'; label = 'Copies de travail de npm (sites web)'; safe = $true; busy = @('node', 'npm') }
+        @{ key = 'pip'; root = 'local'; rel = 'pip\Cache'; label = 'Copies de travail de pip (Python)'; safe = $true; busy = @('python', 'pip') }
+        @{ key = 'unity'; root = 'local'; rel = 'Unity\cache'; label = 'Copies de travail de Unity'; safe = $true; busy = @('unity', 'unity hub') }
+        @{ key = 'dumps'; root = 'local'; rel = 'CrashDumps'; label = 'Traces de programmes plantés'; safe = $true; busy = @() }
+        @{ key = 'ollama'; root = 'home'; rel = '.ollama\models'; label = 'Modèles d''IA d''Ollama'; how = 'Gardez celui que STONY AI utilise ; les autres se suppriment dans Ollama.' }
+        @{ key = 'lmstudio'; root = 'home'; rel = '.lmstudio\models'; label = 'Modèles d''IA de LM Studio'; how = 'Supprimez dans LM Studio ceux que vous n''utilisez plus.' }
+        @{ key = 'vbox'; root = 'home'; rel = 'VirtualBox VMs'; label = 'Machines virtuelles VirtualBox'; how = 'Supprimez dans VirtualBox celles qui ne servent plus.' }
+        @{ key = 'avd'; root = 'home'; rel = '.android\avd'; label = 'Téléphones Android simulés'; how = 'Supprimez dans Android Studio (Device Manager) ceux qui ne servent plus.' }
+        @{ key = 'docker'; root = 'local'; rel = 'Docker'; label = 'Données de Docker'; how = 'Faites le ménage dans Docker Desktop.' }
+        @{ key = 'iphone'; root = 'roaming'; rel = 'Apple Computer\MobileSync\Backup'; label = 'Sauvegardes d''iPhone'; how = 'Supprimez les anciennes dans iTunes. Gardez la plus récente.' }
+    )
+    function PlacePath($d) { $b = $(switch ($d.root) { 'home' { $env:USERPROFILE } 'local' { MaintLocalAppData } default { $env:APPDATA } }); if (-not $b) { return '' }; $p = [string]$b; foreach ($x in $d.rel.Split('\')) { $p = Join-Path $p $x }; $p }
+    # Parcourt un dossier sans jamais suivre un lien (un lien peut mener ailleurs). $del : efface les fichiers trouvés, un par un.
+    function PlaceWalk([string]$root, [double]$maxSec, [bool]$del = $false) {
+        $r = @{ bytes = [long]0; files = 0; skipped = 0; partial = $false }; $sw = [Diagnostics.Stopwatch]::StartNew(); $link = [IO.FileAttributes]::ReparsePoint
+        try { $di = [IO.DirectoryInfo]::new($root); if (-not $di.Exists -or ($di.Attributes -band $link)) { return $r } } catch { StonySoft 'PlaceWalk' $_; return $r }
+        $st = [Collections.Generic.Stack[IO.DirectoryInfo]]::new(); $st.Push($di); $dirs = [Collections.Generic.List[string]]::new()
+        while ($st.Count) {
+            if ($sw.Elapsed.TotalSeconds -gt $maxSec -or ($del -and $S.Panic)) { $r.partial = $true; break }
+            $d = $st.Pop(); if ($del -and $d.FullName -ne $root) { $dirs.Add($d.FullName) }
+            try { foreach ($x in $d.EnumerateFileSystemInfos()) { if ($x.Attributes -band $link) { continue }; if ($x -is [IO.DirectoryInfo]) { $st.Push($x); continue }; $len = $x.Length; if ($del) { try { if ($x.IsReadOnly) { $x.IsReadOnly = $false }; $x.Delete() } catch { $r.skipped++; continue } }; $r.bytes += $len; $r.files++ } } catch { $r.skipped++ }
+        }
+        if ($del) { for ($i = $dirs.Count - 1; $i -ge 0; $i--) { try { [IO.Directory]::Delete($dirs[$i], $false) } catch { $r.left = 1 + [int]$r.left } } }   # un dossier non vide reste en place
+        $r
+    }
+    function PlaceBusy($d) { foreach ($b in @($d.busy)) { if (@(Get-Process -Name $b -ErrorAction SilentlyContinue).Count) { return $b } }; '' }
+    function PlacePlan {
+        $f = BoostFree; if ($null -eq $f.free -or -not $f.total) { return @{ ok = $false; error = 'Disque système illisible.' } }
+        $goal = [long][math]::Min([double]20GB, 0.15 * [double]$f.total); $need = [long][math]::Max([double]0, [double]$goal - [double]$f.free); $auto = @(); $you = @()
+        $t = TempScan; if ($t.mb -ge 1) { $auto += @{ key = 'temp'; label = 'Fichiers temporaires inutilisés'; bytes = [long]($t.mb * 1MB); note = 'Les fichiers encore utilisés restent en place.' } }
+        $bc = MaintBrowserCaches $true $true; if ($bc.mb -ge 20) { $auto += @{ key = 'caches'; label = 'Caches des navigateurs fermés'; bytes = [long]($bc.mb * 1MB); note = 'Mots de passe, connexions et historique conservés.' } }
+        $er = MaintErrorReports $true; if ($er.mb -ge 1) { $auto += @{ key = 'reports'; label = 'Vieux rapports d''erreurs'; bytes = [long]($er.mb * 1MB); note = 'Plus de 14 jours.' } }
+        $rb = BoostRecycleScan 30; if ($rb.count -gt 0) { $auto += @{ key = 'recycle'; label = 'Corbeille : éléments de plus de 30 jours'; bytes = [long]$rb.bytes; note = 'Les plus récents restent dans la Corbeille.' } }
+        foreach ($i in $auto) { $i.checked = $true }; $sum = [long]0; foreach ($i in $auto) { $sum += $i.bytes }; $paths = @()
+        foreach ($d in $PlaceDirs) {
+            $p = PlacePath $d; if (-not $p -or -not (Test-Path -LiteralPath $p -PathType Container)) { continue }
+            $w = PlaceWalk $p 6; if ($w.bytes -lt 100MB) { continue }
+            if ($d.safe) {
+                $bz = PlaceBusy $d; $ck = (-not $bz -and $sum -lt $need); if ($ck) { $sum += $w.bytes }
+                $auto += @{ key = $d.key; label = $d.label; bytes = $w.bytes; partial = $w.partial; checked = $ck; busy = $bz; note = $(if ($bz) { "Fermez d'abord « $bz »." } elseif ($d.key -eq 'dumps') { 'Utiles seulement pour un technicien.' } else { 'Se retélécharge tout seul au prochain projet (il faudra Internet).' }) }
+            } else { $you += @{ key = $d.key; label = $d.label; bytes = $w.bytes; partial = $w.partial; path = $p; note = $d.how }; $paths += $p }
+        }
+        $sd = ([string]$env:SystemDrive).TrimEnd('\')
+        if ($sd -and (Test-Path -LiteralPath "$sd\Windows.old")) { $w = PlaceWalk "$sd\Windows.old" 6; $you += @{ key = 'winold'; label = 'Ancienne version de Windows'; bytes = $w.bytes; partial = $true; repair = ''; settings = $true; note = 'Paramètres > Stockage > Fichiers temporaires. Après, retour en arrière impossible.' } }
+        $hg = AfHiberGb; if ($need -gt 0 -and $hg -ge 4) { $you += @{ key = 'hiber'; label = 'Fichier de veille prolongée de Windows'; bytes = [long]($hg * 1GB / 2); repair = 'hiber_reduce'; note = 'Le réduire de moitié : le démarrage rapide reste. Windows demande votre autorisation.' } }
+        if ($need -gt 0 -and $sd) { $w = PlaceWalk (Join-Path ([string]$env:SystemRoot) 'SoftwareDistribution\Download') 4; if ($w.bytes -ge 100MB) { $you += @{ key = 'wu'; label = 'Restes de mises à jour de Windows'; bytes = $w.bytes; partial = $w.partial; repair = 'cleanup_updates'; note = 'Réparation avec votre accord. Windows demande votre autorisation.' } } }
+        try { foreach ($b in @((SpaceMap).bigFiles | Where-Object { [double]$_.mb -ge 500 } | Select-Object -First 6)) { $you += @{ key = 'file'; label = [string]$b.name; bytes = [long]([double]$b.mb * 1MB); path = [string]$b.path; note = 'Votre fichier : déplacez-le sur un disque externe, ou supprimez-le si vous n''en avez plus besoin.' }; $paths += [string]$b.path } } catch { Oops 'PlacePlan/fichiers' $_ }
+        $S.SpacePaths = @(@($S.SpacePaths) + $paths | Where-Object { $_ } | Select-Object -Unique); $S.PlacePlanAt = Get-Date; $S.PlaceKeys = @($auto | Where-Object { -not $_.busy } | ForEach-Object { $_.key })
+        $you = @($you | Sort-Object { [double]$_.bytes } -Descending); foreach ($i in @($auto) + @($you)) { if ($i) { $i.size = $(if ($i.partial) { 'au moins ' } else { '' }) + (GoTxt $i.bytes) } }
+        @{ ok = $true; drive = $f.drive; free = $f.free; total = $f.total; goal = $goal; need = $need; after = [long]([double]$f.free + $sum); freeTxt = (GoTxt $f.free); totalTxt = (GoTxt $f.total); goalTxt = (GoTxt $goal); auto = @($auto); you = $you
+            text = $(if ($need -eq 0) { "Votre disque a $(GoTxt $f.free) libres : c'est assez." } elseif ($f.free + $sum -ge $goal) { "Il manque $(GoTxt $need) pour atteindre $(GoTxt $goal) libres. Ce qui est coché suffit." } elseif ($sum -gt 0) { "Il manque $(GoTxt $need) pour atteindre $(GoTxt $goal) libres. Ce qui est coché rend $(GoTxt $sum) ; pour le reste, choisissez plus bas." } elseif ($you.Count) { "Il manque $(GoTxt $need) pour atteindre $(GoTxt $goal) libres. STONY AI n'a rien trouvé à enlever sans vous : choisissez plus bas." } else { "Il manque $(GoTxt $need) pour atteindre $(GoTxt $goal) libres. STONY AI n'a rien trouvé à enlever : désinstallez un programme inutile, ou déplacez des fichiers sur un disque externe." }) }
+    }
+    function PlaceRun($in) {
+        if ($S.Panic) { return @{ ok = $false; error = 'Arrêt d''urgence actif : rien n''est fait.' } }
+        if ([string](Cfg).autonomy -eq 'readonly') { return @{ ok = $false; error = 'Mode lecture seule : STONY AI ne modifie rien. Changez le mode dans les Réglages pour agir.' } }
+        if (-not [bool]$in.confirm) { return @{ ok = $false; error = 'Confirmation manquante : rien n''a été fait.' } }
+        if (-not $S.PlacePlanAt -or ((Get-Date) - [datetime]$S.PlacePlanAt).TotalMinutes -gt 30) { return @{ ok = $false; error = 'Analyse trop ancienne : relancez « Analyser » puis confirmez.' } }
+        $keys = @(@($in.keys) | ForEach-Object { [string]$_ } | Where-Object { $_ -in @($S.PlaceKeys) } | Select-Object -Unique); if (-not $keys.Count) { return @{ ok = $false; error = 'Rien n''est coché.' } }
+        $before = BoostFree; $res = @(); $std = @($keys | Where-Object { $_ -in 'temp', 'caches', 'reports', 'recycle' })
+        if ($std.Count) { $S.BoostPlanAt = Get-Date; $S.BoostOrderKeys = @(); $b = BoostRun @{ keys = $std; confirm = $true }; $res += @($b.results) }
+        foreach ($k in @($keys | Where-Object { $_ -notin $std })) {
+            $d = @($PlaceDirs | Where-Object { $_.key -eq $k -and $_.safe })[0]; if (-not $d) { continue }
+            $bz = PlaceBusy $d; if ($bz) { $res += @{ key = $k; ok = $false; text = "$($d.label) : « $bz » est ouvert, rien n'a été enlevé." }; continue }
+            $w = PlaceWalk (PlacePath $d) 180 $true; $res += @{ key = $k; ok = $true; text = "$($d.label) : $(GoTxt $w.bytes) enlevé(s)." }
+        }
+        $after = BoostFree; $gain = [long]([double]$after.free - [double]$before.free); $S.PlacePlanAt = $null; $S.PlaceKeys = @()
+        $txt = "Place libre : $(GoTxt $before.free) → $(GoTxt $after.free)."; Audit 'Faire de la place' 'Terminé' ($txt + ' ' + (@($res | ForEach-Object { $_.text }) -join ' '))
+        @{ ok = $true; before = $before.free; after = $after.free; gain = $gain; results = @($res); summary = $txt }
+    }
+
     # 1.23.0 : « Accélérer mon PC ». Un seul écran : STONY AI mesure, propose une liste précise (taille ou mémoire de chaque point),
     # l'utilisateur coche puis confirme, STONY AI agit et montre l'avant/après mesuré. Rien ne se fait sans confirmation ;
     # rien n'est supprimé en dehors des fichiers temporaires inutilisés et des éléments de la Corbeille de plus de 30 jours ;
@@ -7719,6 +7795,7 @@ $handler = {
         $null   # mesure impossible : affichée « — », jamais inventée
     }
     function BoostFree {
+        $fk = FixFake 'BOOSTFREE'; if ($fk) { return @{ free = [long]$fk.free; total = [long]$fk.total; drive = 'C:' } }
         $root = $(if ($env:SystemDrive) { $env:SystemDrive + '\' } else { [IO.Path]::GetPathRoot([IO.Path]::GetTempPath()) })
         $show = $(if ($root.Length -gt 1) { $root.TrimEnd('\', '/') } else { $root }); try { $d = [IO.DriveInfo]::new($root); return @{ free = [long]$d.AvailableFreeSpace; total = [long]$d.TotalSize; drive = $show } } catch { return @{ free = $null; total = $null; drive = $show } }
     }
@@ -11714,6 +11791,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 }
                 '/api/relief' { if ($req.HttpMethod -eq 'POST') { $r = ReliefSet (Body); if ($r.ok) { $r.status = ReliefStatus $false }; Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (ReliefStatus ($req.QueryString['apps'] -eq '1')) } }
                 '/api/relief/tick' { Send (ReliefTick) }
+                '/api/place' { if ($req.HttpMethod -eq 'POST') { $r = PlaceRun (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (PlacePlan) } }
                 '/api/priority' { Send (PrioStatus) }
                 '/api/priority/start' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { $r = PrioStart (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } }
                 '/api/priority/stop' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { Send (PrioStop 'demandé') } }
