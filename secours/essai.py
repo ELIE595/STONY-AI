@@ -10,6 +10,25 @@ shutil.copy(sys.executable,exe); E2=dict(os.environ,PYTHONHOME=base)
 s=Srv(env={'STONY_GUARD':'1'}); ps('(Get-Process -Id %d).PriorityClass="Normal"'%s.p.pid); print('SEC démarré',s.start); time.sleep(12)
 st=lambda:s.j('GET','/api/relief'); print('SEC au calme',{k:st().get(k) for k in('on','watching','active','lowered','log')})
 u0=ps("(Get-Process -Id %d).CPU"%s.p.pid); time.sleep(30); u1=ps("(Get-Process -Id %d).CPU"%s.p.pid); print('SEC coût de la garde et du serveur au repos (s de processeur en 30 s)',u0,u1)
+# 1.28.0 : gros programme ouvert, puis mémoire qui monte vite : le Secours agit-il AVANT 90 % ?
+import ctypes as CT
+class MS(CT.Structure): _fields_=[('l',CT.c_ulong),('load',CT.c_ulong)]+[(f'a{i}',CT.c_ulonglong) for i in range(7)]
+def ram():
+    m=MS(); m.l=CT.sizeof(m); CT.windll.kernel32.GlobalMemoryStatusEx(CT.byref(m)); return m.load,m.a0/2**30
+bx=os.path.join(d,'blender.exe'); shutil.copy(sys.executable,bx); bl=subprocess.Popen([bx,'-c','import time;time.sleep(300)'],env=E2); t=time.time(); w=None
+while time.time()-t<60 and not w: time.sleep(2); w=st().get('work')
+print('SEC gros travail vu',round(time.time()-t),'s',w)
+r0,tot=ram(); step=int(tot*2**30*0.03); hold=subprocess.Popen([exe,'-c',f"""import time
+L=[]
+for i in range({int((86-r0)/3)}): L.append(bytearray(b'x')*{step}); time.sleep(4)
+time.sleep(200)"""],env=E2); t=time.time(); mx=0; hit=None
+while time.time()-t<170:
+    x=st(); r,_=ram(); mx=max(mx,r)
+    if x.get('active'): hit=(round(time.time()-t),r,x.get('lowered'),x['log'][0]['text'] if x.get('log') else ''); break
+    time.sleep(1)
+print('SEC mémoire',round(tot),'Go départ',r0,'max',mx,'action précoce',hit); hold.kill(); bl.kill(); t=time.time()
+while time.time()-t<240 and st().get('active'): time.sleep(2)
+print('SEC mémoire rendue, remis en',round(time.time()-t),'s'); s.j('GET','/api/why?fresh=1'); w=s.req('GET','/api/why?fresh=1'); print('SEC pourquoi ms',round(w[3]))
 n=os.cpu_count(); hogs=[subprocess.Popen([exe,'-c','while 1: pass'],env=E2,creationflags=0x20) for _ in range(n)]; t=time.time(); a=None
 while time.time()-t<150:
     x=st(); er=x.get('_code')

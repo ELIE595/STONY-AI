@@ -28,3 +28,4 @@ foreach($f in 'errors.log','startup-error.log'){ if(Test-Path "$data\$f"){ gc "$
 # essai 1.24.1 -> 1.26.0
 # 1.24.1 -> 1.27.0
 # 1.27.0 finale
+# 1.28.0
