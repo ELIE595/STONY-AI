@@ -790,10 +790,12 @@ $handler = {
         if ($cfg.provider -eq 'lmstudio') { return LmComplete $messages $model $json $maxTokens $temperature }
         $payload = @{ model = $model; stream = $false; keep_alive = '60m'; messages = @($messages); options = @{ num_ctx = $(if ($numCtx -gt 0) { $numCtx } else { [math]::Max(512, [math]::Min(8192, [int]$cfg.numCtx)) }); num_predict = $maxTokens; temperature = $temperature } }
         if ($json) { $payload.format = 'json' }
+        if (AiThinks $model) { $payload.think = $false }
         try { AiUp $cfg.ollamaUrl; $result = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (AiErrText $_) }
         [string]$result.message.content
     }
     # 1.25.0 (audit NF-004) : une panne de l'IA est dite en une phrase simple, avec quoi faire. Le détail technique reste dans errors.log.
+    function AiThinks([string]$m) { $m -match '(?i)(^|/)(qwen3|deepseek-r1|deepseek-v3|nemotron-3)' }
     function AiErrText($er) {
         $code = 0; $kind = ''; $x = $er.Exception
         while ($x) {
@@ -6374,6 +6376,9 @@ $handler = {
         'llama3.2:1b' = @{ sizeGb = 1.3; minRam = 6;  tier = 'light';  fr = 'Léger (Meta Llama 3.2, 1 milliard). Réponses courtes.'; en = 'Light (Meta Llama 3.2, 1B). Short answers.' }
         'llama3.2:3b' = @{ sizeGb = 2.0; minRam = 10; tier = 'medium'; fr = 'Équilibré (Meta Llama 3.2, 3 milliards). Bon compromis qualité / vitesse.'; en = 'Balanced (Meta Llama 3.2, 3B). Good quality/speed trade-off.' }
         'gemma3:4b'   = @{ sizeGb = 3.3; minRam = 14; tier = 'medium'; fr = 'Plus précis (Google Gemma 3, 4 milliards). Bon en français.'; en = 'More accurate (Google Gemma 3, 4B). Good in French.' }
+        # 1.25.1 : modèle NVIDIA installé sur le PC (aucune clé, aucun compte). En option : jamais conseillé tout seul. Langues annoncées : anglais, français,
+        # espagnol, allemand, italien, japonais ; ni arabe ni swahili. Examen sans carte graphique, IA seule, 102 questions : 78 justes, premier mot 11,7 s (gemma3:1b 75 et 5 s ; gemma3:4b 84 et 5 s). Licence : NVIDIA Open Model License (usage commercial permis) ; Ollama le fournit.
+        'nemotron-3-nano:4b' = @{ sizeGb = 2.8; minRam = 14; tier = 'medium'; option = $true; langs = @('fr', 'en', 'es'); fr = 'NVIDIA Nemotron 3 Nano (4 milliards), en option. Sans clé ni compte. Fait surtout pour les PC avec une carte graphique NVIDIA RTX ; lent sans elle. Ne connaît ni l’’arabe ni le swahili.'; en = 'NVIDIA Nemotron 3 Nano (4B), optional. No key, no account. Mainly made for PCs with an NVIDIA RTX graphics card; slow without one. Does not know Arabic or Swahili.' }
         'llama3.1:8b' = @{ sizeGb = 4.9; minRam = 20; tier = 'strong'; fr = 'Le plus capable de la liste (Meta Llama 3.1, 8 milliards). Demande un PC récent.'; en = 'The most capable in the list (Meta Llama 3.1, 8B). Needs a recent PC.' }
     }
     function AiHardware {
@@ -6409,6 +6414,8 @@ $handler = {
     }
     $AiBenchF = Join-Path $S.Data 'ai-bench.json'
     function AiBenchLoad { try { if (StHas $AiBenchF) { return ((StRead $AiBenchF) | ConvertFrom-Json) } } catch { if ($function:StonySoft) { StonySoft 'AiBenchLoad#1' $_ } }; $null }
+    # 1.25.1 : le français part à l'écran, qui le traduit (avant : l'espagnol, l'arabe et le swahili recevaient l'anglais).
+    function AdvT([string]$lang, [string]$fr, [string]$en) { if ($lang -eq 'en') { $en } else { $fr } }
     function AiAdvisor([string]$lang) {
         $hw = AiHardware; $ol = OllamaState; $bench = AiBenchLoad
         if ($S.TestMode -and $script:AdvFakeRam) { $hw = [pscustomobject]@{ ramGb = [double]$script:AdvFakeRam; freeRamGb = 1; cores = 2; gpu = ''; vramGb = $(if ($script:AdvFakeVram) { [double]$script:AdvFakeVram } else { $null }); diskFreeGb = $(if ($script:AdvFakeDisk) { [double]$script:AdvFakeDisk } else { 50 }) } }
@@ -6423,18 +6430,18 @@ $handler = {
         elseif ($eff -lt 20) { $pick = 'gemma3:4b'; $alt = 'llama3.2:3b'; $verdict = 'medium' }
         else { $pick = 'llama3.1:8b'; $alt = 'gemma3:4b'; $verdict = 'strong' }
         if ($pick -and $null -ne $hw.diskFreeGb -and [double]$hw.diskFreeGb -lt ($AiModels[$pick].sizeGb + 2)) {
-            $smaller = @($AiModels.Keys | Where-Object { $AiModels[$_].sizeGb + 2 -le [double]$hw.diskFreeGb -and $AiModels[$_].minRam -le $eff } | Sort-Object { $AiModels[$_].sizeGb } -Descending | Select-Object -First 1)
+            $smaller = @($AiModels.Keys | Where-Object { -not $AiModels[$_].option -and $AiModels[$_].sizeGb + 2 -le [double]$hw.diskFreeGb -and $AiModels[$_].minRam -le $eff } | Sort-Object { $AiModels[$_].sizeGb } -Descending | Select-Object -First 1)
             if ($smaller) { $pick = $smaller[0] } else { $pick = $null; $verdict = 'nospace' }
         }
         $why = switch ($verdict) {
-            'none' { L2T $lang "Avec $ram Go de mémoire, une IA installée sur ce PC serait trop lente et gênerait le reste. STONY AI répond déjà sans IA grâce à sa base de connaissances : c'est le meilleur choix ici." "With $ram GB of memory, an AI installed on this PC would be too slow and would get in the way. STONY AI already answers without AI thanks to its knowledge base: that is the best choice here." }
-            'light' { L2T $lang "Avec $ram Go de mémoire, un petit modèle convient : réponses simples, sans trop ralentir le PC." "With $ram GB of memory, a small model fits: simple answers without slowing the PC down too much." }
-            'medium' { L2T $lang "Avec $ram Go de mémoire$(if ($vram -ge 4) { " et $vram Go sur la carte graphique" }), un modèle moyen donne de bonnes réponses." "With $ram GB of memory$(if ($vram -ge 4) { " and $vram GB on the graphics card" }), a medium model gives good answers." }
-            'strong' { L2T $lang "Ce PC est assez puissant pour le modèle le plus capable de la liste." "This PC is powerful enough for the most capable model in the list." }
-            'nospace' { L2T $lang "Pas assez de place libre sur le disque pour un modèle d'IA. Libérez de la place d'abord." "Not enough free disk space for an AI model. Free up space first." }
-            default { L2T $lang "Mémoire du PC illisible : choisissez le plus petit modèle pour commencer." "PC memory unreadable: start with the smallest model." }
+            'none' { AdvT $lang "Avec $ram Go de mémoire, une IA installée sur ce PC serait trop lente et gênerait le reste. STONY AI répond déjà sans IA grâce à sa base de connaissances : c'est le meilleur choix ici." "With $ram GB of memory, an AI installed on this PC would be too slow and would get in the way. STONY AI already answers without AI thanks to its knowledge base: that is the best choice here." }
+            'light' { AdvT $lang "Avec $ram Go de mémoire, un petit modèle convient : réponses simples, sans trop ralentir le PC." "With $ram GB of memory, a small model fits: simple answers without slowing the PC down too much." }
+            'medium' { AdvT $lang "Avec $ram Go de mémoire$(if ($vram -ge 4) { " et $vram Go sur la carte graphique" }), un modèle moyen donne de bonnes réponses." "With $ram GB of memory$(if ($vram -ge 4) { " and $vram GB on the graphics card" }), a medium model gives good answers." }
+            'strong' { AdvT $lang "Ce PC est assez puissant pour le modèle le plus capable de la liste." "This PC is powerful enough for the most capable model in the list." }
+            'nospace' { AdvT $lang "Pas assez de place libre sur le disque pour un modèle d'IA. Libérez de la place d'abord." "Not enough free disk space for an AI model. Free up space first." }
+            default { AdvT $lang "Mémoire du PC illisible : choisissez le plus petit modèle pour commencer." "PC memory unreadable: start with the smallest model." }
         }
-        $models = @(foreach ($k in $AiModels.Keys) { $m = $AiModels[$k]; @{ name = $k; sizeGb = $m.sizeGb; minRam = $m.minRam; tier = $m.tier; text = $(if ($lang -in 'en', 'es', 'ar', 'sw') { $m.en } else { $m.fr }); fits = ($eff -ge $m.minRam); installed = (@($ol.models) -contains $k -or @($ol.models) -contains ($k + ':latest')); recommended = ($k -eq $pick) } })
+        $models = @(foreach ($k in $AiModels.Keys) { $m = $AiModels[$k]; @{ name = $k; sizeGb = $m.sizeGb; minRam = $m.minRam; tier = $m.tier; text = $(if ($lang -eq 'en') { $m.en } else { $m.fr }); fits = ($eff -ge $m.minRam); option = [bool]$m.option; langOk = (-not $m.langs -or -not $lang -or $m.langs -contains $lang); installed = (@($ol.models) -contains $k -or @($ol.models) -contains ($k + ':latest')); recommended = ($k -eq $pick) } })
         $curInst = (@($ol.models) -contains [string]$cfg.model -or @($ol.models) -contains ([string]$cfg.model + ':latest'))
         $step = if ($verdict -in 'none', 'nospace') { 'kb' }
             elseif (-not $ol.installed) { 'install' }
@@ -6444,7 +6451,7 @@ $handler = {
             elseif ($bench.level -eq 'slow') { 'slow' }
             else { 'done' }
         @{ hardware = $hw; ollama = @{ installed = $ol.installed; online = $ol.online; models = @($ol.models) }; verdict = $verdict; recommended = $pick; alternative = $alt; why = $why; models = $models; current = [string]$cfg.model; provider = [string]$cfg.provider; bench = $bench; pull = $S.AiPull; install = (AiInstallState); step = $step; currentInstalled = $curInst
-           note = (L2T $lang "Conseil estimé d'après la mémoire, la carte graphique et la place libre. Le test de vitesse mesure la réalité sur ce PC. Les modèles viennent de la bibliothèque officielle d'Ollama ; rien n'est téléchargé sans votre clic." "Estimate based on memory, graphics card and free space. The speed test measures the real speed on this PC. Models come from Ollama's official library; nothing is downloaded without your click.") }
+           note = (AdvT $lang "Conseil estimé d'après la mémoire, la carte graphique et la place libre. Le test de vitesse mesure la réalité sur ce PC. Les modèles viennent de la bibliothèque officielle d'Ollama ; rien n'est téléchargé sans votre clic." "Estimate based on memory, graphics card and free space. The speed test measures the real speed on this PC. Models come from Ollama's official library; nothing is downloaded without your click.") }
     }
     function L2T([string]$lang, [string]$fr, [string]$en) { if ($lang -in 'en', 'es', 'ar', 'sw') { $en } else { $fr } }
     function AiPullStart([string]$model) {
@@ -6470,7 +6477,7 @@ $handler = {
                     if ($P.cancel) { $P.state = 'cancelled'; $P.status = 'Annulé'; break }
                     if (-not $line.Trim()) { continue }
                     try { $o = $line | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { continue }
-                    if ($o.error) { $P.state = 'error'; $P.error = [string]$o.error; break }
+                    if ($o.error) { $P.state = 'error'; $P.error = $(if ([string]$o.error -match '(?i)newer version|412') { 'votre version d’’Ollama est trop ancienne pour ce modèle. Mettez Ollama à jour, puis réessayez.' } else { [string]$o.error }); break }
                     $P.status = [string]$o.status
                     if ($o.total) { $P.total = [double]$o.total; $P.completed = [double]$o.completed; if ($P.total -gt 0) { $P.pct = [int](100 * $P.completed / $P.total) } }
                     if ([string]$o.status -eq 'success') { $P.state = 'done'; $P.pct = 100; $P.status = 'Terminé' }
@@ -6491,7 +6498,7 @@ $handler = {
         else {
             try {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                AiUp $cfg.ollamaUrl; $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -ContentType 'application/json' -TimeoutSec 300 -Body ([Text.Encoding]::UTF8.GetBytes((@{ model = $model; prompt = 'En deux phrases simples, explique a quoi sert un antivirus.'; stream = $false; keep_alive = '10m'; options = @{ num_predict = 64; temperature = 0.2 } } | ConvertTo-Json -Compress)))
+                AiUp $cfg.ollamaUrl; $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -ContentType 'application/json' -TimeoutSec 300 -Body ([Text.Encoding]::UTF8.GetBytes((@{ model = $model; prompt = 'En deux phrases simples, explique a quoi sert un antivirus.'; stream = $false; keep_alive = '10m'; options = @{ num_predict = 64; temperature = 0.2 } } + $(if (AiThinks $model) { @{ think = $false } } else { @{} }) | ConvertTo-Json -Compress)))
                 $sw.Stop()
                 if ($r.eval_duration -gt 0) { $tps = [math]::Round([double]$r.eval_count / ([double]$r.eval_duration / 1e9), 1) }
                 $load = [math]::Round([double]$r.load_duration / 1e9, 1); $first = [math]::Round(([double]$r.load_duration + [double]$r.prompt_eval_duration) / 1e9, 1)
@@ -10281,7 +10288,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     } elseif ($lenQ -gt 1200) { $ctxInfo.longText = @{ chars = $lenQ; mode = 'entier'; chunks = 1; truncated = $false; numCtx = 0 } }
                     $temperature = [double]$cfg.temperature
                     $body = @{ model = $model; messages = $msgs; stream = $true; keep_alive = '60m'; options = @{ num_ctx = $numCtxUse; num_predict = $maxTokens; temperature = $temperature } }
-                    if ($model -match '(?i)(^|/)(qwen3|deepseek-r1|deepseek-v3|nemotron-3)') { $body.think = $false }   # 1.25.0 : sinon ces modèles « réfléchissent » jusqu'à la limite et la réponse est vide (mesuré : 38 réponses vides sur 72)
+                    if (AiThinks $model) { $body.think = $false }   # 1.25.0 : sinon ces modèles « réfléchissent » jusqu'à la limite et la réponse est vide (mesuré : 38 réponses vides sur 72)
                     $body = $body | ConvertTo-Json -Depth 8 -Compress
                     Audit "Chat $($cfg.provider)" 'Demande' "modele=$model (contenu non journalise)"
                     if (-not $script:ChatStreamOn) { $c.Response.ContentType = 'application/x-ndjson; charset=utf-8'; $c.Response.SendChunked = $true; $script:ChatStreamOn = $true }

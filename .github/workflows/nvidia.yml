@@ -1,0 +1,23 @@
+name: NVIDIA — boutons sur Windows
+on: { push: { branches: [tests-windows], paths: ['nvidia/**'] } }
+jobs:
+  ia:
+    name: boutons
+    runs-on: windows-latest
+    timeout-minutes: 200
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Installer Ollama (programme officiel, signature vérifiée)
+        shell: powershell
+        run: |
+          $f = Join-Path $env:TEMP 'OllamaSetup.exe'; (New-Object Net.WebClient).DownloadFile('https://ollama.com/download/OllamaSetup.exe', $f)
+          $g = Get-AuthenticodeSignature $f; Write-Host "SIGNATURE $($g.Status) $($g.SignerCertificate.Subject)"; if ($g.Status -ne 'Valid') { exit 1 }
+          $ip = Start-Process $f -ArgumentList '/VERYSILENT', '/NORESTART' -PassThru; if (-not $ip.WaitForExit(420000)) { Write-Host 'INSTALLATION LENTE' }
+          $o = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
+          for ($i = 0; $i -lt 40; $i++) { try { $v = Invoke-RestMethod http://127.0.0.1:11434/api/version -TimeoutSec 3; break } catch { if ($i -eq 5) { Start-Process $o -ArgumentList 'serve' -WindowStyle Hidden }; Start-Sleep 2 } }; Write-Host "OLLAMA $($v.version)"
+          $ErrorActionPreference = 'Continue'; & $o list
+      - shell: cmd
+        run: python -u nvidia/boutons.py

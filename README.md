@@ -15,24 +15,30 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.25.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.25.1-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.1-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.1'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.25.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.25.1**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.25.1 — Modèle NVIDIA en option
+
+- **Nouveau : IA de NVIDIA sur votre PC**, sans clé ni compte (`nemotron-3-nano:4b`, 2,8 Go). Réglages > « Choisir l'IA de ce PC » > « Tous les modèles proposés » > Télécharger, puis Utiliser.
+- **En option seulement.** Examen sans carte graphique, IA seule, 102 questions : NVIDIA 78 justes et premier mot en 11,7 s ; `gemma3:1b` 75 et 5 s ; `gemma3:4b` 84 et 5 s. Il est fait pour les cartes NVIDIA RTX, où il n'a pas encore été essayé. Il ne connaît ni l'arabe ni le swahili : l'écran le signale.
+- **Corrigé** : le panneau « Choisir l'IA de ce PC » s'affichait en partie en anglais pour l'espagnol, l'arabe et le swahili. Le test de vitesse et les tâches des modèles qui « réfléchissent » (Qwen 3, DeepSeek) ne se perdent plus en réflexion.
 
 ## 1.25.0 — Pilote automatique, données protégées, jamais figé
 
