@@ -368,8 +368,8 @@ $runner = {
     try { [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect() } catch { $S.GcError = $_.Exception.Message }
     while (-not $S.Stop) {
         # 1.27.0 (mesuré sous Windows) : la mémoire est rendue une minute après un gros travail, pas à heure fixe. Un nettoyage inutile
-        # réveille toute la mémoire et empêche Windows de la reprendre quand STONY AI est au repos (285 Mo occupés au lieu de 147).
-        if ([int]$maintTicks % 20 -eq 19 -and ([GC]::GetTotalMemory($false) - [long]$S.GcBase) -gt 40MB) { try { [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect(); $S.GcBase = [GC]::GetTotalMemory($false) } catch { $S.GcError = $_.Exception.Message } }
+        # réveille toute la mémoire et empêche Windows de la reprendre quand STONY AI est au repos (285 Mo occupés au lieu de 147). Seuil de 100 Mo : le meilleur de trois essais en usage réel.
+        if ([int]$maintTicks % 20 -eq 19 -and ([GC]::GetTotalMemory($false) - [long]$S.GcBase) -gt 100MB) { try { [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect(); $S.GcBase = [GC]::GetTotalMemory($false) } catch { $S.GcError = $_.Exception.Message } }
         try {
             foreach ($id in @($S.Projects.Keys)) {
                 $p = $S.Projects[$id]

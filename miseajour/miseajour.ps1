@@ -27,3 +27,4 @@ $r=@(Get-ChildItem $inst -Recurse -File|?{ -not (Test-Path (Join-Path $Neuf $_.F
 foreach($f in 'errors.log','startup-error.log'){ if(Test-Path "$data\$f"){ gc "$data\$f" -Encoding UTF8|select -Last 6|%{ Say "$f $($_.Substring(0,[math]::Min(220,$_.Length)))" } } }
 # essai 1.24.1 -> 1.26.0
 # 1.24.1 -> 1.27.0
+# 1.27.0 finale

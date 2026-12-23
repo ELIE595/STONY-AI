@@ -36,7 +36,8 @@ STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et rése
 
 ## 1.27.0 — STONY AI plus léger, « Faire de la place »
 
-- **Moins de mémoire** : tous les fils de travail partagent une seule copie du programme, les fils inutiles se ferment après une minute, et la mémoire est rendue après un gros travail. Mesuré sous Windows, quatre minutes après une forte activité : 384 Mo réservés au lieu de 536.
+- **Moins de mémoire** : le diagnostic gardait 65 Mo de modules de Windows en mémoire ; il lit maintenant les mêmes informations directement (3 Mo). Le code est partagé entre les fils de travail, et la mémoire est rendue après un gros travail. Mesuré sous Windows, fenêtre ouverte pendant 13 minutes : mémoire réservée 477 → 370 Mo, mémoire occupée au repos 228 → 140 Mo (moyennes).
+- **Fausse alerte de disque corrigée** : sur certains PC, Windows donne l'état du disque en chiffres (« 0 » veut dire « sain ») et STONY AI annonçait à tort une usure.
 - **Faire de la place** : STONY AI calcule combien il manque pour atteindre 20 Go libres (15 % sur un petit disque), enlève après votre accord ce qui est inutile ou se retélécharge tout seul, et montre le reste avec sa taille. Vos fichiers, machines virtuelles et modèles d'IA ne sont jamais effacés par STONY AI.
 - L'alerte « disque presque plein » ouvre directement ce plan.
 - Tests : nouvelle suite `Run-Tests-1270.ps1`.
