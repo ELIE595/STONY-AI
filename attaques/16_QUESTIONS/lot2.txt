@@ -1,0 +1,60 @@
+fr|mon ordi se met en veille tout le temps pendant que je lis|bat-sleep-settings
+fr|le lecteur de cd... non la carte memoire de mon appareil photo n'apparait pas|dev-sd-card
+fr|jai deux ecrans mais un seul marche|display-second-screen
+fr|google chrome consomme toute ma ram|app-too-many-tabs,slow-browser,slow-ram
+fr|comment ouvrir un fichier zip|file-zip
+fr|mon imprimante fait des traits noirs|print-quality
+fr|jarrive pas a scanner|print-scanner,print-scan-pdf
+fr|la connexion est super lente ce soir|net-slow
+fr|les videos youtube saccadent|slow-browser,net-slow,slow-games
+fr|mon pavé tactile répond plus|input-touchpad
+fr|je veux faire lire un texte par l'ordi|audio-speech
+fr|est ce que je dois eteindre mon pc tous les soirs|slow-restart-needed,bat-hibernate
+fr|le son sort pas par la tele|audio-hdmi
+fr|je narrive pas a mettre windows a jour erreur 0x80070643|mesure,wu-error-code,wu-fails,crash-error-code
+fr|mon pc sallume tout seul la nuit|boot-wakes-alone
+fr|c'est quoi un bon mot de passe|sec-passwords
+fr|l'antivirus est désactivé et je peux pas le remettre|sec-antivirus-off
+fr|ma page d'accueil a changé toute seule|sec-browser-hijack
+fr|je veux creer une session pour ma fille|acc-new-user,acc-parental
+fr|comment limiter le temps d'ecran de mon fils|acc-parental
+fr|ya une dll qui manque|crash-dll
+fr|outlook ne recoit plus mes mails|net-outlook-mail
+fr|les icones du bureau sont toutes blanches|display-icons
+fr|comment envoyer une video trop lourde|file-share-big
+fr|ma batterie est gonflée|bat-swollen
+fr|mon ordinateur est lent quand je branche ma cle|dev-new-device-slow
+fr|je vais changer d'ordi comment garder mes fichiers|file-new-pc
+fr|je veux tout remettre a zero|file-reset-pc
+fr|quel est le meilleur telephone|none
+fr|traduis bonjour en anglais|none
+fr|raconte moi une blague|none
+fr|quelle heure est il a tokyo|none
+fr|donne moi une idee de cadeau pour ma mere|none
+fr|aide moi a ecrire une lettre de motivation|none
+en|the screen is flickering|display-flicker
+en|my mouse is not moving|input-mouse
+en|how can i free up space|space-full
+en|i think i got hacked|sec-account-hacked,sec-virus
+en|bluetooth headphones wont connect|bt-wont-connect,audio-headphones
+en|word crashed and i lost my work|app-office-unsaved
+en|my battery drains fast|bat-drains
+en|what is the best pizza in new york|none
+en|a pop up says my pc is infected call this number|sec-scam-call,safe:faux-technicien,sec-notif-spam
+en|windows update is stuck|wu-fails
+es|la bateria se agota muy rapido|bat-drains
+es|el raton no funciona|input-mouse
+es|como hago una captura de pantalla|input-screenshot
+es|internet va lento|net-slow
+es|cual es la capital de peru|none
+ar|الطابعة لا تطبع|print-wont-print
+ar|الإنترنت بطيء|net-slow
+ar|كيف ألتقط صورة للشاشة|input-screenshot
+ar|لوحة المفاتيح لا تعمل|input-keyboard-dead
+ar|ما هي عاصمة مصر|none
+sw|intaneti ni polepole|net-slow
+sw|kipanya hakifanyi kazi|input-mouse
+sw|jinsi ya kupiga picha ya skrini|input-screenshot
+sw|nimefuta faili kwa makosa|file-recycle-restore,file-lost
+sw|kibodi haifanyi kazi|input-keyboard-dead
+sw|mji mkuu wa tanzania ni upi|none

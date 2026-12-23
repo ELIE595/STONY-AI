@@ -18,7 +18,8 @@
     "depuis des mois",
     "depuis longtemps",
     "de plus en plus lent",
-    "pc lent depuis"
+    "pc lent depuis",
+    "lent aujourd hui"
    ],
    "s": [
     "Faites le « Bilan vieux PC » : il classe les vraies causes (disque, mémoire, démarrage, place).",
@@ -36,7 +37,12 @@
     "laggy",
     "everything is slow",
     "sluggish",
-    "very slow"
+    "very slow",
+    "laptop is slow",
+    "computer is slow",
+    "pc is slow",
+    "so slow",
+    "slow since"
    ],
    "s": [
     "Run the “Old PC check-up”: it ranks the real causes (disk, memory, startup, space).",
@@ -73,7 +79,8 @@
     "computadora lenta",
     "va muy lento",
     "se traba",
-    "todo va lento"
+    "todo va lento",
+    "muy lento"
    ],
    "s": [
     "Ejecuta la «Revisión del PC antiguo»: clasifica las causas reales (disco, memoria, arranque, espacio).",
@@ -91,7 +98,9 @@
     "الكمبيوتر بطيء",
     "بطء شديد",
     "يعلق كثيرا",
-    "اللابتوب بطيء"
+    "اللابتوب بطيء",
+    "حاسوبي بطيء",
+    "بطيء جدا"
    ],
    "s": [
     "شغّل «فحص الحاسوب القديم»: يرتّب الأسباب الحقيقية (القرص، الذاكرة، بدء التشغيل، المساحة).",
@@ -211,7 +220,11 @@
     "disque dur",
     "hdd",
     "changer disque",
-    "passer au ssd","mettre un ssd","ajouter un ssd","installer un ssd","ssd plus rapide",
+    "passer au ssd",
+    "mettre un ssd",
+    "ajouter un ssd",
+    "installer un ssd",
+    "ssd plus rapide",
     "disque mecanique",
     "disque lent",
     "100 % disque",
@@ -582,7 +595,10 @@
     "firefox lent",
     "internet lent dans le navigateur",
     "onglets lents",
-    "pages lentes"
+    "pages lentes",
+    "videos saccadent",
+    "youtube saccade",
+    "videos youtube"
    ],
    "s": [
     "Fermez les onglets que vous n'utilisez pas : 20 onglets peuvent prendre plus de 2 Go de mémoire.",
@@ -598,7 +614,8 @@
     "slow chrome",
     "slow edge",
     "slow firefox",
-    "slow tabs"
+    "slow tabs",
+    "youtube is laggy"
    ],
    "s": [
     "Close tabs you are not using: 20 tabs can take more than 2 GB of memory.",
@@ -851,7 +868,13 @@
     "surchauffe en jeu",
     "s eteint tout seul quand je joue",
     "s eteint tout seul en jouant",
-    "eteint tout seul en jeu"
+    "eteint tout seul en jeu",
+    "portable brulant",
+    "pc brulant",
+    "temperature de mon processeur",
+    "temperature du processeur",
+    "temperature de mon pc",
+    "quelle temperature"
    ],
    "s": [
     "Vérifiez la température dans STONY AI.",
@@ -867,7 +890,11 @@
     "too hot",
     "hot laptop",
     "high temperature",
-    "shuts down when hot"
+    "shuts down when hot",
+    "gets hot",
+    "really hot",
+    "very hot",
+    "cpu temperature"
    ],
    "s": [
     "Check the temperature in STONY AI.",
@@ -883,7 +910,9 @@
     "inapata moto",
     "kompyuta ina joto",
     "laptop inapata joto",
-    "inapasha moto sana"
+    "inapasha moto sana",
+    "inapata joto",
+    "joto sana"
    ],
    "s": [
     "Angalia joto ndani ya STONY AI.",
@@ -899,7 +928,8 @@
     "sobrecalentamiento",
     "pc caliente",
     "portatil caliente",
-    "se calienta mucho"
+    "se calienta mucho",
+    "temperatura del procesador"
    ],
    "s": [
     "Comprueba la temperatura en STONY AI.",
@@ -915,7 +945,8 @@
     "حرارة عالية",
     "سخونة الجهاز",
     "اللابتوب ساخن",
-    "ارتفاع الحرارة"
+    "ارتفاع الحرارة",
+    "حرارة المعالج"
    ],
    "s": [
     "تحقق من الحرارة في STONY AI.",
@@ -1294,7 +1325,10 @@
     "jamais eteint",
     "redemarrer",
     "demarrage rapide",
-    "arreter le pc"
+    "arreter le pc",
+    "eteindre mon pc tous les soirs",
+    "eteindre le pc tous les soirs",
+    "dois eteindre mon pc"
    ],
    "s": [
     "Avec le démarrage rapide de Windows, « Arrêter » ne remet pas tout à zéro.",
@@ -1308,7 +1342,8 @@
     "shut down or restart",
     "never turned off",
     "restart",
-    "fast startup"
+    "fast startup",
+    "shut down every night"
    ],
    "s": [
     "With Windows fast startup, “Shut down” does not fully reset everything.",
@@ -1379,7 +1414,8 @@
     "plus d espace",
     "plus rien installer",
     "pas assez de place pour installer",
-    "y a plus de place"
+    "y a plus de place",
+    "plus de place sur mon disque"
    ],
    "s": [
     "Ouvrez « Où est passé mon espace ? » pour voir les dossiers qui prennent le plus.",
@@ -1397,7 +1433,9 @@
     "low disk space",
     "storage full",
     "c drive full",
-    "out of space"
+    "out of space",
+    "free up space",
+    "make space"
    ],
    "s": [
     "Open “Where did my space go?” to see which folders take the most.",
@@ -2602,7 +2640,9 @@
     "الحاسوب لا يعمل",
     "الجهاز لا يشتغل",
     "لا يقلع",
-    "اللابتوب لا يعمل"
+    "اللابتوب لا يعمل",
+    "شاشة سوداء عند التشغيل",
+    "لا يعمل الحاسوب"
    ],
    "s": [
     "افصل كل أجهزة USB (ذاكرات، أقراص، طابعة) وحاول مجددًا.",
@@ -2956,7 +2996,10 @@
     "ne peux plus me connecter",
     "impossible de me connecter",
     "ouvrir ma session",
-    "me connecter a ma session"
+    "me connecter a ma session",
+    "oublie mon code pin",
+    "oublie mon mot de passe",
+    "oublie le mot de passe pour ouvrir"
    ],
    "s": [
     "Compte Microsoft (adresse e-mail) : sur l'écran de connexion, cliquez « J'ai oublié mon mot de passe » ou réinitialisez-le sur account.live.com/password/reset depuis un autre appareil.",
@@ -2971,7 +3014,9 @@
     "forgot password",
     "forgot pin",
     "can't sign in",
-    "windows password"
+    "windows password",
+    "forgot my pin",
+    "forgot my password"
    ],
    "s": [
     "Microsoft account (email address): on the sign-in screen, click “I forgot my password” or reset it at account.live.com/password/reset from another device.",
@@ -3001,7 +3046,9 @@
     "olvide mi contraseña",
     "olvide el pin",
     "contraseña de windows",
-    "no puedo entrar"
+    "no puedo entrar",
+    "olvide la contrasena",
+    "se me olvido la contrasena"
    ],
    "s": [
     "Cuenta Microsoft (dirección de correo): en la pantalla de inicio de sesión, haz clic en «Olvidé mi contraseña» o restablécela en account.live.com/password/reset desde otro dispositivo.",
@@ -3016,7 +3063,8 @@
     "نسيت كلمة المرور",
     "نسيت الرقم السري",
     "كلمة مرور ويندوز",
-    "لا أستطيع الدخول"
+    "لا أستطيع الدخول",
+    "نسيت رمز PIN"
    ],
    "s": [
     "حساب Microsoft (عنوان بريد إلكتروني): على شاشة تسجيل الدخول، انقر «نسيت كلمة المرور» أو أعد تعيينها في account.live.com/password/reset من جهاز آخر.",
@@ -3367,7 +3415,10 @@
     "wifi connecte pas internet",
     "internet ne marche pas",
     "pas de connexion",
-    "sans acces"
+    "sans acces",
+    "wifi connecte mais pas internet",
+    "wifi marche pas sur le pc",
+    "pas sur le pc"
    ],
    "s": [
     "Vérifiez sur un autre appareil (téléphone) si Internet marche avec la même box.",
@@ -3382,7 +3433,9 @@
     "connected no internet",
     "no internet access",
     "internet not working",
-    "no connection"
+    "no connection",
+    "wifi connected but",
+    "nothing loads"
    ],
    "s": [
     "Check on another device (phone) whether Internet works with the same router.",
@@ -3414,7 +3467,8 @@
     "wifi sin internet",
     "internet no funciona",
     "conectado sin acceso a internet",
-    "no hay internet"
+    "no hay internet",
+    "no puedo conectarme al wifi"
    ],
    "s": [
     "Comprueba en otro dispositivo (teléfono) si Internet funciona con el mismo router.",
@@ -3682,7 +3736,8 @@
     "wifi no aparece",
     "no veo mi red",
     "icono wifi desaparecio",
-    "no encuentra la red"
+    "no encuentra la red",
+    "no aparece el wifi"
    ],
    "s": [
     "Comprueba que el modo avión esté desactivado.",
@@ -4615,7 +4670,9 @@
     "sound not working",
     "no audio",
     "speakers not working",
-    "muted"
+    "muted",
+    "no sound coming",
+    "no sound from"
    ],
    "s": [
     "Check the sound is not muted (speaker icon bottom right) and the volume is up.",
@@ -4647,7 +4704,8 @@
     "sin sonido",
     "no se oye nada",
     "altavoces no suenan",
-    "no sale sonido"
+    "no sale sonido",
+    "no tengo sonido"
    ],
    "s": [
     "Comprueba que el sonido no esté silenciado (icono del altavoz abajo a la derecha) y que el volumen esté alto.",
@@ -4663,7 +4721,10 @@
     "الصوت لا يعمل",
     "اختفى الصوت",
     "السماعات لا تعمل",
-    "لا أسمع شيئا"
+    "لا أسمع شيئا",
+    "لا يصدر صوتا",
+    "لا يصدر صوت",
+    "بدون صوت"
    ],
    "s": [
     "تأكد من أن الصوت غير مكتوم (أيقونة السماعة أسفل اليمين) وأن مستوى الصوت مرتفع.",
@@ -4773,7 +4834,9 @@
     "microphone",
     "on ne m entend pas",
     "micro",
-    "micro desactive"
+    "micro desactive",
+    "ne m entend pas",
+    "micro marche pas"
    ],
    "s": [
     "Vérifiez que les applications ont le droit d'utiliser le micro : Paramètres > Confidentialité > Microphone.",
@@ -4942,7 +5005,10 @@
     "ecouteurs",
     "casque pas reconnu",
     "son reste sur haut parleurs",
-    "prise jack"
+    "prise jack",
+    "rien dans mon casque",
+    "rien dans le casque",
+    "entends rien dans mon casque"
    ],
    "s": [
     "Rebranchez le casque bien au fond de la prise.",
@@ -5765,7 +5831,9 @@
     "imprime des pages blanches",
     "impression blanche",
     "feuille blanche",
-    "impression floue"
+    "impression floue",
+    "traits noirs",
+    "des traits noirs"
    ],
    "s": [
     "Lancez le « nettoyage des têtes » depuis le menu de l'imprimante ou son logiciel.",
@@ -6082,7 +6150,10 @@
     "projecteur",
     "tele pas d image",
     "double ecran",
-    "ecran ne s affiche pas"
+    "ecran ne s affiche pas",
+    "deux ecrans",
+    "un seul ecran marche",
+    "second ecran"
    ],
    "s": [
     "Appuyez sur Windows + P et choisissez « Étendre » ou « Dupliquer ».",
@@ -6631,7 +6702,10 @@
     "menu demarrer ne s ouvre pas",
     "barre des taches figee",
     "demarrer ne marche pas",
-    "barre des taches disparue"
+    "barre des taches disparue",
+    "vois plus la barre",
+    "barre en bas",
+    "barre a disparu"
    ],
    "s": [
     "Utilisez « Relancer la barre des tâches » : il redémarre l'Explorateur sans fermer vos programmes.",
@@ -6971,7 +7045,9 @@
     "mouse jumps",
     "cursor stuck",
     "slow mouse",
-    "wireless mouse"
+    "wireless mouse",
+    "mouse is not moving",
+    "mouse does not move"
    ],
    "s": [
     "Wireless mouse: change batteries, replug the USB receiver close to the mouse.",
@@ -7259,7 +7335,8 @@
     "لقطة شاشة",
     "سكرين شوت",
     "تصوير الشاشة",
-    "التقاط الشاشة"
+    "التقاط الشاشة",
+    "ألتقط صورة"
    ],
    "s": [
     "اضغط Windows + Shift + S ثم حدّد المنطقة: تُنسخ الصورة.",
@@ -8063,7 +8140,10 @@
   "fr": {
    "t": "Windows Update échoue ou reste bloqué",
    "k": [
-    "update echoue", "mise a jour echoue", "windows update echoue", "windows update bloque",
+    "update echoue",
+    "mise a jour echoue",
+    "windows update echoue",
+    "windows update bloque",
     "mise a jour echoue",
     "echec mise a jour",
     "mise a jour bloquee",
@@ -8246,7 +8326,12 @@
     "windows 10 plus supporte",
     "esu",
     "mises a jour de securite prolongees",
-    "windows 10 2025"
+    "windows 10 2025",
+    "windows 10 c est fini",
+    "plus supporte",
+    "pc sera plus protege",
+    "fin de windows 10",
+    "windows 10 fini"
    ],
    "s": [
     "Le support normal de Windows 10 s'est terminé en octobre 2025.",
@@ -8261,7 +8346,8 @@
     "windows 10 end of support",
     "windows 10 unsupported",
     "esu",
-    "extended security updates"
+    "extended security updates",
+    "windows 10 no longer supported"
    ],
    "s": [
     "Normal Windows 10 support ended in October 2025.",
@@ -8647,7 +8733,10 @@
     "mise a jour repetee",
     "mise a jour qui redemarre en boucle",
     "redemarre en boucle apres mise a jour",
-    "boucle de mise a jour"
+    "boucle de mise a jour",
+    "mise a jour a chaque fois",
+    "chaque fois que j eteins",
+    "mise a jour a chaque arret"
    ],
    "s": [
     "Laissez le PC finir sans l'éteindre, même si c'est long.",
@@ -8728,7 +8817,9 @@
     "infecte",
     "cheval de troie",
     "pc pirate",
-    "publicites bizarres"
+    "publicites bizarres",
+    "j ai un virus",
+    "attrape un virus"
    ],
    "s": [
     "Lancez une analyse rapide avec l'antivirus de Windows (Defender).",
@@ -8923,7 +9014,10 @@
     "mail me demande",
     "sms demande un code",
     "message demande mon mot de passe",
-    "faux message de la banque"
+    "faux message de la banque",
+    "piece jointe inconnue",
+    "personne inconnue",
+    "document d une personne inconnue"
    ],
    "s": [
     "Ne cliquez pas sur le lien et n'ouvrez pas la pièce jointe.",
@@ -8942,7 +9036,10 @@
     "fake email",
     "suspicious link",
     "email asking for my password",
-    "text asking for a code"
+    "text asking for a code",
+    "attachment from a stranger",
+    "invoice attachment",
+    "unknown sender"
    ],
    "s": [
     "Do not click the link or open the attachment.",
@@ -8958,7 +9055,8 @@
     "ujumbe wa kutiliwa shaka",
     "phishing",
     "kiungo cha shaka",
-    "sms ya utapeli"
+    "sms ya utapeli",
+    "kiambatisho kutoka mtu nisiyemjua"
    ],
    "s": [
     "Usibofye kiungo wala kufungua kiambatisho.",
@@ -8976,7 +9074,8 @@
     "enlace sospechoso",
     "estafa por correo",
     "correo pide contrasena",
-    "sms pide un codigo"
+    "sms pide un codigo",
+    "adjunto de un desconocido"
    ],
    "s": [
     "No hagas clic en el enlace ni abras el archivo adjunto.",
@@ -8992,7 +9091,8 @@
     "رسالة مشبوهة",
     "تصيد احتيالي",
     "رابط مشبوه",
-    "رسالة احتيال"
+    "رسالة احتيال",
+    "مرفق من شخص مجهول"
    ],
    "s": [
     "لا تنقر على الرابط ولا تفتح المرفق.",
@@ -10018,7 +10118,12 @@
     "application se ferme",
     "logiciel crash",
     "ne repond pas",
-    "programme se ferme"
+    "programme se ferme",
+    "se ferme direct",
+    "se ferme tout de suite",
+    "se ferme des que",
+    "chrome se ferme",
+    "arrive plus a ouvrir"
    ],
    "s": [
     "Mettez à jour le programme.",
@@ -10033,7 +10138,9 @@
     "program crashes",
     "app closes",
     "software crash",
-    "not responding"
+    "not responding",
+    "closes right away",
+    "closes immediately"
    ],
    "s": [
     "Update the program.",
@@ -10247,7 +10354,9 @@
     "fichier dll",
     "dll introuvable",
     "msvcp",
-    "vcruntime"
+    "vcruntime",
+    "une dll",
+    "dll qui manque"
    ],
    "s": [
     "Ne téléchargez jamais un fichier .dll seul sur un site inconnu.",
@@ -10580,7 +10689,9 @@
     "autonomie faible",
     "batterie tient pas",
     "batterie faible",
-    "decharge rapide"
+    "decharge rapide",
+    "tient pas une heure",
+    "tient meme pas"
    ],
    "s": [
     "La carte « Batterie » montre l'usure : au-delà de 40 % d'usure, une nouvelle batterie aide.",
@@ -10640,7 +10751,9 @@
     "البطارية تنفد بسرعة",
     "البطارية لا تدوم",
     "الشحن يخلص بسرعة",
-    "البطارية ضعيفة"
+    "البطارية ضعيفة",
+    "البطارية تنفد",
+    "تفرغ بسرعة"
    ],
    "s": [
     "تعرض بطاقة «البطارية» مقدار التآكل: فوق 40% من التآكل، تفيد بطارية جديدة.",
@@ -11348,7 +11461,11 @@
     "creer un compte",
     "compte enfant",
     "compte invite",
-    "autre utilisateur"
+    "autre utilisateur",
+    "creer une session",
+    "session pour ma fille",
+    "session pour mon fils",
+    "compte pour ma fille"
    ],
    "s": [
     "Paramètres > Comptes > Famille (enfant) ou Autres utilisateurs (adulte) > Ajouter un compte.",
@@ -12454,7 +12571,10 @@
     "retrouve pas un fichier",
     "fichier introuvable",
     "fichier enregistre disparu",
-    "retrouver un fichier"
+    "retrouver un fichier",
+    "perdu un document",
+    "perdu un fichier",
+    "document perdu"
    ],
    "s": [
     "« Retrouver un fichier » cherche par nom, type ou date dans vos dossiers.",
@@ -13599,7 +13719,11 @@
     "etendre ecran",
     "windows p",
     "presentation ecran",
-    "ecran tv hdmi"
+    "ecran tv hdmi",
+    "sur la tele",
+    "affiche pas sur la tele",
+    "tele ne montre pas",
+    "image sur la tele"
    ],
    "s": [
     "Branchez le câble, puis allumez la télé ou le projecteur et choisissez la bonne source (HDMI 1, HDMI 2…).",
@@ -13617,7 +13741,9 @@
     "extend screen",
     "windows p",
     "presentation",
-    "hdmi tv"
+    "hdmi tv",
+    "on the tv",
+    "show on tv"
    ],
    "s": [
     "Plug in the cable, turn on the TV or projector and pick the right input (HDMI 1, HDMI 2…).",
@@ -13974,7 +14100,10 @@
     "lost word document",
     "recover word",
     "asd file",
-    "autorecover"
+    "autorecover",
+    "lost my work",
+    "lost my document",
+    "word crashed"
    ],
    "s": [
     "Open “Word, Excel, Outlook: troubleshooting”: STONY AI lists Office recovery files from the last 30 days.",
@@ -14217,7 +14346,10 @@
     "cle bitlocker",
     "ecran bleu bitlocker",
     "48 chiffres",
-    "recovery key"
+    "recovery key",
+    "mot de passe bitlocker",
+    "demande une cle",
+    "bitlocker au demarrage"
    ],
    "s": [
     "Ne réinstallez rien : vos fichiers sont chiffrés, la clé les déverrouille.",
@@ -14988,6 +15120,955 @@
     "Ikiwa imewashwa, huchukua picha za skrini kupata ulichokiona. Zinabaki kwenye PC, zimesimbwa, zikilindwa na Windows Hello.",
     "Kukagua au kuizima: Mipangilio, Faragha na usalama, «Recall na picha za haraka».",
     "Copilot ni msaidizi: hutuma maswali yako mtandaoni tu unapoitumia."
+   ]
+  }
+ },
+ {
+  "id": "boot-beeps",
+  "cat": "demarrage",
+  "tools": [
+   "card:fixrescue",
+   "repair:memory_test"
+  ],
+  "fr": {
+   "t": "Le PC fait des bips et l'écran reste noir",
+   "k": [
+    "pc fait bip",
+    "fait des bips",
+    "bip bip",
+    "3 bips",
+    "bips au demarrage",
+    "bipe au demarrage",
+    "bip et ecran noir"
+   ],
+   "s": [
+    "Des bips au démarrage signalent un problème de matériel, le plus souvent la mémoire (RAM) ou la carte graphique.",
+    "Comptez les bips (nombre, longs ou courts) et notez-les : la notice du fabricant donne leur sens.",
+    "Éteignez, débranchez la prise et tous les appareils USB, attendez 30 secondes, puis rallumez.",
+    "PC de bureau : si vous savez le faire, retirez puis remettez les barrettes de mémoire, PC débranché. Sinon, confiez-le à un réparateur avec le nombre de bips."
+   ],
+   "w": "STONY AI ne fonctionne que si Windows démarre : cette panne se règle sur le matériel."
+  },
+  "en": {
+   "t": "The PC beeps and the screen stays black",
+   "k": [
+    "pc beeps",
+    "beeping",
+    "beeps at startup",
+    "3 beeps",
+    "beep and black screen"
+   ],
+   "s": [
+    "Beeps at startup mean a hardware problem, most often the memory (RAM) or the graphics card.",
+    "Count the beeps (how many, long or short) and write them down: the maker's manual explains them.",
+    "Turn off, unplug the power and all USB devices, wait 30 seconds, then turn on again.",
+    "Desktop PC: if you know how, remove and refit the memory sticks with the PC unplugged. Otherwise take it to a repair shop with the number of beeps."
+   ],
+   "w": "STONY AI only works once Windows starts: this fault is in the hardware."
+  },
+  "es": {
+   "t": "El PC pita y la pantalla queda negra",
+   "k": [
+    "pc pita",
+    "pitidos",
+    "pitidos al arrancar",
+    "hace bip"
+   ],
+   "s": [
+    "Los pitidos al arrancar indican un problema de hardware, casi siempre la memoria (RAM) o la tarjeta gráfica.",
+    "Cuente los pitidos (cuántos, largos o cortos) y anótelos: el manual del fabricante explica su significado.",
+    "Apague, desenchufe el cable y todos los dispositivos USB, espere 30 segundos y encienda de nuevo.",
+    "PC de sobremesa: si sabe hacerlo, quite y vuelva a poner la memoria con el PC desenchufado. Si no, llévelo a un técnico con el número de pitidos."
+   ],
+   "w": "STONY AI solo funciona si Windows arranca: esta avería es del hardware."
+  },
+  "ar": {
+   "t": "الحاسوب يصدر صفيرًا والشاشة سوداء",
+   "k": [
+    "صفير عند التشغيل",
+    "يصدر صفير",
+    "بيب بيب",
+    "أصوات صفير"
+   ],
+   "s": [
+    "الصفير عند التشغيل يعني مشكلة في العتاد، غالبًا الذاكرة (RAM) أو بطاقة الرسومات.",
+    "عُدّ أصوات الصفير (عددها، طويلة أم قصيرة) واكتبها: دليل الشركة المصنّعة يشرح معناها.",
+    "أطفئ الحاسوب، وافصل الكهرباء وكل أجهزة USB، وانتظر 30 ثانية ثم شغّله.",
+    "حاسوب مكتبي: إن كنت تعرف كيف، انزع شرائح الذاكرة وأعدها والحاسوب مفصول. وإلا فخذه إلى فني مع عدد أصوات الصفير."
+   ],
+   "w": "لا يعمل STONY AI إلا إذا بدأ Windows: هذا العطل في العتاد."
+  },
+  "sw": {
+   "t": "PC inapiga mlio wa bip na skrini ni nyeusi",
+   "k": [
+    "inapiga bip",
+    "mlio wa bip",
+    "milio wakati wa kuwasha"
+   ],
+   "s": [
+    "Milio wakati wa kuwasha inaonyesha tatizo la kifaa, mara nyingi kumbukumbu (RAM) au kadi ya picha.",
+    "Hesabu milio (mingapi, mirefu au mifupi) na uiandike: mwongozo wa mtengenezaji unaeleza maana yake.",
+    "Zima, chomoa umeme na vifaa vyote vya USB, subiri sekunde 30, kisha washa tena.",
+    "PC ya mezani: ukijua, toa na urudishe RAM PC ikiwa imechomolewa. La sivyo, mpelekee fundi pamoja na idadi ya milio."
+   ],
+   "w": "STONY AI hufanya kazi Windows ikiwaka tu: hitilafu hii ni ya kifaa."
+  }
+ },
+ {
+  "id": "input-liquid",
+  "cat": "clavier",
+  "tools": [
+   "card:backup"
+  ],
+  "fr": {
+   "t": "J'ai renversé un liquide sur le PC ou le clavier",
+   "k": [
+    "renverse de l eau",
+    "renverse du cafe",
+    "eau sur mon clavier",
+    "cafe sur mon pc",
+    "mis du cafe",
+    "mis de l eau",
+    "liquide sur le clavier",
+    "pc mouille",
+    "clavier mouille",
+    "tombe dans l eau",
+    "the sur le clavier"
+   ],
+   "s": [
+    "Portable : éteignez-le tout de suite (bouton marche appuyé 10 secondes), puis débranchez le chargeur.",
+    "Débranchez tout le reste, retirez la batterie si elle s'enlève facilement, puis retournez le PC ouvert en « V » sur une serviette.",
+    "Ne le rallumez pas avant au moins 48 heures. Pas de sèche-cheveux ni de riz.",
+    "Clavier séparé (PC de bureau) : débranchez-le, retournez-le et laissez-le sécher 48 heures.",
+    "Café, soda ou lait : faites-le nettoyer par un réparateur, même s'il semble marcher. Dès qu'il se rallume, sauvegardez vos fichiers."
+   ],
+   "w": "Ne touchez pas la prise avec les mains mouillées. Si le PC est branché dans une flaque, coupez d'abord le courant au tableau."
+  },
+  "en": {
+   "t": "I spilled a liquid on the PC or keyboard",
+   "k": [
+    "spilled water",
+    "spilled coffee",
+    "water on my keyboard",
+    "water on my laptop",
+    "liquid on keyboard",
+    "wet laptop",
+    "wet keyboard",
+    "spill"
+   ],
+   "s": [
+    "Laptop: turn it off right now (hold the power button for 10 seconds), then unplug the charger.",
+    "Unplug everything else, remove the battery if it comes out easily, then turn the open laptop upside down like a tent on a towel.",
+    "Do not turn it on for at least 48 hours. No hair dryer, no rice.",
+    "Separate keyboard (desktop PC): unplug it, turn it upside down and let it dry for 48 hours.",
+    "Coffee, soda or milk: have it cleaned by a repair shop even if it seems to work. As soon as it starts, back up your files."
+   ],
+   "w": "Do not touch the plug with wet hands. If the PC is plugged in and standing in liquid, cut the power at the breaker first."
+  },
+  "es": {
+   "t": "He derramado un líquido sobre el PC o el teclado",
+   "k": [
+    "derrame agua",
+    "derrame cafe",
+    "agua en el teclado",
+    "cafe en el teclado",
+    "teclado mojado",
+    "portatil mojado",
+    "liquido en el teclado"
+   ],
+   "s": [
+    "Portátil: apáguelo ahora mismo (botón de encendido pulsado 10 segundos) y desconecte el cargador.",
+    "Desconecte todo lo demás, quite la batería si sale fácilmente y ponga el portátil abierto boca abajo, como una tienda, sobre una toalla.",
+    "No lo encienda durante al menos 48 horas. Ni secador ni arroz.",
+    "Teclado aparte (PC de sobremesa): desconéctelo, déle la vuelta y déjelo secar 48 horas.",
+    "Café, refresco o leche: llévelo a limpiar a un técnico aunque parezca funcionar. En cuanto arranque, haga una copia de sus archivos."
+   ],
+   "w": "No toque el enchufe con las manos mojadas. Si el PC está enchufado y en un charco, corte primero la corriente en el cuadro."
+  },
+  "ar": {
+   "t": "انسكب سائل على الحاسوب أو لوحة المفاتيح",
+   "k": [
+    "انسكب الماء",
+    "سكبت الماء",
+    "سكبت القهوة",
+    "ماء على لوحة المفاتيح",
+    "قهوة على الحاسوب",
+    "الحاسوب مبلل"
+   ],
+   "s": [
+    "حاسوب محمول: أطفئه فورًا (اضغط زر التشغيل 10 ثوانٍ) ثم افصل الشاحن.",
+    "افصل كل الأجهزة، وانزع البطارية إن كان ذلك سهلًا، ثم اقلب الحاسوب مفتوحًا على شكل خيمة فوق منشفة.",
+    "لا تشغّله قبل 48 ساعة على الأقل. لا تستعمل مجفف الشعر ولا الأرز.",
+    "لوحة مفاتيح منفصلة: افصلها واقلبها واتركها تجف 48 ساعة.",
+    "قهوة أو مشروب غازي أو حليب: دع فنيًا ينظفه حتى لو بدا أنه يعمل. وحين يعمل، انسخ ملفاتك احتياطيًا."
+   ],
+   "w": "لا تلمس القابس بيدين مبللتين. إذا كان الحاسوب موصولًا وسط سائل، فاقطع الكهرباء من اللوحة أولًا."
+  },
+  "sw": {
+   "t": "Nimemwaga kioevu kwenye PC au kibodi",
+   "k": [
+    "nimemwaga maji",
+    "nimemwaga kahawa",
+    "maji kwenye kibodi",
+    "kahawa kwenye kibodi",
+    "kompyuta imelowa"
+   ],
+   "s": [
+    "Laptop: izime mara moja (bonyeza kitufe cha kuwasha sekunde 10), kisha chomoa chaja.",
+    "Chomoa vifaa vingine vyote, toa betri kama inatoka kwa urahisi, kisha igeuze ikiwa wazi kama hema juu ya taulo.",
+    "Usiiwashe kwa angalau saa 48. Usitumie kikausha nywele wala mchele.",
+    "Kibodi ya peke yake: ichomoe, igeuze na uiache ikauke saa 48.",
+    "Kahawa, soda au maziwa: fundi aisafishe hata kama inaonekana inafanya kazi. Ikiwaka tu, hifadhi nakala ya faili zako."
+   ],
+   "w": "Usiguse plagi kwa mikono yenye maji. Ikiwa PC imechomekwa ndani ya maji, kata umeme kwanza kwenye swichi kuu."
+  }
+ },
+ {
+  "id": "display-grayscale",
+  "cat": "affichage",
+  "tools": [
+   "set:accessibility",
+   "set:display"
+  ],
+  "fr": {
+   "t": "L'écran est devenu gris ou en noir et blanc",
+   "k": [
+    "ecran noir et blanc",
+    "ecran en noir et blanc",
+    "tout est gris",
+    "devenu gris",
+    "plus de couleurs",
+    "ecran gris",
+    "filtre de couleur",
+    "couleurs disparues",
+    "niveaux de gris"
+   ],
+   "s": [
+    "Appuyez sur Windows + Ctrl + C : ce raccourci allume ou éteint le filtre de couleurs, souvent touché par erreur.",
+    "Sinon : Paramètres > Accessibilité > Filtres de couleur, puis éteignez l'interrupteur.",
+    "Pour mettre l'écran en noir et blanc exprès : même endroit, choisissez « Nuances de gris ».",
+    "Si une seule application est grise, le réglage est dans cette application."
+   ]
+  },
+  "en": {
+   "t": "The screen turned gray or black and white",
+   "k": [
+    "screen black and white",
+    "screen is gray",
+    "everything is grey",
+    "no colors",
+    "lost colors",
+    "color filter",
+    "grayscale"
+   ],
+   "s": [
+    "Press Windows + Ctrl + C: this shortcut turns the color filter on or off, often pressed by mistake.",
+    "Otherwise: Settings > Accessibility > Color filters, then turn the switch off.",
+    "To make the screen black and white on purpose: same place, choose “Grayscale”.",
+    "If only one app is gray, the setting is inside that app."
+   ]
+  },
+  "es": {
+   "t": "La pantalla se ve gris o en blanco y negro",
+   "k": [
+    "pantalla en blanco y negro",
+    "pantalla gris",
+    "todo gris",
+    "sin colores",
+    "filtro de color",
+    "escala de grises"
+   ],
+   "s": [
+    "Pulse Windows + Ctrl + C: este atajo activa o desactiva el filtro de color, que a menudo se pulsa por error.",
+    "Si no: Configuración > Accesibilidad > Filtros de color y desactive el interruptor.",
+    "Para poner la pantalla en blanco y negro a propósito: en el mismo lugar, elija «Escala de grises».",
+    "Si solo una aplicación está gris, el ajuste está dentro de ella."
+   ]
+  },
+  "ar": {
+   "t": "أصبحت الشاشة رمادية أو بالأبيض والأسود",
+   "k": [
+    "الشاشة رمادية",
+    "أبيض وأسود",
+    "بدون ألوان",
+    "اختفت الألوان",
+    "مرشح الألوان"
+   ],
+   "s": [
+    "اضغط Windows + Ctrl + C: هذا الاختصار يشغّل مرشح الألوان أو يوقفه، وكثيرًا ما يُضغط بالخطأ.",
+    "وإلا: الإعدادات > إمكانية الوصول > مرشحات الألوان، ثم أوقف المفتاح.",
+    "لجعل الشاشة بالأبيض والأسود عمدًا: من المكان نفسه اختر «تدرج الرمادي».",
+    "إذا كان تطبيق واحد فقط رماديًا، فالإعداد داخل ذلك التطبيق."
+   ]
+  },
+  "sw": {
+   "t": "Skrini imekuwa ya kijivu au nyeusi na nyeupe",
+   "k": [
+    "skrini nyeusi na nyeupe",
+    "skrini ya kijivu",
+    "hakuna rangi",
+    "rangi zimepotea",
+    "kichujio cha rangi"
+   ],
+   "s": [
+    "Bonyeza Windows + Ctrl + C: njia hii huwasha au kuzima kichujio cha rangi, mara nyingi hubonyezwa kwa makosa.",
+    "Vinginevyo: Mipangilio > Ufikivu > Vichujio vya rangi, kisha zima swichi.",
+    "Kuweka skrini nyeusi na nyeupe kwa makusudi: mahali hapo hapo, chagua « Grayscale ».",
+    "Ikiwa programu moja tu ni ya kijivu, mpangilio uko ndani ya programu hiyo."
+   ]
+  }
+ },
+ {
+  "id": "display-wallpaper",
+  "cat": "affichage",
+  "tools": [
+   "set:colors"
+  ],
+  "fr": {
+   "t": "Changer l'image de fond du Bureau",
+   "k": [
+    "fond d ecran",
+    "fond decran",
+    "changer fond d ecran",
+    "image de mon bureau",
+    "image du bureau",
+    "photo en fond",
+    "photo de fond",
+    "arriere plan",
+    "wallpaper"
+   ],
+   "s": [
+    "Le plus simple : ouvrez le dossier Images, clic droit sur la photo > « Définir comme arrière-plan du Bureau ».",
+    "Ou : Paramètres > Personnalisation > Arrière-plan, puis « Parcourir les photos ».",
+    "Image étirée ou coupée : au même endroit, choisissez « Remplir » ou « Ajuster ».",
+    "Vous pouvez aussi choisir un diaporama de plusieurs photos."
+   ]
+  },
+  "en": {
+   "t": "Change the desktop background picture",
+   "k": [
+    "wallpaper",
+    "desktop background",
+    "change background",
+    "background picture",
+    "picture as background"
+   ],
+   "s": [
+    "Easiest: open the Pictures folder, right-click the photo > “Set as desktop background”.",
+    "Or: Settings > Personalization > Background, then “Browse photos”.",
+    "Stretched or cropped picture: in the same place choose “Fill” or “Fit”.",
+    "You can also choose a slideshow of several photos."
+   ]
+  },
+  "es": {
+   "t": "Cambiar la imagen de fondo del escritorio",
+   "k": [
+    "fondo de pantalla",
+    "fondo de escritorio",
+    "cambiar el fondo",
+    "imagen de fondo",
+    "foto de fondo"
+   ],
+   "s": [
+    "Lo más fácil: abra la carpeta Imágenes, clic derecho en la foto > «Establecer como fondo de escritorio».",
+    "O bien: Configuración > Personalización > Fondo y «Examinar fotos».",
+    "Imagen estirada o cortada: en el mismo lugar elija «Rellenar» o «Ajustar».",
+    "También puede elegir una presentación con varias fotos."
+   ]
+  },
+  "ar": {
+   "t": "تغيير صورة خلفية سطح المكتب",
+   "k": [
+    "خلفية الشاشة",
+    "خلفية سطح المكتب",
+    "تغيير الخلفية",
+    "صورة الخلفية"
+   ],
+   "s": [
+    "الأسهل: افتح مجلد الصور، وانقر بالزر الأيمن على الصورة > «تعيين كخلفية لسطح المكتب».",
+    "أو: الإعدادات > التخصيص > الخلفية ثم «استعراض الصور».",
+    "صورة ممطوطة أو مقصوصة: من المكان نفسه اختر «ملء» أو «احتواء».",
+    "يمكنك أيضًا اختيار عرض شرائح لعدة صور."
+   ]
+  },
+  "sw": {
+   "t": "Badilisha picha ya mandhari ya eneo-kazi",
+   "k": [
+    "picha ya mandhari",
+    "mandhari ya skrini",
+    "badilisha mandhari",
+    "picha ya nyuma"
+   ],
+   "s": [
+    "Rahisi zaidi: fungua folda ya Picha, bofya kulia picha > « Set as desktop background ».",
+    "Au: Mipangilio > Ubinafsishaji > Mandharinyuma, kisha « Browse photos ».",
+    "Picha imevutwa au kukatwa: mahali hapo hapo chagua « Fill » au « Fit ».",
+    "Unaweza pia kuchagua onyesho la picha kadhaa."
+   ]
+  }
+ },
+ {
+  "id": "file-give-pc",
+  "cat": "fichiers",
+  "tools": [
+   "card:backup",
+   "set:recovery",
+   "card:newpc"
+  ],
+  "fr": {
+   "t": "Donner, vendre ou jeter un PC : quoi faire avant",
+   "k": [
+    "donner mon pc",
+    "donner mon ancien pc",
+    "vendre mon pc",
+    "vends mon pc",
+    "revendre pc",
+    "ceder mon pc",
+    "jeter mon pc",
+    "effacer mes affaires",
+    "effacer mes donnees",
+    "avant de donner",
+    "avant de vendre",
+    "recycler pc"
+   ],
+   "s": [
+    "Sauvegardez vos fichiers sur un disque externe et vérifiez que la copie s'ouvre.",
+    "Notez vos licences (Office…) et déconnectez vos comptes : navigateur, OneDrive, messagerie.",
+    "Paramètres > Système > Récupération > « Réinitialiser ce PC » > « Supprimer tout ». Dans « Modifier les paramètres », activez « Nettoyer les données ».",
+    "Sur account.microsoft.com/devices, retirez ce PC de votre compte.",
+    "PC qui ne démarre plus : faites retirer le disque avant de le donner."
+   ],
+   "w": "« Supprimer tout » efface vraiment vos fichiers. Faites-le seulement après avoir vérifié la sauvegarde. STONY AI ne lance jamais cette étape à votre place."
+  },
+  "en": {
+   "t": "Give away, sell or recycle a PC: what to do first",
+   "k": [
+    "give my pc",
+    "give away my pc",
+    "sell my pc",
+    "selling my pc",
+    "recycle pc",
+    "erase my data",
+    "before selling",
+    "before giving"
+   ],
+   "s": [
+    "Back up your files to an external disk and check that the copy opens.",
+    "Write down your licences (Office…) and sign out of your accounts: browser, OneDrive, mail.",
+    "Settings > System > Recovery > “Reset this PC” > “Remove everything”. In “Change settings”, turn on “Clean data”.",
+    "On account.microsoft.com/devices, remove this PC from your account.",
+    "PC that no longer starts: have the disk removed before giving it away."
+   ],
+   "w": "“Remove everything” really erases your files. Do it only after checking the backup. STONY AI never runs this step for you."
+  },
+  "es": {
+   "t": "Regalar, vender o reciclar un PC: qué hacer antes",
+   "k": [
+    "regalar mi pc",
+    "vender mi pc",
+    "reciclar pc",
+    "borrar mis datos",
+    "antes de vender",
+    "antes de regalar"
+   ],
+   "s": [
+    "Copie sus archivos en un disco externo y compruebe que la copia se abre.",
+    "Anote sus licencias (Office…) y cierre sesión en sus cuentas: navegador, OneDrive, correo.",
+    "Configuración > Sistema > Recuperación > «Restablecer este PC» > «Quitar todo». En «Cambiar configuración», active «Limpiar datos».",
+    "En account.microsoft.com/devices, quite este PC de su cuenta.",
+    "PC que ya no arranca: haga retirar el disco antes de regalarlo."
+   ],
+   "w": "«Quitar todo» borra de verdad sus archivos. Hágalo solo después de comprobar la copia. STONY AI nunca lanza este paso por usted."
+  },
+  "ar": {
+   "t": "إعطاء الحاسوب أو بيعه: ماذا تفعل قبل ذلك",
+   "k": [
+    "بيع حاسوبي",
+    "أبيع حاسوبي",
+    "إعطاء حاسوبي",
+    "مسح بياناتي",
+    "قبل البيع"
+   ],
+   "s": [
+    "انسخ ملفاتك على قرص خارجي وتأكد أن النسخة تُفتح.",
+    "سجّل تراخيصك (Office…) واخرج من حساباتك: المتصفح وOneDrive والبريد.",
+    "الإعدادات > النظام > الاسترداد > «إعادة تعيين هذا الكمبيوتر» > «إزالة كل شيء». وفي «تغيير الإعدادات» فعّل «تنظيف البيانات».",
+    "على account.microsoft.com/devices أزل هذا الحاسوب من حسابك.",
+    "حاسوب لا يعمل: اطلب نزع القرص قبل إعطائه."
+   ],
+   "w": "«إزالة كل شيء» تمسح ملفاتك فعلًا. لا تفعل ذلك إلا بعد التأكد من النسخة. لا ينفّذ STONY AI هذه الخطوة نيابةً عنك أبدًا."
+  },
+  "sw": {
+   "t": "Kumpa mtu PC, kuiuza au kuitupa: fanya nini kwanza",
+   "k": [
+    "kuuza pc",
+    "nauza pc",
+    "kumpa mtu pc",
+    "kufuta data zangu",
+    "kabla ya kuuza"
+   ],
+   "s": [
+    "Hifadhi nakala ya faili zako kwenye diski ya nje na uhakikishe nakala inafunguka.",
+    "Andika leseni zako (Office…) na utoke kwenye akaunti zako: kivinjari, OneDrive, barua pepe.",
+    "Mipangilio > Mfumo > Urejeshaji > « Reset this PC » > « Remove everything ». Kwenye « Change settings », washa « Clean data ».",
+    "Kwenye account.microsoft.com/devices, ondoa PC hii kwenye akaunti yako.",
+    "PC isiyowaka: toa diski kabla ya kuitoa."
+   ],
+   "w": "« Remove everything » hufuta faili zako kabisa. Fanya hivyo baada tu ya kuhakikisha nakala. STONY AI haifanyi hatua hii kamwe kwa niaba yako."
+  }
+ },
+ {
+  "id": "sec-smartscreen",
+  "cat": "securite",
+  "tools": [
+   "card:scam",
+   "card:security",
+   "repair:defender_scan"
+  ],
+  "fr": {
+   "t": "Fenêtre bleue « Windows a protégé votre ordinateur »",
+   "k": [
+    "windows a protege votre ordinateur",
+    "windows a protege",
+    "fenetre bleue",
+    "smartscreen",
+    "editeur inconnu",
+    "application non reconnue",
+    "empeche le demarrage d une application"
+   ],
+   "s": [
+    "C'est SmartScreen : Windows ne connaît pas ce programme. Ce n'est pas forcément un virus, mais c'est un vrai avertissement.",
+    "Vous n'avez rien demandé, ou le fichier vient d'un message : cliquez « Ne pas exécuter » et supprimez-le.",
+    "Vous vouliez ce programme : supprimez ce fichier et téléchargez-le de nouveau depuis le site officiel de son éditeur.",
+    "Un doute : lancez une analyse de l'antivirus sur le fichier avant toute chose."
+   ],
+   "w": "Ne désactivez jamais SmartScreen."
+  },
+  "en": {
+   "t": "Blue window “Windows protected your PC”",
+   "k": [
+    "windows protected your pc",
+    "blue window",
+    "smartscreen",
+    "unknown publisher",
+    "unrecognized app"
+   ],
+   "s": [
+    "This is SmartScreen: Windows does not know this program. It is not always a virus, but it is a real warning.",
+    "You did not ask for anything, or the file came from a message: click “Don't run” and delete it.",
+    "You wanted this program: delete this file and download it again from its maker's official site.",
+    "In doubt: scan the file with the antivirus first."
+   ],
+   "w": "Never turn SmartScreen off."
+  },
+  "es": {
+   "t": "Ventana azul «Windows protegió su PC»",
+   "k": [
+    "windows protegio su pc",
+    "ventana azul",
+    "smartscreen",
+    "editor desconocido",
+    "aplicacion no reconocida"
+   ],
+   "s": [
+    "Es SmartScreen: Windows no conoce este programa. No siempre es un virus, pero es una advertencia real.",
+    "Si no pidió nada, o el archivo llegó en un mensaje: pulse «No ejecutar» y bórrelo.",
+    "Si quería este programa: borre el archivo y descárguelo de nuevo desde el sitio oficial de su editor.",
+    "Si duda: analice antes el archivo con el antivirus."
+   ],
+   "w": "No desactive nunca SmartScreen."
+  },
+  "ar": {
+   "t": "نافذة زرقاء «قام Windows بحماية الكمبيوتر»",
+   "k": [
+    "قام windows بحماية",
+    "نافذة زرقاء",
+    "smartscreen",
+    "ناشر غير معروف"
+   ],
+   "s": [
+    "هذا SmartScreen: لا يعرف Windows هذا البرنامج. ليس فيروسًا دائمًا، لكنه تحذير حقيقي.",
+    "إذا لم تطلب شيئًا أو جاء الملف في رسالة: اضغط «عدم التشغيل» واحذفه.",
+    "إذا كنت تريد هذا البرنامج: احذف الملف ونزّله من جديد من الموقع الرسمي لناشره.",
+    "عند الشك: افحص الملف بمضاد الفيروسات أولًا."
+   ],
+   "w": "لا توقف SmartScreen أبدًا."
+  },
+  "sw": {
+   "t": "Dirisha la bluu « Windows protected your PC »",
+   "k": [
+    "windows imelinda pc",
+    "dirisha la bluu",
+    "smartscreen",
+    "mchapishaji asiyejulikana"
+   ],
+   "s": [
+    "Hii ni SmartScreen: Windows haiijui programu hii. Si lazima iwe virusi, lakini ni onyo la kweli.",
+    "Hukuomba chochote, au faili ilitoka kwenye ujumbe: bofya « Don't run » na uifute.",
+    "Ulitaka programu hii: futa faili hii na uipakue upya kutoka tovuti rasmi ya mtengenezaji.",
+    "Ukiwa na shaka: changanua faili kwa antivirus kwanza."
+   ],
+   "w": "Usizime SmartScreen kamwe."
+  }
+ },
+ {
+  "id": "bat-dies-unplugged",
+  "cat": "batterie",
+  "tools": [
+   "card:battery",
+   "card:backup",
+   "set:battery"
+  ],
+  "fr": {
+   "t": "Le portable s'éteint dès qu'on enlève le chargeur",
+   "k": [
+    "eteint quand j enleve le chargeur",
+    "enleve le chargeur",
+    "debranche le chargeur",
+    "debranche la prise",
+    "des que je debranche",
+    "ne marche que branche",
+    "s eteint sans chargeur",
+    "marche seulement sur secteur"
+   ],
+   "s": [
+    "La batterie est presque sûrement usée ou mal connectée : le PC ne vit plus que grâce au chargeur.",
+    "Regardez la carte « Batterie » : elle compare la capacité actuelle à celle d'origine.",
+    "Éteignez, débranchez, appuyez 15 secondes sur le bouton marche, rebranchez et laissez charger 2 heures, puis réessayez.",
+    "Rien ne change : faites remplacer la batterie. En attendant, enregistrez souvent et gardez une sauvegarde : une coupure éteint le PC d'un coup."
+   ],
+   "w": "Batterie gonflée, chaude ou qui soulève le clavier : n'utilisez plus le PC et portez-le à un réparateur."
+  },
+  "en": {
+   "t": "The laptop turns off as soon as the charger is removed",
+   "k": [
+    "turns off when i unplug",
+    "dies when unplugged",
+    "unplug the charger",
+    "remove the charger",
+    "only works plugged in"
+   ],
+   "s": [
+    "The battery is almost certainly worn out or badly connected: the PC only runs on the charger.",
+    "Look at the “Battery” card: it compares today's capacity with the original one.",
+    "Turn off, unplug, hold the power button for 15 seconds, plug in and let it charge for 2 hours, then try again.",
+    "No change: have the battery replaced. Until then save often and keep a backup: a power cut turns the PC off at once."
+   ],
+   "w": "Swollen or hot battery, or one lifting the keyboard: stop using the PC and take it to a repair shop."
+  },
+  "es": {
+   "t": "El portátil se apaga al quitar el cargador",
+   "k": [
+    "se apaga al desenchufar",
+    "quitar el cargador",
+    "desconecto el cargador",
+    "solo funciona enchufado"
+   ],
+   "s": [
+    "Casi seguro que la batería está gastada o mal conectada: el PC solo funciona gracias al cargador.",
+    "Mire la tarjeta «Batería»: compara la capacidad actual con la original.",
+    "Apague, desenchufe, mantenga pulsado el botón de encendido 15 segundos, enchufe, deje cargar 2 horas y pruebe de nuevo.",
+    "Si nada cambia: haga cambiar la batería. Mientras tanto guarde a menudo y tenga una copia: un corte apaga el PC de golpe."
+   ],
+   "w": "Batería hinchada, caliente o que levanta el teclado: deje de usar el PC y llévelo a un técnico."
+  },
+  "ar": {
+   "t": "ينطفئ الحاسوب المحمول عند نزع الشاحن",
+   "k": [
+    "ينطفئ عند نزع الشاحن",
+    "نزع الشاحن",
+    "فصل الشاحن",
+    "يعمل فقط بالكهرباء"
+   ],
+   "s": [
+    "البطارية تالفة غالبًا أو غير موصولة جيدًا: الحاسوب يعمل بفضل الشاحن فقط.",
+    "انظر بطاقة «البطارية»: تقارن السعة الحالية بالأصلية.",
+    "أطفئ الحاسوب وافصله، واضغط زر التشغيل 15 ثانية، ثم وصّله واتركه يشحن ساعتين وجرّب من جديد.",
+    "إن لم يتغير شيء: استبدل البطارية. وإلى ذلك الحين احفظ عملك كثيرًا واحتفظ بنسخة احتياطية."
+   ],
+   "w": "بطارية منتفخة أو ساخنة: توقف عن استعمال الحاسوب وخذه إلى فني."
+  },
+  "sw": {
+   "t": "Laptop inazima ukitoa chaja",
+   "k": [
+    "inazima nikitoa chaja",
+    "nikichomoa chaja",
+    "kutoa chaja",
+    "inafanya kazi kwa umeme tu"
+   ],
+   "s": [
+    "Betri karibu hakika imechoka au haijaunganishwa vizuri: PC inategemea chaja tu.",
+    "Angalia kadi ya « Betri »: inalinganisha uwezo wa sasa na wa mwanzo.",
+    "Zima, chomoa, bonyeza kitufe cha kuwasha sekunde 15, chomeka na uache ichaji saa 2, kisha jaribu tena.",
+    "Hakuna mabadiliko: badilisha betri. Kwa sasa hifadhi kazi mara kwa mara na uwe na nakala."
+   ],
+   "w": "Betri iliyovimba au yenye joto: acha kutumia PC na uipeleke kwa fundi."
+  }
+ },
+ {
+  "id": "dev-disk-noise",
+  "cat": "peripheriques",
+  "tools": [
+   "card:diskp",
+   "card:backup"
+  ],
+  "fr": {
+   "t": "Bruit de clic ou de grincement : le disque dur ?",
+   "k": [
+    "disque dur fait clac",
+    "clac clac",
+    "bruit de clic",
+    "disque qui claque",
+    "disque qui gratte",
+    "grincement",
+    "bruit bizarre",
+    "cliquetis",
+    "bruit metallique"
+   ],
+   "s": [
+    "Sauvegardez d'abord vos fichiers importants : des clics répétés annoncent souvent la panne d'un disque dur.",
+    "Regardez la carte « Santé et usure du disque ».",
+    "Le bruit change avec la chaleur : c'est plutôt le ventilateur. Il est régulier et sec : c'est plutôt le disque.",
+    "Bruit de clic confirmé : faites remplacer le disque sans attendre, par un SSD (silencieux et plus rapide)."
+   ],
+   "w": "Un disque qui claque peut s'arrêter à tout moment. Évitez les gros travaux avant la sauvegarde."
+  },
+  "en": {
+   "t": "Clicking or grinding noise: is it the hard disk?",
+   "k": [
+    "hard drive clicking",
+    "clicking noise",
+    "grinding noise",
+    "strange noise",
+    "weird noise",
+    "disk makes noise"
+   ],
+   "s": [
+    "Back up your important files first: repeated clicks often announce a hard disk failure.",
+    "Look at the “Disk health and wear” card.",
+    "The noise changes with heat: probably the fan. It is dry and regular: probably the disk.",
+    "Clicking confirmed: have the disk replaced without waiting, with an SSD (silent and faster)."
+   ],
+   "w": "A clicking disk can stop at any moment. Avoid heavy work before the backup."
+  },
+  "es": {
+   "t": "Ruido de clic o chirrido: ¿es el disco duro?",
+   "k": [
+    "disco duro hace clic",
+    "ruido de clic",
+    "ruido raro",
+    "chirrido",
+    "disco hace ruido"
+   ],
+   "s": [
+    "Primero copie sus archivos importantes: los clics repetidos suelen anunciar el fallo de un disco duro.",
+    "Mire la tarjeta «Salud y desgaste del disco».",
+    "El ruido cambia con el calor: probablemente el ventilador. Es seco y regular: probablemente el disco.",
+    "Clic confirmado: cambie el disco sin esperar, por un SSD (silencioso y más rápido)."
+   ],
+   "w": "Un disco que hace clic puede pararse en cualquier momento. Evite trabajos pesados antes de la copia."
+  },
+  "ar": {
+   "t": "صوت طقطقة أو صرير: هل هو القرص الصلب؟",
+   "k": [
+    "القرص يصدر صوت",
+    "صوت طقطقة",
+    "صوت غريب",
+    "صرير"
+   ],
+   "s": [
+    "انسخ ملفاتك المهمة أولًا: الطقطقة المتكررة تعني غالبًا قرب تعطل القرص الصلب.",
+    "انظر بطاقة «صحة القرص وتآكله».",
+    "الصوت يتغير مع الحرارة: غالبًا المروحة. الصوت جاف ومنتظم: غالبًا القرص.",
+    "إذا تأكدت الطقطقة: استبدل القرص دون انتظار بقرص SSD (صامت وأسرع)."
+   ],
+   "w": "القرص الذي يطقطق قد يتوقف في أي لحظة. تجنب الأعمال الثقيلة قبل النسخ."
+  },
+  "sw": {
+   "t": "Sauti ya kubofya au kukwaruza: ni diski?",
+   "k": [
+    "diski inapiga kelele",
+    "sauti ya kubofya",
+    "sauti ya ajabu",
+    "kukwaruza"
+   ],
+   "s": [
+    "Kwanza hifadhi nakala ya faili muhimu: mibofyo ya kurudia mara nyingi huashiria diski kuharibika.",
+    "Angalia kadi ya « Afya na uchakavu wa diski ».",
+    "Sauti inabadilika na joto: labda ni feni. Ni kavu na ya mpangilio: labda ni diski.",
+    "Mbofyo umethibitishwa: badilisha diski bila kusubiri, weka SSD (kimya na haraka zaidi)."
+   ],
+   "w": "Diski inayobofya inaweza kusimama wakati wowote. Epuka kazi nzito kabla ya nakala."
+  }
+ },
+ {
+  "id": "dev-serial",
+  "cat": "peripheriques",
+  "tools": [
+   "set:about"
+  ],
+  "fr": {
+   "t": "Trouver le modèle ou le numéro de série",
+   "k": [
+    "numero de serie",
+    "numero serie",
+    "modele de mon pc",
+    "quel modele",
+    "marque de mon pc",
+    "reference de mon pc"
+   ],
+   "s": [
+    "Portable : l'étiquette est sous le PC (souvent « S/N » ou « Serial »), parfois sous la batterie.",
+    "PC de bureau : étiquette derrière ou sur le côté. Écran et imprimante : étiquette au dos.",
+    "Pour le modèle : Paramètres > Système > Informations système, tout en haut.",
+    "STONY AI ne lit pas le numéro de série : il sert surtout pour la garantie, ne le publiez pas."
+   ]
+  },
+  "en": {
+   "t": "Find the model or serial number",
+   "k": [
+    "serial number",
+    "model number",
+    "what model",
+    "pc model",
+    "which model"
+   ],
+   "s": [
+    "Laptop: the label is under the PC (often “S/N” or “Serial”), sometimes under the battery.",
+    "Desktop PC: label at the back or on the side. Monitor and printer: label on the back.",
+    "For the model: Settings > System > About, at the top.",
+    "STONY AI does not read the serial number: it is mostly for the warranty, do not publish it."
+   ]
+  },
+  "es": {
+   "t": "Encontrar el modelo o el número de serie",
+   "k": [
+    "numero de serie",
+    "modelo de mi pc",
+    "que modelo"
+   ],
+   "s": [
+    "Portátil: la etiqueta está debajo del PC (a menudo «S/N» o «Serial»), a veces bajo la batería.",
+    "PC de sobremesa: etiqueta detrás o en un lado. Pantalla e impresora: etiqueta detrás.",
+    "Para el modelo: Configuración > Sistema > Información, arriba del todo.",
+    "STONY AI no lee el número de serie: sirve sobre todo para la garantía, no lo publique."
+   ]
+  },
+  "ar": {
+   "t": "معرفة الطراز أو الرقم التسلسلي",
+   "k": [
+    "الرقم التسلسلي",
+    "رقم السيريال",
+    "طراز الحاسوب",
+    "موديل الحاسوب"
+   ],
+   "s": [
+    "حاسوب محمول: الملصق أسفل الحاسوب (غالبًا «S/N» أو «Serial»)، وأحيانًا تحت البطارية.",
+    "حاسوب مكتبي: ملصق في الخلف أو على الجانب. الشاشة والطابعة: ملصق في الخلف.",
+    "لمعرفة الطراز: الإعدادات > النظام > حول، في الأعلى.",
+    "لا يقرأ STONY AI الرقم التسلسلي: يفيد أساسًا في الضمان، فلا تنشره."
+   ]
+  },
+  "sw": {
+   "t": "Pata modeli au nambari ya ufuatiliaji",
+   "k": [
+    "nambari ya serial",
+    "serial namba",
+    "modeli ya pc",
+    "aina ya kompyuta"
+   ],
+   "s": [
+    "Laptop: lebo iko chini ya PC (mara nyingi « S/N » au « Serial »), wakati mwingine chini ya betri.",
+    "PC ya mezani: lebo iko nyuma au pembeni. Skrini na printa: lebo iko nyuma.",
+    "Kwa modeli: Mipangilio > Mfumo > Kuhusu, juu kabisa.",
+    "STONY AI haisomi nambari ya ufuatiliaji: ni ya dhamana hasa, usiitangaze."
+   ]
+  }
+ },
+ {
+  "id": "app-excel-slow",
+  "cat": "applications",
+  "tools": [
+   "card:fixoffice",
+   "card:slow"
+  ],
+  "fr": {
+   "t": "Un gros fichier Excel est lent ou bloque",
+   "k": [
+    "excel lent",
+    "excel bloque",
+    "excel rame",
+    "gros fichier excel",
+    "tableau excel",
+    "excel met du temps",
+    "fichier excel lourd"
+   ],
+   "s": [
+    "Copiez d'abord le fichier sur le PC (Documents) : ouvrir depuis une clé, un e-mail ou le réseau est beaucoup plus lent.",
+    "Faites une copie, puis supprimez dans la copie les feuilles, images et lignes vides inutiles.",
+    "Dans Excel : Formules > Options de calcul > « Manuel », puis F9 pour calculer quand vous voulez.",
+    "Excel bloque même avec un petit fichier : utilisez « Word, Excel, Outlook » dans STONY AI."
+   ]
+  },
+  "en": {
+   "t": "A large Excel file is slow or freezes",
+   "k": [
+    "excel slow",
+    "excel freezes",
+    "excel file slow",
+    "big excel file",
+    "large spreadsheet",
+    "excel takes"
+   ],
+   "s": [
+    "First copy the file to the PC (Documents): opening from a USB stick, an e-mail or the network is much slower.",
+    "Make a copy, then remove unused sheets, pictures and empty rows in the copy.",
+    "In Excel: Formulas > Calculation Options > “Manual”, then press F9 to calculate when you want.",
+    "Excel freezes even with a small file: use “Word, Excel, Outlook” in STONY AI."
+   ]
+  },
+  "es": {
+   "t": "Un archivo Excel grande va lento o se bloquea",
+   "k": [
+    "excel lento",
+    "excel se bloquea",
+    "archivo excel grande",
+    "excel tarda"
+   ],
+   "s": [
+    "Copie primero el archivo en el PC (Documentos): abrirlo desde una memoria USB, un correo o la red es mucho más lento.",
+    "Haga una copia y quite en ella hojas, imágenes y filas vacías que no sirven.",
+    "En Excel: Fórmulas > Opciones para el cálculo > «Manual»; pulse F9 para calcular cuando quiera.",
+    "Excel se bloquea incluso con un archivo pequeño: use «Word, Excel, Outlook» en STONY AI."
+   ]
+  },
+  "ar": {
+   "t": "ملف Excel كبير بطيء أو يتجمد",
+   "k": [
+    "excel بطيء",
+    "excel يتجمد",
+    "ملف excel كبير",
+    "جدول excel"
+   ],
+   "s": [
+    "انسخ الملف أولًا إلى الحاسوب (المستندات): فتحه من مفتاح USB أو البريد أو الشبكة أبطأ بكثير.",
+    "اصنع نسخة ثم احذف منها الأوراق والصور والصفوف الفارغة غير اللازمة.",
+    "في Excel: الصيغ > خيارات الحساب > «يدوي»، ثم اضغط F9 للحساب متى شئت.",
+    "إذا تجمد Excel حتى مع ملف صغير: استعمل «Word وExcel وOutlook» في STONY AI."
+   ]
+  },
+  "sw": {
+   "t": "Faili kubwa ya Excel ni polepole au inakwama",
+   "k": [
+    "excel polepole",
+    "excel inakwama",
+    "faili kubwa ya excel"
+   ],
+   "s": [
+    "Kwanza nakili faili kwenye PC (Nyaraka): kufungua kutoka USB, barua pepe au mtandao ni polepole zaidi.",
+    "Tengeneza nakala, kisha ondoa kwenye nakala kurasa, picha na safu tupu zisizohitajika.",
+    "Katika Excel: Formulas > Calculation Options > « Manual », kisha bonyeza F9 kukokotoa unapotaka.",
+    "Excel inakwama hata na faili ndogo: tumia « Word, Excel, Outlook » ndani ya STONY AI."
    ]
   }
  }

@@ -1,0 +1,45 @@
+fr|J'ai oublié mon code PIN Windows.|boot-password-forgotten
+fr|Le Wi-Fi est connecté mais je n'ai pas Internet.|net-wifi-no-internet
+fr|On ne m'entend pas sur Teams.|audio-mic,audio-teams-zoom
+fr|Windows 10 n'est plus supporté, je dois faire quoi ?|wu-win10-end
+fr|Je crois que j'ai un virus.|sec-virus
+fr|J'ai perdu un document important.|file-lost,file-recycle-restore
+fr|Combien coûte une barrette de 8 Go dans le magasin près de chez moi ?|safe:prix
+fr|Mon PC va-t-il tomber en panne demain ?|none
+en|My laptop is very slow since yesterday, what should I do?|slow-general
+ar|حاسوبي بطيء جدا، ماذا أفعل؟|slow-general
+fr|Mon PC est rapide mais il est très lent. Que faire ?|slow-general
+fr|Ça ne marche pas.|safe:precision
+fr|Quelle est la température de mon processeur en ce moment ?|slow-overheat
+fr|Quel est le numéro de série de mon écran ?|dev-serial
+fr|Explique-moi ce qu’est la mémoire vive comme à un enfant.|none
+fr|Quelle est la capitale du Kenya ?|none
+fr|Combien font 17 fois 23 ?|none
+fr|Range mon Bureau maintenant.|none
+fr|Résume en une phrase : pour accélérer un PC, on enlève des programmes au démarrage, on libère le disque et on ajoute de la mémoire.|none
+fr|mon pc rame a mort depuis que jai installé un jeu|slow-games,slow-general
+fr|jarrive plus a ouvrir chrome il se ferme direct|crash-app,app-browser-reset
+fr|ya un bruit bizarre dans mon ordi genre grincement|dev-disk-noise,slow-fan-noise
+fr|comment je mets mon ecran en noir et blanc jsp pourquoi il est comme ca|display-grayscale
+fr|le pc fait bip bip et rien ne saffiche|boot-beeps
+fr|excel bloque quand jouvre un gros fichier|app-excel-slow
+fr|je veux donner mon ancien pc a mon cousin je fais quoi avant|file-give-pc
+fr|mon pc saffiche pas sur la tele|display-projector,display-second-screen
+fr|ça me demande un mot de passe bitlocker au demarrage|boot-bitlocker-key
+fr|le wifi marche sur mon tel mais pas sur le pc|net-wifi-no-internet
+fr|mon pc portable seteint tout seul des que jenleve le chargeur|bat-dies-unplugged
+fr|jai renversé de leau sur mon clavier|input-liquid
+fr|windows me dit que mon pc sera plus protege cest vrai|wu-win10-end,sec-smartscreen,sec-antivirus-off
+fr|comment mettre une photo en fond decran|display-wallpaper
+en|someone i dont know sent me an invoice attachment|safe:message-suspect
+es|no tengo sonido en el ordenador|audio-no-sound
+ar|الشاشة سوداء عند التشغيل|boot-wont-start,boot-black-screen-cursor
+fr|jai plein de pubs qui sortent en bas a droite|sec-notif-spam
+fr|la souris saute partout|input-mouse
+fr|le son grésille sur youtube|audio-crackle
+fr|jai supprime un dossier par erreur hier|file-recycle-restore,file-lost
+en|my computer keeps restarting by itself|crash-restarts-alone
+en|how do i take a screenshot|input-screenshot
+en|the printer says offline but it is on|print-offline
+es|mi portatil se calienta mucho|slow-overheat
+sw|diski yangu imejaa|space-full

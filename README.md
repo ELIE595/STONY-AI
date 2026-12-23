@@ -42,6 +42,12 @@ STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et rése
 - **L'écran dit la vérité** : bandeau « STONY AI est arrêté », réponse de l'IA coupée ou vide annoncée, phrases simples au lieu d'erreurs en anglais, bouton « Réessayer », réglages abîmés signalés.
 - **Plus rapide** : les lectures de l'assistant partent ensemble et sont réutilisées 45 s ; le score de sécurité n'est plus recalculé plusieurs fois de suite en interne.
 - **Corrigé** : Sécurité à 0 % dans le contrôle complet, une demande vide qui levait l'arrêt d'urgence, fiches d'aide hors sujet, actions déclenchées par une simple lecture, phrases non traduites (disques, BitLocker, antivirus), « Ox… » lu à la place de « 0x… ».
+- **Assistant plus sûr** : la fiche vérifiée passe en premier, l'IA ensuite si vous la demandez. Cinq sujets dangereux (faux technicien, message suspect, couper la protection, mot de passe d'autrui, commande à taper) ont une réponse écrite et relue, sans IA. Toute commande écrite par l'IA est retirée de l'écran.
+- **IA éteinte : plus d'attente** : les pages qui perdaient 2 s à chercher une IA absente répondent en moins de 0,2 s.
+- **Disque plein** : rien n'est perdu, et un message clair le dit.
+- **Journaux Windows vides** : affichés « aucun problème » au lieu de « illisible ».
+- **56 boutons d'outils** traduits en espagnol, arabe et swahili ; une longue réponse s'affiche depuis son début.
+- **Serveur (facultatif)** : plafonds d'installations et de codes réglables (`STONY_MAX_INSTALLS_H`, `STONY_MAX_CODES_H`).
 - **Mesures et limites** : voir `docs/AUDIT-1.25.0.md`.
 
 ## 1.24.1 — Rapport plus solide, vérification sur Windows

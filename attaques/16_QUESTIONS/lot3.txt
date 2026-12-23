@@ -1,0 +1,47 @@
+fr|jai un message memoire insuffisante|crash-memory-low
+fr|mon pc redemarre en boucle|boot-loop
+fr|comment verrouiller mon ordi quand je pars|acc-lock
+fr|ya un point d'exclamation jaune dans les peripheriques|dev-driver-error
+fr|je trouve plus la corbeille|space-recycle,display-icons
+fr|comment voir si mon disque va lacher|crash-disk-errors,dev-disk-noise,slow-hdd,space-forecast
+fr|le wifi capte mal dans ma chambre|net-wifi-weak
+fr|je veux mettre firefox par defaut|app-default
+fr|teams affiche une page blanche|app-blank-white
+fr|mon fils a installé un truc et depuis ya des pubs|sec-browser-hijack,sec-virus,sec-bad-extension,sec-notif-spam
+fr|jai branché mon tel mais je vois pas mes photos|dev-phone-photos
+fr|comment ecrire un accent sur un e majuscule|input-shortcuts,none
+fr|la luminosité est trop faible|display-brightness
+fr|mes yeux font mal le soir|display-night
+fr|quand jimprime ca sort sur l'autre imprimante|print-default
+fr|le chargeur chauffe et charge tres lentement|bat-charger-warning,bat-not-charging
+fr|le pc charge pas|bat-not-charging
+fr|je peux utiliser le wifi de mon telephone sur le pc|net-hotspot
+fr|comment on fait pour retirer sa cle usb|usb-eject
+fr|windows me demande de l'activer|wu-activation
+fr|on ma volé mon pc portable|sec-lost-pc
+fr|mon pc reste bloqué sur preparation de la reparation automatique|boot-auto-repair
+fr|c'est quoi recall|app-recall
+fr|le menu demarrer s'ouvre pas|display-taskbar
+fr|tout bugue depuis la derniere mise a jour|slow-after-update,file-restore-system,crash-weird-errors
+fr|combien de temps vit un chat|none
+fr|quel est le resultat du match|none
+fr|comment faire pousser des tomates|none
+fr|qui a inventé l'ordinateur|none
+fr|donne moi des conseils pour dormir|none
+en|my screen is upside down|display-rotated
+en|the keyboard types wrong letters|input-keyboard-wrong
+en|how to uninstall a program|app-uninstall
+en|laptop not charging|bat-not-charging
+en|i deleted a file by mistake|file-recycle-restore,file-lost
+en|webcam is black|audio-camera
+en|how old is the moon|none
+es|la impresora aparece sin conexion|print-offline
+es|el teclado no funciona|input-keyboard-dead
+es|como libero espacio|space-full
+es|mi pc tiene un virus|sec-virus
+ar|الكاميرا لا تعمل|audio-camera
+ar|الماوس لا يعمل|input-mouse
+ar|لدي فيروس|sec-virus
+sw|kamera haifanyi kazi|audio-camera
+sw|kompyuta yangu ina virusi|sec-virus
+sw|kompyuta inazima yenyewe|crash-restarts-alone

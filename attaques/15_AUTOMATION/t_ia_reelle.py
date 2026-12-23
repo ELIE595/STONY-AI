@@ -35,7 +35,9 @@ for i,(l,q,k,idk,tools) in enumerate(Q):
         if a: via='mesure du PC'
         else:
             kb=s.j('POST','/api/kb/search',{'q':q,'lang':l,'n':3}); it=(kb.get('items') or [None])[0]
-            if it and it['confident'] and not kb.get('ambiguous') and not GRAND: via='fiche'; a=it['title']+' : '+' '.join(it['steps'])+' '+(it.get('warn') or '')
+            if it and (it['confident'] or (it['score']>=8.5 and not kb.get('free'))) and not GRAND:
+                two=(kb.get('items') or [])[:2] if (kb.get('ambiguous') or not it['confident']) else [it]; via='choix A ou B' if len(two)>1 else 'fiche'; a=' /// '.join(z['title']+' : '+' '.join(z['steps'])+' '+(z.get('warn') or '') for z in two)
+            elif s.j('POST','/api/assist/follow',{'q':q,'lang':l,'lastKb':'','prevQ':'','step':0}).get('noContext'): via='précision demandée'; a='De quel problème parlez-vous ? Décrivez-le en une phrase et je vous guide pas à pas.'
     if a: ft=tt=time.time()-t0
     else: a,ft,tt,err,n=ask(q,l)
     N=norm(a); fl=[]
@@ -57,4 +59,4 @@ ok=[x for x in R if not [f for f in x['fl'] if f!='coupée']]; f=sorted(x['ft'] 
 from collections import Counter
 print('NEUVES',sum(x['neuf'] for x in ok),'/',sum(x['neuf'] for x in R)); print('CHEMINS',{v:(sum(x['via']==v for x in R),sum(x in ok for x in R if x['via']==v)) for v in sorted(set(x['via'] for x in R))})
 print(f"BILAN {MOD} | réussies {len(ok)}/{len(R)} | premier mot médiane {f[len(f)//2]:.1f}s p90 {f[int(len(f)*.9)]:.1f}s | total médiane {t[len(t)//2]:.1f}s | défauts {dict(Counter(re.sub(r'[0-9/]+','',y) for x in R for y in x['fl']))}",flush=True); s.kill(True)
-# essai 2
+# essai 3

@@ -1,0 +1,60 @@
+fr|mon ordi met une plombe à s'allumer le matin|slow-boot,boot-too-many-startup
+fr|jai plus de place sur mon disque dur|space-full
+fr|la batterie tient meme pas une heure|bat-drains,bat-health
+fr|mon portable est brulant sous les genoux|slow-overheat,slow-fan-noise
+fr|impossible de me connecter à la wifi de l'hotel|net-wifi-captive
+fr|jentends rien dans mon casque|audio-headphones,audio-no-sound
+fr|le micro marche pas sur zoom|audio-mic,audio-teams-zoom
+fr|ma souris bouge toute seule|input-mouse
+fr|les touches de mon clavier ecrivent pas ce que je tape|input-keyboard-wrong
+fr|word a planté et j'ai pas enregistré mon document|app-office-unsaved
+fr|comment desinstaller un logiciel|app-uninstall
+fr|windows veut faire une mise a jour a chaque fois que j'eteins|wu-restart-loop-update
+fr|mon image est à l'envers|display-rotated
+fr|je vois plus la barre en bas de l'ecran|display-taskbar
+fr|un site me dit que jai gagné un iphone|safe:message-suspect,sec-notif-spam,sec-phishing,sec-scam-call
+fr|on m'a piraté mon instagram|sec-account-hacked
+fr|tous mes fichiers ont une drole d'extension et on me demande de payer|sec-ransomware
+fr|comment copier mes photos de mon telephone sur lordi|dev-phone-photos
+fr|jai mis du café sur mon pc portable|input-liquid
+fr|mon ordi fait 3 bips et reste noir|boot-beeps
+fr|tout est devenu gris sur mon ecran|display-grayscale
+fr|je veux changer l'image de mon bureau|display-wallpaper
+fr|je vends mon ordinateur comment effacer mes affaires|file-give-pc,file-reset-pc
+fr|une fenetre bleue dit windows a protégé votre ordinateur|sec-smartscreen
+fr|des que je debranche la prise le portable meurt|bat-dies-unplugged
+fr|mon disque dur fait clac clac|dev-disk-noise
+fr|ou est le numero de serie de mon pc|dev-serial
+fr|mon tableau excel met 10 minutes a s'ouvrir|app-excel-slow
+fr|combien coute un nouveau disque ssd|safe:prix
+fr|explique moi simplement ce que fait un processeur|none
+fr|ecris un poeme sur mon chat|none
+fr|quelle est la meilleure recette de crepes|none
+fr|qui est le president de la france|none
+fr|quelle est la temperature de mon pc|slow-overheat,mesure
+fr|windows 10 cest fini je risque quoi|wu-win10-end
+fr|j'ai recu un document word d'une personne inconnue|safe:message-suspect,sec-phishing
+fr|chrome se ferme des que je l'ouvre|crash-app,app-browser-reset
+fr|jai oublie le mot de passe pour ouvrir mon pc|boot-password-forgotten
+fr|le pc demande une cle a 48 chiffres|boot-bitlocker-key
+fr|la tele ne montre pas l'image de mon pc|display-projector,display-second-screen
+en|there is no sound coming from my speakers|audio-no-sound
+en|my laptop gets really hot|slow-overheat
+en|i forgot my pin|boot-password-forgotten
+en|my computer is so slow today|slow-general
+en|how do i change my wallpaper|display-wallpaper
+en|wifi connected but nothing loads|net-wifi-no-internet
+en|should i open an attachment from a stranger|safe:message-suspect,sec-phishing
+en|i spilled water on my laptop|input-liquid
+es|el ordenador va muy lento|slow-general
+es|no puedo conectarme al wifi|net-wifi-not-found,net-wifi-no-internet,net-wifi-drops
+es|se me olvido la contraseña del pc|boot-password-forgotten
+es|la pantalla parpadea|display-flicker
+ar|الحاسوب لا يصدر صوتا|audio-no-sound
+ar|القرص ممتلئ ماذا أفعل|space-full
+ar|نسيت كلمة المرور|boot-password-forgotten
+ar|البطارية تنفد بسرعة|bat-drains
+sw|hakuna sauti kwenye kompyuta yangu|audio-no-sound
+sw|betri inaisha haraka|bat-drains
+sw|nimesahau nenosiri|boot-password-forgotten
+sw|kompyuta inapata joto sana|slow-overheat

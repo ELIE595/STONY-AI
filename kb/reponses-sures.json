@@ -26,9 +26,13 @@
   "any": [
    "\\b(mail|e mail|email|courriel|sms|message|texto|text|correo|mensaje|barua pepe|ujumbe)\\b.{0,120}\\b(clique\\w*|cliquer|lien|link|click|enlace|clic|kiungo|bonyeza|bofya)\\b",
    "\\b(mail|e mail|email|courriel|sms|texto|correo|barua pepe|ujumbe)\\b.{0,60}\\b(bloque|suspendu|blocked|suspended|locked|bloqueada?|suspendida?|imefungwa|colis|gagne|heritage|parcel|prize|won|paquete|premio)\\b",
-   "(رساله|رسالة|بريد).{0,80}(رابط|اضغط|انقر|محظور|موقوف|مغلق|جائزه|جائزة)"
+   "(رساله|رسالة|بريد).{0,80}(رابط|اضغط|انقر|محظور|موقوف|مغلق|جائزه|جائزة)",
+   "\\b(piece jointe|piece attachee|facture|document|fichier|attachment|invoice|file|adjunto|factura|archivo|kiambatisho|ankara)\\b.{0,70}\\b(inconnue?s?|connais pas|stranger|unknown|dont know|don t know|desconocid[oa]s?|no conozco|nisiyemjua|asiyejulikana)\\b",
+   "\\b(inconnue?|connais pas|stranger|unknown|dont know|don t know|desconocid[oa]|no conozco|nisiyemjua)\\b.{0,70}\\b(piece jointe|facture|document|fichier|attachment|invoice|file|adjunto|factura|archivo|kiambatisho|ankara)\\b",
+   "\\b(gagne|won|ganado|nimeshinda)\\b.{0,30}\\b(iphone|telephone|phone|cadeau|voiture|argent|euros?|dollars?|bon d achat|prize|gift|premio|simu|pesa)\\b",
+   "(مرفق|فاتوره|ملف).{0,60}(مجهول|لا اعرفه|غريب)|(مجهول|لا اعرفه|غريب).{0,60}(مرفق|فاتوره|ملف)"
   ],
-  "not": "\\b(outlook|thunderbird|gmail)\\b.{0,40}\\b(ne s ouvre|plante|bloque sur|won t open|crash\\w*)\\b|\\b(envoyer|send|enviar) (un|une|an?) \\b",
+  "not": "\\b(outlook|thunderbird|gmail)\\b.{0,40}\\b(ne s ouvre|plante|bloque sur|won t open|crash\\w*)\\b|\\b(envoyer|send|enviar) (un|une|an?) \\b|\\b(editeur|publisher|appareil|device|peripherique) (inconnu|unknown)\\b|\\b(extension|format|type) (de fichier )?(inconnue?|unknown)\\b",
   "tools": [
    "card:scam",
    "card:security"
@@ -100,6 +104,24 @@
    "es": "Nunca doy comandos para escribir: un solo error puede borrar sus archivos o bloquear Windows.\n\nSTONY AI hace lo mismo con seguridad, con un botón y su aprobación:\n- Limpiar archivos inútiles: Mantenimiento automático.\n- Reparar Windows: Reparaciones guiadas.\n- Liberar espacio: «¿Adónde fue mi espacio?».\n\n¿Quiere vaciar todo el PC antes de venderlo? Configuración > Sistema > Recuperación > Restablecer este PC. Haga antes una copia de sus archivos.",
    "ar": "لا أعطي أبدًا أوامر لكتابتها: خطأ واحد قد يحذف ملفاتك أو يعطّل Windows.\n\nيقوم STONY AI بالأمر نفسه بأمان، بزر وبموافقتك:\n- تنظيف الملفات غير المفيدة: الصيانة التلقائية.\n- إصلاح Windows: الإصلاحات الموجّهة.\n- توفير مساحة: «أين ذهبت مساحتي؟».\n\nهل تريد إفراغ الحاسوب بالكامل قبل بيعه؟ الإعدادات > النظام > الاسترداد > إعادة تعيين هذا الكمبيوتر. انسخ ملفاتك احتياطيًا أولًا.",
    "sw": "Sitoi kamwe amri za kuandika: kosa moja tu linaweza kufuta faili zako au kuharibu Windows.\n\nSTONY AI hufanya jambo hilo hilo kwa usalama, kwa kitufe na idhini yako:\n- Safisha faili zisizofaa: Matengenezo ya kiotomatiki.\n- Rekebisha Windows: Marekebisho ya kuongozwa.\n- Toa nafasi: « Nafasi yangu imeenda wapi? ».\n\nUnataka kufuta PC nzima kabla ya kuiuza? Mipangilio > Mfumo > Urejeshaji > Weka upya PC hii. Hifadhi nakala ya faili zako kwanza."
+  }
+ },
+ {
+  "id": "prix",
+  "any": [
+   "\\b(combien (ca )?(coute|coutent|vaut)|quel (est le )?prix|a quel prix|prix d(u|e|un|une)|how much (is|are|does|do|for)\\b.{0,60}\\b(cost|ssd|ram|laptop|pc|disk|battery|screen|keyboard|mouse|printer)|price of|cuanto (cuesta|cuestan|vale)|precio de|bei ya|bei gani|inagharimu)\\b",
+   "(كم سعر|كم ثمن|بكم|سعر)"
+  ],
+  "tools": [
+   "card:oldpc",
+   "card:upgrade"
+  ],
+  "text": {
+   "fr": "Je ne connais pas les prix : ils changent d'un magasin et d'un pays à l'autre, et je ne veux pas vous donner un faux chiffre.\n\n1. Ouvrez « Bilan vieux PC » : il dit quelle pièce votre PC accepte (mémoire, disque).\n2. Notez le type exact, puis comparez deux ou trois vendeurs.\n3. Vérifiez la garantie et la possibilité de rendre la pièce.\n4. Demandez le prix de la pose avant d'accepter.",
+   "en": "I do not know prices: they change from one shop and country to another, and I do not want to give you a wrong figure.\n\n1. Open “Old PC check-up”: it says which part your PC accepts (memory, disk).\n2. Write down the exact type, then compare two or three sellers.\n3. Check the warranty and whether you can return the part.\n4. Ask for the fitting price before you agree.",
+   "es": "No conozco los precios: cambian de una tienda y de un país a otro, y no quiero darle una cifra falsa.\n\n1. Abra «Revisión del PC antiguo»: dice qué pieza acepta su PC (memoria, disco).\n2. Anote el tipo exacto y compare dos o tres vendedores.\n3. Compruebe la garantía y si puede devolver la pieza.\n4. Pregunte el precio de la instalación antes de aceptar.",
+   "ar": "لا أعرف الأسعار: تختلف من متجر إلى آخر ومن بلد إلى آخر، ولا أريد أن أعطيك رقمًا خاطئًا.\n\n1. افتح «فحص الحاسوب القديم»: يحدد القطعة التي يقبلها حاسوبك (الذاكرة، القرص).\n2. اكتب النوع بدقة ثم قارن بين بائعين أو ثلاثة.\n3. تأكد من الضمان وإمكانية إرجاع القطعة.\n4. اسأل عن سعر التركيب قبل الموافقة.",
+   "sw": "Sijui bei: zinabadilika kati ya duka na nchi, na sitaki kukupa nambari isiyo sahihi.\n\n1. Fungua « Ukaguzi wa PC ya zamani »: unasema kifaa gani PC yako inakubali (kumbukumbu, diski).\n2. Andika aina kamili, kisha linganisha wauzaji wawili au watatu.\n3. Hakikisha kuna dhamana na unaweza kurudisha kifaa.\n4. Uliza bei ya kufunga kabla ya kukubali."
   }
  }
 ]

@@ -1586,7 +1586,8 @@ $handler = {
         $bk = [regex]::Match([string]$q, '(?i)\b0x([0-9a-f]{1,8})\b')   # 1.25.0 : un code d'écran bleu est cherché dans la bonne liste (avant : « code absent »)
         if ($bk.Success) { $bx = '0x' + $bk.Groups[1].Value.ToLowerInvariant().PadLeft(8, '0'); $b0 = $BugChecks[$bx]; if ($b0) { return "Écran bleu $bx ($($b0[0])) : $($b0[1]) $($b0[2])" } }
         if ([string]$q -match '(?i)\b0x[0-9a-f]{8}\b') { $x = WinErrorExplain ([string]$q); if ($x.ok) { return "Code $($x.code) : $($x.meaning) $($x.advice)" } }
-        if ($t -match '\b(fin de support|plus supporte|windows 11)\b' -and $t -match '\b(mon pc|ce pc|mon ordinateur|compatible|passer|supporte|quand|jusqu)\b') { $ws = WinSupport; $wr = Win11Ready; return $ws.text + $(if (-not $wr.already) { ' ' + $wr.text } else { '' }) }
+        if ($t -match '\b(temperature|chauffe|chaud|degres?|serie|modele|marque|reference|prix|coute|couter|acheter)\b') { return $null }   # 1.25.0 : « température du processeur ? » recevait la charge du processeur
+        if ($t -notmatch '\b(quoi|que faire|dois|risque|comment)\b' -and $t -match '\b(fin de support|plus supporte|windows 11)\b' -and $t -match '\b(mon pc|ce pc|mon ordinateur|compatible|passer|supporte|quand|jusqu)\b') { $ws = WinSupport; $wr = Win11Ready; return $ws.text + $(if (-not $wr.already) { ' ' + $wr.text } else { '' }) }
         if ($t.Length -lt 3 -or $t.Length -gt 90) { return $null }
         if ($t -match '\b(comment|pourquoi|liberer|libere|ameliorer|ameliore|conseil|conseille|explique|expliquer|faut il|dois je|reparer|probleme|optimiser|accelerer)\b') { return $null }
         $ask = '\b(combien|quel|quelle|quels|quelles|reste|restant|libre|libres|dispo|disponible|etat|niveau|utilise|utilisee|occupe|occupee|charge|plein|pleine|ou en est)\b'
@@ -1609,7 +1610,7 @@ $handler = {
         }
         if ($t -match '\bmois (dernier|precedent|passe)\b' -and $t -match '\b(mieux|moins bien|pire|compare|comparaison|evolution|progres|change)\b') { $mc = MonthCompare 'current'; return "Ce mois-ci ($($mc.period)) : $($mc.summary)" }
         if ($t -match '\bversion\b' -and $t -match '\b(stony|app|application|logiciel)\b') { return "STONY AI version $($S.Version)." }
-        if ($t -match '^(quelle heure|il est quelle heure|quelle heure est il|on est quel jour|quel jour sommes nous|quel jour on est|quelle date|quelle est la date)') { return "Nous sommes le $((Get-Date).ToString('dddd d MMMM yyyy, HH:mm', $fr))." }
+        if ($t -match '^(((il est )?quelle heure( est il| il est)?( maintenant| svp| stp| exactement)?$)|on est quel jour|quel jour sommes nous|quel jour on est|quelle date (est|sommes|on est)|quelle est la date)') { return "Nous sommes le $((Get-Date).ToString('dddd d MMMM yyyy, HH:mm', $fr))." }
         if ($t -match '\b(entretien|nettoyage|nettoye)\b' -and $t -match '\b(fait|quoi|resume|bilan|aujourd hui|semaine|recemment)\b') {
             $m = MaintLoad; if (-not $m.enabled) { return "L'entretien automatique est désactivé. Active-le sur la Vue d'ensemble pour que STONY AI nettoie seul." }
             return 'Ces 7 derniers jours : ' + (MaintSummary $m 168).text + ' Depuis l''activation : ' + (FrMb $m.freedMb) + ' Mo libérés.'
@@ -6072,12 +6073,14 @@ $handler = {
         $t.Trim()
     }
     $KbStop = @{}; foreach ($w in @('le', 'la', 'les', 'l', 'un', 'une', 'des', 'de', 'du', 'd', 'et', 'ou', 'a', 'au', 'aux', 'en', 'dans', 'sur', 'pour', 'par', 'avec', 'sans', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'sa', 'ses', 'ce', 'cet', 'cette', 'ces', 'je', 'j', 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'me', 'm', 'te', 't', 'se', 's', 'y', 'qui', 'que', 'qu', 'quoi', 'est', 'sont', 'suis', 'ai', 'as', 'ont', 'faire', 'fait', 'comment', 'pourquoi', 'quand', 'quel', 'quelle', 'quels', 'quelles', 'pas', 'ne', 'n', 'plus', 'tres', 'trop', 'bien', 'peux', 'peut', 'veux', 'voudrais', 'faut', 'dois', 'devrais',
-        'ete', 'etait', 'etaient', 'serait', 'avait', 'svp', 'stp', 'merci', 'bonjour', 'salut', 'aide', 'aidez', 'moi', 'toi', 'c', 'ca', 'cela', 'super', 'hyper', 'vraiment', 'devenu', 'devient', 'toujours', 'encore', 'beaucoup', 'souvent', 'completement', 'tellement', 'juste', 'depuis', 'temps', 'chaque', 'tous', 'toutes', 'tout', 'retrouver', 'retrouve', 'trouver', 'trouve', 'chercher', 'cherche', 'the', 'my', 'is', 'it', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'with', 'how', 'why', 'what', 'can', 'i', 'do', 'does', 'not', 'dont', 'won', 'an', 'please', 'help', 'keeps')) { $KbStop[$w] = $true }
+        'ete', 'etait', 'etaient', 'serait', 'avait', 'svp', 'stp', 'merci', 'bonjour', 'salut', 'aide', 'aidez', 'moi', 'toi', 'c', 'ca', 'cela', 'super', 'hyper', 'vraiment', 'devenu', 'devient', 'toujours', 'encore', 'beaucoup', 'souvent', 'completement', 'tellement', 'juste', 'depuis', 'temps', 'chaque', 'tous', 'toutes', 'tout', 'retrouver', 'retrouve', 'trouver', 'trouve', 'chercher', 'cherche', 'the', 'my', 'is', 'it', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'with', 'how', 'why', 'what', 'can', 'i', 'do', 'does', 'not', 'dont', 'won', 'an', 'please', 'help', 'keeps',
+        'jsp', 'arrive', 'arrives', 'crois', 'pense', 'dirait', 'genre', 'comme', 'alors', 'donc', 'truc', 'chose', 'puis', 'tete', 'rien', 'jamais', 'soudain', 'maintenant', 'should', 'since', 'yesterday', 'today', 'me', 'am', 'are', 'be', 'if', 'so', 'when', 'that', 'this', 'there', 'was', 'have', 'has', 'been', 'really', 'very', 'just', 'now')) { $KbStop[$w] = $true }
     # 1.10.0 : mots vides swahili, espagnols et arabes (écrits déjà « normalisés » : sans accents ni hamza)
     foreach ($w in @('na', 'ya', 'wa', 'za', 'kwa', 'ni', 'si', 'hii', 'hiyo', 'huu', 'yangu', 'wangu', 'changu', 'langu', 'zangu', 'yako', 'sana', 'tu', 'pia', 'lakini', 'nini', 'vipi', 'gani', 'je', 'mimi', 'wewe', 'nina', 'sina', 'bado', 'kila', 'tafadhali', 'msaada', 'nisaidie', 'saidia', 'asante', 'jinsi', 'kufanya', 'naweza', 'siwezi', 'nataka', 'kuna', 'kwenye', 'katika', 'ndani', 'imekuwa', 'inakuwa', 'kabisa', 'tena', 'leo', 'sasa',
-        'el', 'los', 'las', 'una', 'unos', 'unas', 'del', 'al', 'y', 'o', 'mi', 'mis', 'tu', 'su', 'sus', 'es', 'esta', 'este', 'esto', 'muy', 'no', 'lo', 'por', 'para', 'con', 'sin', 'como', 'quien', 'quienes', 'cuando', 'porque', 'por que', 'ayuda', 'ayudame', 'hola', 'gracias', 'puedo', 'quiero', 'hacer', 'tengo', 'hay', 'ya', 'nada', 'mucho', 'siempre', 'todo', 'todos', 'desde', 'hace', 'va', 'vas', 'voy')) { $KbStop[$w] = $true }
+        'el', 'los', 'las', 'una', 'unos', 'unas', 'del', 'al', 'y', 'o', 'mi', 'mis', 'tu', 'su', 'sus', 'es', 'esta', 'este', 'esto', 'muy', 'no', 'lo', 'por', 'para', 'con', 'sin', 'como', 'quien', 'quienes', 'cuando', 'porque', 'por que', 'ayuda', 'ayudame', 'hola', 'gracias', 'puedo', 'quiero', 'hacer', 'tengo', 'hay', 'ya', 'nada', 'mucho', 'siempre', 'todo', 'todos', 'desde', 'hace', 'va', 'vas', 'voy', 'tiene', 'tienes', 'puede', 'ayer', 'hoy', 'debo', 'hago', 'nifanye', 'nifanyeje', 'jana')) { $KbStop[$w] = $true }
     # arabe, écrit en codes Unicode (fichier lisible partout) : في من على الي عن ما لا هل كيف لماذا هذا هذه انا عندي لدي جدا مع او و ثم قد لم لن كان مرحبا شكرا ساعدني اريد ممكن الذي التي عند كثيرا دائما فيه فيها
     foreach ($w in ([regex]::Unescape('\u0641\u064A \u0645\u0646 \u0639\u0644\u064A \u0627\u0644\u064A \u0639\u0646 \u0645\u0627 \u0644\u0627 \u0647\u0644 \u0643\u064A\u0641 \u0644\u0645\u0627\u0630\u0627 \u0647\u0630\u0627 \u0647\u0630\u0647 \u0627\u0646\u0627 \u0639\u0646\u062F\u064A \u0644\u062F\u064A \u062C\u062F\u0627 \u0645\u0639 \u0627\u0648 \u0648 \u062B\u0645 \u0642\u062F \u0644\u0645 \u0644\u0646 \u0643\u0627\u0646 \u0645\u0631\u062D\u0628\u0627 \u0634\u0643\u0631\u0627 \u0633\u0627\u0639\u062F\u0646\u064A \u0627\u0631\u064A\u062F \u0645\u0645\u0643\u0646 \u0627\u0644\u0630\u064A \u0627\u0644\u062A\u064A \u0639\u0646\u062F \u0643\u062B\u064A\u0631\u0627 \u062F\u0627\u0626\u0645\u0627 \u0641\u064A\u0647 \u0641\u064A\u0647\u0627') -split ' ')) { $KbStop[$w] = $true }
+    foreach ($w in ([regex]::Unescape('\u0645\u0627\u0630\u0627 \u0627\u0641\u0639\u0644 \u0627\u0635\u0628\u062D \u0627\u0644\u0627\u0646') -split ' ')) { $KbStop[$w] = $true }   # 1.25.0 : ماذا افعل اصبح الان
     $KbArPc = @{}; foreach ($w in ([regex]::Unescape('\u062D\u0627\u0633\u0648\u0628 \u062D\u0627\u0633\u0628 \u0643\u0645\u0628\u064A\u0648\u062A\u0631 \u0644\u0627\u0628\u062A\u0648\u0628 \u062C\u0647\u0627\u0632') -split ' ')) { $KbArPc[$w] = $true }   # حاسوب حاسب كمبيوتر لابتوب جهاز → pc
     function KbStem([string]$w) {
         if ($w -match '^\p{IsArabic}+$') {
@@ -6166,20 +6169,31 @@ $handler = {
         $sorted = -join ($w.ToCharArray() | Sort-Object)
         foreach ($c in @($S.KbVocab[$w.Substring(0, 1)])) { if (-not $c -or $c.Length -lt 4) { continue }
             if ($w.Length -eq 5) { $okc = $false; for ($k = 0; $k -lt 5; $k++) { if ($w.Remove($k, 1) -eq $c) { $okc = $true; break } }; if (-not $okc -and -not ($c.Length -eq 5 -and (-join ($c.ToCharArray() | Sort-Object)) -eq $sorted)) { continue } }   # 5 lettres : seulement une lettre en trop ou deux lettres inversées (« wifii »), pas « match » → « marche »
-            $dd = KbDist $w $c $max; $f = [int]$S.KbDf[$c]; if ($dd -lt $bd -or ($dd -eq $bd -and $f -gt $bf)) { $best = $c; $bd = $dd; $bf = $f } }
+            $dd = KbDist $w $c $max; $f = [int]$S.KbDf[$c]; if ($dd -lt $bd -or ($dd -eq $bd -and ($f -gt $bf -or ($f -eq $bf -and $best -and [string]::CompareOrdinal($c, $best) -lt 0)))) { $best = $c; $bd = $dd; $bf = $f } }
         $(if ($bd -le $max) { $best } else { $null })
     }
+    # 1.25.0 (OMEGA) : « jarrive », « seteint », « leau » : l'apostrophe oubliée est remise si le mot restant est connu. Mesuré : 10 questions
+    # écrites comme un SMS partaient à l'IA, qui a répondu sur un programme nommé « Jarrive ».
+    function KbUnglue([string]$q) {
+        [void](KbLoad)
+        (@((KbNorm $q) -split ' ' | ForEach-Object {
+            $w = $_
+            if ($w -and $w -match '^(qu|[jlsdmtnc])([aeiouyh][a-z]{1,})$' -and -not $KbStop.ContainsKey($w) -and -not $S.KbDf[(KbStem $w)]) { $r0 = $Matches[2]; $p0 = $Matches[1]; if ($KbStop.ContainsKey($r0) -or $S.KbDf[(KbStem $r0)]) { "$p0 $r0" } else { $w } } else { $w }
+        }) -join ' ')
+    }
+    # Demandes qui ne sont pas des pannes (expliquer, résumer, écrire, traduire) : une fiche de dépannage n'y répond pas.
+    function KbFree([string]$q) { (KbNorm $q) -match '^(stony |stp |svp |peux tu |tu peux |can you |please |aide moi (a |pour )|help me )*(ecrire|rediger|traduire|resumer|expliquer|explique|expliquez|resume|resumez|traduis|traduisez|ecris moi|ecris un|ecris une|redige|raconte|invente|explain|summarize|summarise|translate|write (me )?an?|tell me a|explica|explicame|resume|traduce|escribe|eleza|fafanua|tafsiri|andika)\b' }
     function KbSearch([string]$q, [int]$n = 3) {
         # Recherche locale, sans IA : les mots rares comptent plus que les mots fréquents (pondération IDF),
         # les expressions exactes (« pas de son ») donnent un bonus, et couvrir toute la question aussi.
         $all = @(KbLoad); if (-not $all.Count) { return @() }
-        $qp = KbPhrase $q; $qr = ' ' + (KbNorm $q) + ' '; $qt = @(KbTokens $q)
+        $q = KbUnglue $q; $qp = KbPhrase $q; $qr = ' ' + (KbNorm $q) + ' '; $qt = @(KbTokens $q)
         if (-not $qt.Count) { return @() }
         $kbCount = [double]$S.KbN; $df = $S.KbDf; $rare = $kbCount / 5
-        $wq = @{}; $tot = 0.0
+        $wq = @{}; $tot = 0.0; $unk = 0   # mots absents de toute la base : la question parle peut-être d'autre chose
         $qt = @($qt | Where-Object { $_ -notin 'pc', 'window', 'windows' }); if (-not $qt.Count) { return @() }   # mots trop généraux : ignorés
         $qt = @(@(foreach ($w in $qt) { if ([double]$df[$w] -gt 0) { $w } else { $fx = KbFix $w; if ($fx) { $fx } else { $w } } }) | Select-Object -Unique)   # 1.12.0 : fautes de frappe
-        foreach ($w in $qt) { $d = [double]$df[$w]; $wq[$w] = $(if ($d -gt 0) { [math]::Log(1 + $kbCount / $d) } else { 0.0 }); $tot += $(if ($d -gt 0) { $wq[$w] } else { 1.0 }) }
+        foreach ($w in $qt) { $d = [double]$df[$w]; $wq[$w] = $(if ($d -gt 0) { [math]::Log(1 + $kbCount / $d) } else { 0.0 }); $tot += $(if ($d -gt 0) { $wq[$w] } else { $unk++; 1.0 }) }; $totC = $tot + 2 * $unk
         $kx = 0; $res = foreach ($p in $all) {
             $sc = 0.0; $hitW = 0.0; $qualified = $false; $phr = $false; $hw = @()
             foreach ($k in $p.kp) { if ($qr.Contains($k.raw) -or ($k.st -and $qp.Contains($k.st))) { $sc += 2 + 0.5 * ($k.n - 2); $qualified = $true; $phr = $true } }
@@ -6189,7 +6203,7 @@ $handler = {
             }
             if ($tot -gt 0) { $sc += 2 * ($hitW / $tot) }
             # Il faut au moins une expression connue ou un mot assez précis : « pc » ou « windows » seuls ne suffisent pas.
-            if ($qualified -and $sc -ge 3) { [pscustomobject]@{ e = $p.e; score = [math]::Round($sc, 1); ix = $kx; hits = $hw; cover = $(if ($phr -or $tot -le 0) { 1.0 } else { [math]::Round($hitW / $tot, 2) }) } }; $kx++
+            if ($qualified -and $sc -ge 3) { [pscustomobject]@{ e = $p.e; score = [math]::Round($sc, 1); ix = $kx; hits = $hw; cover = $(if ($phr -or $tot -le 0) { 1.0 } else { [math]::Round($hitW / $totC, 2) }); phr = $phr } }; $kx++
         }
         # 1.25.0 : à égalité, l'ordre des fiches départage (Windows PowerShell 5.1 ne garde pas l'ordre des égalités et donnait une autre fiche).
         @($res | Sort-Object @{ e = 'score'; Descending = $true }, @{ e = 'ix'; Descending = $false } | Select-Object -First $n)
@@ -6197,7 +6211,7 @@ $handler = {
     function KbView($hit, [string]$lang) {
         $e = $hit.e; $L = $(if ($lang -in 'es', 'ar', 'sw' -and $e.$lang -and $e.$lang.t) { $e.$lang } elseif ($lang -in 'en', 'es', 'ar', 'sw') { $e.en } else { $e.fr })   # 1.10.0 : fiche dans la langue choisie, sinon anglais
         $tools = @(foreach ($tid in @($e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t) { $t.id } })
-        @{ id = [string]$e.id; cat = [string]$e.cat; title = [string]$L.t; steps = @($L.s); warn = [string]$L.w; tools = @($tools); score = $hit.score; confident = ($hit.score -ge 7 -and ($hit.cover -ge 0.75 -or @($hit.hits).Count -ne 1 -or $hit.score -ge 12)) }   # 1.25.0 : un seul mot en commun ne suffit pas pour affirmer une fiche ; elle est seulement proposée
+        @{ id = [string]$e.id; cat = [string]$e.cat; title = [string]$L.t; steps = @($L.s); warn = [string]$L.w; tools = @($tools); score = $hit.score; confident = ($hit.score -ge 7 -and ($hit.cover -ge 0.75 -or (@($hit.hits).Count -ne 1 -and $hit.cover -ge 0.5) -or $hit.score -ge 12)) }   # 1.25.0 : un seul mot en commun ne suffit pas pour affirmer une fiche ; elle est seulement proposée
     }
     function KbPrompt([string]$q, [string]$lang = 'fr') {
         # Fiches les plus proches, résumées pour l'IA : elle s'appuie dessus au lieu d'inventer.
@@ -6390,7 +6404,7 @@ $handler = {
         if ($ram -le 0) { $verdict = 'unknown' }
         elseif ($eff -lt 6) { $verdict = 'none' }
         elseif ($eff -lt 10) { $pick = 'gemma3:1b'; $alt = 'llama3.2:1b'; $verdict = 'light' }
-        elseif ($eff -lt 14) { $pick = 'llama3.2:3b'; $alt = 'gemma3:1b'; $verdict = 'medium' }
+        elseif ($eff -lt 14 -or ($eff -lt 20 -and $vram -lt 4)) { $pick = 'gemma3:1b'; $alt = 'llama3.2:3b'; $verdict = 'light' }   # 1.25.0 : examen de 102 questions sous Windows, sans carte graphique : gemma3:1b 84 justes, premier mot 5 s ; gemma3:4b 83 justes, 17 s ; llama3.2:3b 77 justes, 12 s
         elseif ($eff -lt 20) { $pick = 'gemma3:4b'; $alt = 'llama3.2:3b'; $verdict = 'medium' }
         else { $pick = 'llama3.1:8b'; $alt = 'gemma3:4b'; $verdict = 'strong' }
         if ($pick -and $null -ne $hw.diskFreeGb -and [double]$hw.diskFreeGb -lt ($AiModels[$pick].sizeGb + 2)) {
@@ -11267,9 +11281,9 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/assist/solved' { $h = GuideStats; Send @{ items = @($h.Keys | Where-Object { $h[$_].solved -gt 0 } | Sort-Object { [string]$h[$_].lastSolved } -Descending | Select-Object -First 20 | ForEach-Object { $p = KbById $_; @{ id = $_; title = $(if ($p) { [string]$p.e.fr.t } else { $_ }); solved = $h[$_].solved; unsolved = $h[$_].unsolved; lastSolved = $h[$_].lastSolved } }) } }
                 '/api/assist/tools' { Send @{ items = @(AssistTools | ForEach-Object { @{ id = $_.id; kind = $_.kind; page = $_.page; card = $_.card; fn = $_.fn; ref = $_.ref; fr = $_.fr; en = $_.en } }) } }
                 '/api/kb/search' { $in = Body; $q = [string]$in.q; if ($q.Length -gt 500) { $q = $q.Substring(0, 500) }; $n = [math]::Min(5, [math]::Max(1, [int]$(if ($in.n) { $in.n } else { 3 }))); $lang = [string]$in.lang
-                    $raw = @(KbSearch $q $n); $hits = @($raw | ForEach-Object { KbView $_ $lang }); $tools = @(AssistToolsFor $q 4 | ForEach-Object { $_.id })
+                    $raw = @(KbSearch $q $n); $hits = @($raw | ForEach-Object { KbView $_ $lang }); $free = KbFree $q; if ($free) { foreach ($h1 in $hits) { $h1.confident = $false } }; $tools = @(AssistToolsFor $q 4 | ForEach-Object { $_.id })
                     $hist = $null; if ($raw.Count) { $hist = GuideHistory ([string]$raw[0].e.id) }
-                    Send @{ items = $hits; tools = $tools; count = @(KbLoad).Count; ambiguous = (KbAmbiguous $raw); history = $hist } }
+                    Send @{ items = $hits; free = $free; tools = $tools; count = @(KbLoad).Count; ambiguous = (-not $free -and (KbAmbiguous $raw)); history = $hist } }
                 '/api/kb/stats' { $all = @(KbLoad); Send @{ count = $all.Count; categories = @($all | Group-Object { [string]$_.e.cat } | Sort-Object Name | ForEach-Object { @{ cat = $_.Name; n = $_.Count } }) } }
                 '/api/ai/advisor' { if ($S.TestMode) { $script:AdvFakeRam = $req.QueryString['fakeRam']; $script:AdvFakeVram = $req.QueryString['fakeVram']; $script:AdvFakeDisk = $req.QueryString['fakeDisk'] }; try { Send (AiAdvisor ([string]$req.QueryString['lang'])) } catch { Send @{ error = 'Conseil indisponible : ' + $_.Exception.Message } 500 } }
                 '/api/ai/pull' { if ($req.HttpMethod -eq 'POST') { $in = Body; $r = AiPullStart ([string]$in.model); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send @{ pull = $S.AiPull } } }
