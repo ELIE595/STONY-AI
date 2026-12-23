@@ -6453,7 +6453,6 @@ $handler = {
         @{ hardware = $hw; ollama = @{ installed = $ol.installed; online = $ol.online; models = @($ol.models) }; verdict = $verdict; recommended = $pick; alternative = $alt; why = $why; models = $models; current = [string]$cfg.model; provider = [string]$cfg.provider; bench = $bench; pull = $S.AiPull; install = (AiInstallState); step = $step; currentInstalled = $curInst
            note = (AdvT $lang "Conseil estimé d'après la mémoire, la carte graphique et la place libre. Le test de vitesse mesure la réalité sur ce PC. Les modèles viennent de la bibliothèque officielle d'Ollama ; rien n'est téléchargé sans votre clic." "Estimate based on memory, graphics card and free space. The speed test measures the real speed on this PC. Models come from Ollama's official library; nothing is downloaded without your click.") }
     }
-    function L2T([string]$lang, [string]$fr, [string]$en) { if ($lang -in 'en', 'es', 'ar', 'sw') { $en } else { $fr } }
     function AiPullStart([string]$model) {
         if (-not $AiModels.Contains($model)) { return @{ ok = $false; error = 'Modèle hors de la liste proposée par STONY AI.' } }
         if ($S.AiPull -and $S.AiPull.state -eq 'running') { return @{ ok = $false; error = 'Un téléchargement est déjà en cours.' } }
