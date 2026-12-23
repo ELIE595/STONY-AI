@@ -7,12 +7,13 @@ exe=os.path.join(tempfile.mkdtemp(),'GrosCalcul.exe'); base=os.path.dirname(sys.
 for f in os.listdir(base):
     if f.lower().endswith('.dll'): shutil.copy(os.path.join(base,f),d)
 shutil.copy(sys.executable,exe); E2=dict(os.environ,PYTHONHOME=base)
-s=Srv(env={'STONY_GUARD':'1'}); print('SEC démarré',s.start); time.sleep(12)
+s=Srv(env={'STONY_GUARD':'1'}); ps('(Get-Process -Id %d).PriorityClass="Normal"'%s.p.pid); print('SEC démarré',s.start); time.sleep(12)
 st=lambda:s.j('GET','/api/relief'); print('SEC au calme',{k:st().get(k) for k in('on','watching','active','lowered','log')})
 u0=ps("(Get-Process -Id %d).CPU"%s.p.pid); time.sleep(30); u1=ps("(Get-Process -Id %d).CPU"%s.p.pid); print('SEC coût de la garde et du serveur au repos (s de processeur en 30 s)',u0,u1)
 n=os.cpu_count(); hogs=[subprocess.Popen([exe,'-c','while 1: pass'],env=E2,creationflags=0x20) for _ in range(n)]; t=time.time(); a=None
 while time.time()-t<150:
-    x=st()
+    x=st(); er=x.get('_code')
+    if er: print('SEC réponse en échec',er)
     if x.get('active') and x.get('lowered'): a=time.time()-t; break
     time.sleep(1)
 print('SEC saturé -> action en',a,'s',x.get('lowered'),[l['text'] for l in x.get('log',[])][:2]); q="(Get-Process GrosCalcul -EA 0|%{$_.PriorityClass}) -join ','"
@@ -25,8 +26,19 @@ while time.time()-t<240:
 print('SEC calme -> remis en',r,'s',ps(q),[l['text'] for l in x.get('log',[])][:3]); hogs[0].kill()
 gel=subprocess.Popen(['powershell','-NoProfile','-Command','Add-Type -AssemblyName System.Windows.Forms;$f=New-Object Windows.Forms.Form;$f.Text="Fenetre bloquee";$f.Show();1..60|%{[Windows.Forms.Application]::DoEvents();Start-Sleep -m 100};[Threading.Thread]::Sleep(45000);1..30|%{[Windows.Forms.Application]::DoEvents();Start-Sleep -m 100};$f.Close()'])
 t=time.time(); vu=None
+import ctypes; from ctypes import wintypes as W
+u=ctypes.WinDLL('user32'); u.GetTopWindow.restype=u.GetWindow.restype=W.HWND; u.GetWindow.argtypes=[W.HWND,W.UINT]; u.GetTopWindow.argtypes=[W.HWND]
+def fen():
+    o=[];h=u.GetTopWindow(None)
+    while h:
+        if u.IsWindowVisible(W.HWND(h)):
+            b=ctypes.create_unicode_buffer(80);c=ctypes.create_unicode_buffer(80);u.GetWindowTextW(W.HWND(h),b,80);u.GetClassNameW(W.HWND(h),c,80);p=W.DWORD();u.GetWindowThreadProcessId(W.HWND(h),ctypes.byref(p));o.append((b.value,c.value,p.value,bool(u.IsHungAppWindow(W.HWND(h)))))
+        h=u.GetWindow(h,2)
+    return o
+nf=0
 while time.time()-t<75:
     x=st()
+    if time.time()-t>20*(nf+1): nf+=1; print('SEC fenêtres',gel.pid,fen()[:12],{k:x.get(k) for k in('hung','watching','_code')})
     if x.get('hung') and vu is None: vu=(time.time()-t,x['hung'])
     time.sleep(1)
 print('SEC programme bloqué vu',vu); print('SEC journal',[ (l['kind'],l['text']) for l in st().get('log',[])][:8])
