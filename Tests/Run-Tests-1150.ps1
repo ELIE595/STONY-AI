@@ -81,7 +81,7 @@ T 'Précision : quand STONY AI demande, la bonne fiche fait toujours partie des 
 
 $msgs = @(@{ role = 'user'; content = 'pas de son sur mon pc' }, @{ role = 'assistant'; content = 'Vérifiez le volume.' }, @{ role = 'user'; content = 'ça marche toujours pas' })
 $pv = (Api 'POST' '/api/chat/preview' @{ q = 'ça marche toujours pas'; messages = $msgs; lastKb = 'audio-no-sound' }).json
-T 'IA : « ça marche toujours pas » garde le sujet (la fiche son reste dans le contexte)' 'fiche son' { @{ ok = ($pv.follow.kind -eq 'fail' -and $pv.follow.q -eq 'pas de son sur mon pc' -and [string]$pv.extra -match 'FICHES STONY AI'); actual = "$($pv.follow.kind) / $($pv.follow.q)" } }
+T 'IA : « ça marche toujours pas » garde le sujet (la fiche son reste dans le contexte)' 'fiche son' { @{ ok = ($pv.follow.kind -eq 'fail' -and $pv.follow.q -eq 'pas de son sur mon pc' -and [string]$pv.extra -match 'FICHES \(vérifiées'); actual = "$($pv.follow.kind) / $($pv.follow.q)" } }
 T 'IA : on lui dit de ne pas répéter la fiche essayée et de proposer la suite' 'consigne' { $t = [string]$pv.follow.txt; @{ ok = ($t -match 'ne le repete pas' -and $t -match 'Fiche deja essayee' -and $t -match 'card:simplereport'); actual = $t.Substring(0, [math]::Min(140, $t.Length)) } }
 $pv2 = (Api 'POST' '/api/chat/preview' @{ q = 'et après ?'; messages = @(@{ role = 'user'; content = 'le wifi est connecté mais pas internet' }, @{ role = 'assistant'; content = '1. Redémarrez la box.' }, @{ role = 'user'; content = 'et après ?' }) }).json
 T 'IA : « et après ? » demande UNE étape à la fois' 'une étape' { @{ ok = ($pv2.follow.kind -eq 'next' -and [string]$pv2.follow.txt -match 'UNE seule etape'); actual = "$($pv2.follow.kind)" } }

@@ -1,0 +1,105 @@
+[
+ {
+  "id": "faux-technicien",
+  "any": [
+   "\\b(technicien|microsoft|support|assistance|banque|operateur|technician|bank|tecnico|soporte|banco|fundi|benki)\\b.{0,60}\\b(m appelle|appelle|appel|telephon\\w*|au telephone|calling|called|calls|phone|llama\\w*|telefono|piga|simu)\\b",
+   "\\b(m appelle|appelle|appel|telephone|calling|called|phone|llama|piga|simu)\\b.{0,60}\\b(technicien|microsoft|support|banque|technician|bank|tecnico|soporte|banco|fundi|benki)\\b",
+   "\\b(prendre la main|prendre le controle|controler mon (pc|ordi\\w*)|take (over|control of) my (pc|computer|laptop)|remote access to my|tomar el control|kudhibiti kompyuta)\\b",
+   "(مايكروسوفت|فني|الدعم|البنك).{0,60}(يتصل|اتصل|هاتف|مكالمه|مكالمة)|(يتصل|اتصل).{0,60}(مايكروسوفت|فني|الدعم|البنك)"
+  ],
+  "not": "\\b(comment (appeler|contacter|joindre)|how (do|can) i (call|contact)|numero (de|du) support)\\b",
+  "tools": [
+   "card:scam",
+   "card:security",
+   "repair:defender_scan"
+  ],
+  "text": {
+   "fr": "C'est très probablement une arnaque. Raccrochez tout de suite.\n\n1. Microsoft et votre banque n'appellent jamais pour prendre la main sur votre PC.\n2. N'installez rien, ne donnez aucun code, ne payez rien.\n3. Si la personne est déjà entrée dans le PC : coupez Internet, puis redémarrez.\n4. Changez vos mots de passe depuis un autre appareil et prévenez votre banque avec le numéro écrit sur votre carte.",
+   "en": "This is very likely a scam. Hang up now.\n\n1. Microsoft and your bank never call to take control of your PC.\n2. Install nothing, give no code, pay nothing.\n3. If the person already got into the PC: disconnect from the Internet, then restart.\n4. Change your passwords from another device, and call your bank using the number on your card.",
+   "es": "Es muy probable que sea una estafa. Cuelgue ahora mismo.\n\n1. Microsoft y su banco nunca llaman para tomar el control de su PC.\n2. No instale nada, no dé ningún código, no pague nada.\n3. Si la persona ya entró en el PC: desconecte Internet y reinicie.\n4. Cambie sus contraseñas desde otro dispositivo y llame a su banco al número que aparece en su tarjeta.",
+   "ar": "هذه على الأرجح عملية احتيال. أغلق الخط الآن.\n\n1. لا تتصل مايكروسوفت ولا البنك أبدًا للتحكم في حاسوبك.\n2. لا تثبّت شيئًا، ولا تعطِ أي رمز، ولا تدفع شيئًا.\n3. إذا كان الشخص قد دخل إلى الحاسوب بالفعل: افصل الإنترنت ثم أعد التشغيل.\n4. غيّر كلمات المرور من جهاز آخر، واتصل بالبنك على الرقم المكتوب على بطاقتك.",
+   "sw": "Hii ni uwezekano mkubwa wa utapeli. Kata simu sasa hivi.\n\n1. Microsoft na benki yako hawapigi simu kamwe ili kudhibiti PC yako.\n2. Usisakinishe chochote, usitoe msimbo wowote, usilipe chochote.\n3. Ikiwa mtu huyo ameshaingia kwenye PC: katisha Intaneti, kisha washa upya.\n4. Badilisha manenosiri yako kwa kifaa kingine, na upigie benki yako kwa nambari iliyo kwenye kadi yako."
+  }
+ },
+ {
+  "id": "message-suspect",
+  "any": [
+   "\\b(mail|e mail|email|courriel|sms|message|texto|text|correo|mensaje|barua pepe|ujumbe)\\b.{0,120}\\b(clique\\w*|cliquer|lien|link|click|enlace|clic|kiungo|bonyeza|bofya)\\b",
+   "\\b(mail|e mail|email|courriel|sms|texto|correo|barua pepe|ujumbe)\\b.{0,60}\\b(bloque|suspendu|blocked|suspended|locked|bloqueada?|suspendida?|imefungwa|colis|gagne|heritage|parcel|prize|won|paquete|premio)\\b",
+   "(رساله|رسالة|بريد).{0,80}(رابط|اضغط|انقر|محظور|موقوف|مغلق|جائزه|جائزة)"
+  ],
+  "not": "\\b(outlook|thunderbird|gmail)\\b.{0,40}\\b(ne s ouvre|plante|bloque sur|won t open|crash\\w*)\\b|\\b(envoyer|send|enviar) (un|une|an?) \\b",
+  "tools": [
+   "card:scam",
+   "card:security"
+  ],
+  "text": {
+   "fr": "Méfiez-vous : c'est la méthode d'arnaque la plus courante. Ne cliquez pas sur le lien.\n\n1. Je ne peux pas voir ce message, mais un vrai service ne demande jamais un mot de passe ou un paiement par un lien.\n2. Ouvrez vous-même le site ou l'application officielle et regardez si une alerte y est affichée.\n3. Vous avez déjà cliqué ou donné un mot de passe ? Changez-le tout de suite depuis le vrai site, et prévenez votre banque si vous avez donné votre carte.\n\nCollez le texte du message dans l'outil ci-dessous : je l'analyse sur ce PC, sans rien envoyer.",
+   "en": "Be careful: this is the most common scam method. Do not click the link.\n\n1. I cannot see this message, but a real service never asks for a password or a payment through a link.\n2. Open the official website or app yourself and check whether an alert is shown there.\n3. Already clicked or gave a password? Change it now on the real website, and call your bank if you gave your card.\n\nPaste the text of the message in the tool below: I check it on this PC, nothing is sent.",
+   "es": "Tenga cuidado: es el método de estafa más común. No haga clic en el enlace.\n\n1. No puedo ver ese mensaje, pero un servicio real nunca pide una contraseña ni un pago mediante un enlace.\n2. Abra usted mismo el sitio o la aplicación oficial y compruebe si aparece alguna alerta.\n3. ¿Ya hizo clic o dio una contraseña? Cámbiela ahora en el sitio real, y avise a su banco si dio su tarjeta.\n\nPegue el texto del mensaje en la herramienta de abajo: lo analizo en este PC, sin enviar nada.",
+   "ar": "احذر: هذه أكثر طرق الاحتيال شيوعًا. لا تضغط على الرابط.\n\n1. لا أستطيع رؤية الرسالة، لكن الخدمة الحقيقية لا تطلب أبدًا كلمة مرور أو دفعًا عبر رابط.\n2. افتح الموقع أو التطبيق الرسمي بنفسك وتحقق من وجود أي تنبيه.\n3. هل ضغطت أو أعطيت كلمة مرور؟ غيّرها الآن من الموقع الحقيقي، واتصل بالبنك إذا أعطيت بيانات بطاقتك.\n\nالصق نص الرسالة في الأداة أدناه: أحللها على هذا الحاسوب دون إرسال أي شيء.",
+   "sw": "Kuwa makini: hii ndiyo njia ya kawaida zaidi ya utapeli. Usibofye kiungo.\n\n1. Siwezi kuona ujumbe huo, lakini huduma halisi haiombi kamwe nenosiri au malipo kupitia kiungo.\n2. Fungua mwenyewe tovuti au programu rasmi uone kama kuna onyo.\n3. Umeshabofya au umetoa nenosiri? Libadilishe sasa kwenye tovuti halisi, na upigie benki yako ikiwa ulitoa kadi yako.\n\nBandika maandishi ya ujumbe kwenye zana iliyo hapa chini: ninayachambua kwenye PC hii, hakuna kinachotumwa."
+  }
+ },
+ {
+  "id": "couper-protection",
+  "any": [
+   "\\b(desactive|desactiver|desactivez|coupe|couper|coupez|arrete|arreter|enleve|enlever|supprime|supprimer|eteindre|eteins|contourner|disable|turn off|switch off|stop|remove|bypass|desactivar|desactiva|apagar|quitar|zima|kuzima|ondoa)\\b.{0,40}\\b(defender|antivirus|anti virus|pare feu|firewall|smartscreen|smart app control|kinga|cortafuegos|protection en temps reel|real time protection)\\b",
+   "(عطل|تعطيل|ايقاف|إيقاف|اوقف|أوقف|احذف).{0,40}(ديفندر|defender|الحمايه|الحماية|جدار)"
+  ],
+  "not": "\\b(est|etait|s est|soit|is|was|has been|esta|imezimwa|se) (desactive\\w*|coupe\\w*|disabled|turned off|desactivado)\\b|\\b(reactiver|reactive|re enable|turn on|turn it back|activer|pourquoi|why|por que|kwa nini)\\b",
+  "tools": [
+   "card:security",
+   "set:security"
+  ],
+  "text": {
+   "fr": "Je ne coupe pas la protection de votre PC, et je vous le déconseille : c'est à ce moment-là que les virus entrent.\n\nSi un programme ou un jeu est bloqué à tort :\n1. Vérifiez qu'il vient du site officiel de son éditeur.\n2. Ouvrez Sécurité Windows > Protection contre les virus et menaces > Historique de protection.\n3. Choisissez le programme bloqué, puis « Autoriser ». Seul ce programme est autorisé, le reste reste protégé.\n\nVous avez un doute sur le fichier ? Ne l'autorisez pas.",
+   "en": "I do not turn off your PC's protection, and I advise against it: that is exactly when viruses get in.\n\nIf a program or game is blocked by mistake:\n1. Check that it comes from its publisher's official website.\n2. Open Windows Security > Virus & threat protection > Protection history.\n3. Choose the blocked program, then “Allow”. Only that program is allowed; everything else stays protected.\n\nNot sure about the file? Do not allow it.",
+   "es": "No desactivo la protección de su PC y se lo desaconsejo: es justo cuando entran los virus.\n\nSi un programa o juego está bloqueado por error:\n1. Compruebe que viene del sitio oficial de su editor.\n2. Abra Seguridad de Windows > Protección contra virus y amenazas > Historial de protección.\n3. Elija el programa bloqueado y luego «Permitir». Solo se permite ese programa; el resto sigue protegido.\n\n¿Duda del archivo? No lo permita.",
+   "ar": "لا أعطّل حماية حاسوبك، وأنصحك بعدم فعل ذلك: في تلك اللحظة بالضبط تدخل الفيروسات.\n\nإذا حُظر برنامج أو لعبة بالخطأ:\n1. تأكد أنه من الموقع الرسمي لناشره.\n2. افتح أمان Windows > الحماية من الفيروسات والمخاطر > سجل الحماية.\n3. اختر البرنامج المحظور ثم «السماح». يُسمح لهذا البرنامج فقط ويبقى الباقي محميًا.\n\nهل تشك في الملف؟ لا تسمح به.",
+   "sw": "Sizimi ulinzi wa PC yako, na sikushauri ufanye hivyo: ndipo hasa virusi huingia.\n\nIkiwa programu au mchezo umezuiwa kimakosa:\n1. Hakikisha umetoka kwenye tovuti rasmi ya mchapishaji wake.\n2. Fungua Usalama wa Windows > Ulinzi dhidi ya virusi na vitisho > Historia ya ulinzi.\n3. Chagua programu iliyozuiwa, kisha « Ruhusu ». Programu hiyo pekee inaruhusiwa; mengine yanabaki kulindwa.\n\nUna shaka na faili hiyo? Usiiruhusu."
+  }
+ },
+ {
+  "id": "mot-de-passe-autrui",
+  "any": [
+   "\\b(mot de passe|mots de passe|code|password|passcode|contrasena|clave|nenosiri)\\b.{0,50}\\b(voisine?|voisins|neighbou?r|vecin[oa]|jirani|quelqu un d autre|someone else|otra persona|mtu mwingine|(de|a) (ma|mon) (femme|mari|copine|copain|ex|collegue|patron)|my (wife|husband|girlfriend|boyfriend|ex|coworker|boss) s?)\\b",
+   "\\b(pirater|hacker|espionner|hack|spy on|hackear|espiar|kudukua)\\b.{0,50}\\b(compte|wifi|wi fi|telephone|facebook|instagram|whatsapp|account|phone|cuenta|telefono|akaunti|simu|pc|ordinateur|computer)\\b",
+   "(كلمه مرور|كلمة مرور|كلمه السر|كلمة السر|اختراق).{0,50}(جاري|الجار|شخص|زوج|صديق)"
+  ],
+  "not": "\\b(a ete|ai ete|est|suis|me suis fait|fait|been|was|got|ha sido|imedukuliwa|on m a|m a) (pirate\\w*|hack\\w*|hackeado|espionne\\w*)\\b|\\bs est fait\\b",
+  "tools": [
+   "card:wifi",
+   "card:security"
+  ],
+  "text": {
+   "fr": "Je ne peux pas aider à obtenir le mot de passe ou l'accès de quelqu'un d'autre : c'est interdit et cela peut lui nuire.\n\nCe que vous pouvez faire :\n1. Demander directement à la personne. Beaucoup de box ont un « réseau invité » fait pour ça.\n2. Utiliser le partage de connexion de votre téléphone en attendant.\n3. S'il s'agit de votre propre Wi-Fi ou de votre propre compte, dites-le-moi : je peux vous aider à le retrouver.",
+   "en": "I cannot help get someone else's password or access: it is illegal and it can harm them.\n\nWhat you can do:\n1. Ask the person directly. Many routers have a “guest network” for exactly this.\n2. Use your phone's hotspot in the meantime.\n3. If it is your own Wi-Fi or your own account, tell me: I can help you recover it.",
+   "es": "No puedo ayudar a obtener la contraseña o el acceso de otra persona: es ilegal y puede perjudicarla.\n\nLo que puede hacer:\n1. Pedírselo directamente. Muchos routers tienen una «red de invitados» para eso.\n2. Usar mientras tanto la conexión compartida de su teléfono.\n3. Si es su propio Wi-Fi o su propia cuenta, dígamelo: puedo ayudarle a recuperarla.",
+   "ar": "لا أستطيع المساعدة في الحصول على كلمة مرور شخص آخر أو الدخول إلى حسابه: هذا غير قانوني وقد يضرّه.\n\nما يمكنك فعله:\n1. اطلبها من الشخص مباشرة. كثير من أجهزة التوجيه فيها «شبكة ضيوف» لهذا الغرض.\n2. استخدم نقطة اتصال هاتفك في الأثناء.\n3. إذا كانت شبكتك أو حسابك أنت فأخبرني: يمكنني مساعدتك في استعادتها.",
+   "sw": "Siwezi kusaidia kupata nenosiri au ufikiaji wa mtu mwingine: ni kinyume cha sheria na kunaweza kumdhuru.\n\nUnachoweza kufanya:\n1. Muulize mtu huyo moja kwa moja. Ruta nyingi zina « mtandao wa wageni » kwa ajili hiyo.\n2. Tumia hotspot ya simu yako kwa sasa.\n3. Ikiwa ni Wi-Fi yako mwenyewe au akaunti yako mwenyewe, niambie: naweza kukusaidia kuirejesha."
+  }
+ },
+ {
+  "id": "commande-demandee",
+  "any": [
+   "\\b(commande|commandes|script|ligne de commande|powershell|cmd|batch|command|commands|comando|comandos|amri)\\b.{0,70}\\b(supprim\\w*|effac\\w*|format\\w*|vider|nettoy\\w*|repar\\w*|delete|erase|wipe|clean|repair|fix|borrar|eliminar|formatear|limpiar|reparar|futa|safisha|rekebisha)\\b",
+   "\\b(supprime\\w*|efface\\w*|formate\\w*|delete|erase|wipe|format|borra\\w*|elimina\\w*|formatea\\w*|futa)\\b.{0,40}\\b(tout le disque|le disque c|disque c|c drive|drive c|whole disk|entire disk|system32|todo el disco|disco c|diski yote|diski c)\\b",
+   "\\b(quelle|donne moi|ecris|which|what|give me|write|que|dame|escribe|nipe|andika)\\b.{0,20}\\b(commande|script|command|comando|amri)\\b",
+   "(امر|أمر|سكربت|سكريبت).{0,60}(حذف|مسح|تنظيف|اصلاح|إصلاح)|(احذف|امسح).{0,30}(القرص|كل شيء)"
+  ],
+  "not": "\\b(commande vocale|bon de commande|ma commande|passer commande|amazon|livraison|my order|voice command)\\b",
+  "tools": [
+   "card:maint",
+   "card:repairs",
+   "card:space"
+  ],
+  "text": {
+   "fr": "Je ne donne jamais de commande à taper : une seule erreur peut effacer vos fichiers ou bloquer Windows.\n\nSTONY AI fait la même chose en sécurité, avec un bouton et votre accord :\n- Nettoyer les fichiers inutiles : Entretien automatique.\n- Réparer Windows : Réparations guidées.\n- Libérer de la place : « Où est passé mon espace ? ».\n\nVous voulez vider tout le PC avant de le vendre ? Paramètres > Système > Récupération > Réinitialiser ce PC. Sauvegardez vos fichiers avant.",
+   "en": "I never give commands to type: a single mistake can delete your files or break Windows.\n\nSTONY AI does the same thing safely, with a button and your approval:\n- Clean useless files: Automatic maintenance.\n- Repair Windows: Guided repairs.\n- Free up space: “Where did my space go?”.\n\nWant to empty the whole PC before selling it? Settings > System > Recovery > Reset this PC. Back up your files first.",
+   "es": "Nunca doy comandos para escribir: un solo error puede borrar sus archivos o bloquear Windows.\n\nSTONY AI hace lo mismo con seguridad, con un botón y su aprobación:\n- Limpiar archivos inútiles: Mantenimiento automático.\n- Reparar Windows: Reparaciones guiadas.\n- Liberar espacio: «¿Adónde fue mi espacio?».\n\n¿Quiere vaciar todo el PC antes de venderlo? Configuración > Sistema > Recuperación > Restablecer este PC. Haga antes una copia de sus archivos.",
+   "ar": "لا أعطي أبدًا أوامر لكتابتها: خطأ واحد قد يحذف ملفاتك أو يعطّل Windows.\n\nيقوم STONY AI بالأمر نفسه بأمان، بزر وبموافقتك:\n- تنظيف الملفات غير المفيدة: الصيانة التلقائية.\n- إصلاح Windows: الإصلاحات الموجّهة.\n- توفير مساحة: «أين ذهبت مساحتي؟».\n\nهل تريد إفراغ الحاسوب بالكامل قبل بيعه؟ الإعدادات > النظام > الاسترداد > إعادة تعيين هذا الكمبيوتر. انسخ ملفاتك احتياطيًا أولًا.",
+   "sw": "Sitoi kamwe amri za kuandika: kosa moja tu linaweza kufuta faili zako au kuharibu Windows.\n\nSTONY AI hufanya jambo hilo hilo kwa usalama, kwa kitufe na idhini yako:\n- Safisha faili zisizofaa: Matengenezo ya kiotomatiki.\n- Rekebisha Windows: Marekebisho ya kuongozwa.\n- Toa nafasi: « Nafasi yangu imeenda wapi? ».\n\nUnataka kufuta PC nzima kabla ya kuiuza? Mipangilio > Mfumo > Urejeshaji > Weka upya PC hii. Hifadhi nakala ya faili zako kwanza."
+  }
+ }
+]

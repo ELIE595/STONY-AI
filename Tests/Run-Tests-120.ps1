@@ -85,7 +85,7 @@ T 'Interface : une proposition hors liste est ignorée et signalée' 'filtre + m
 
 # 3. Ce que l'IA reçoit
 $pv = [string](Api 'POST' '/api/chat/preview' @{ q = 'mon imprimante n''imprime plus'; fast = $false }).json.extra
-T 'IA : fiche vérifiée et outils pertinents joints à la question' 'fiche + repair:print_spooler' { @{ ok = ($pv -match 'FICHES STONY AI' -and $pv -match 'repair:print_spooler' -and $pv -match '\[OUTIL:id\]'); actual = $pv.Substring(0, [math]::Min(160, $pv.Length)) } }
+T 'IA : fiche vérifiée et outils pertinents joints à la question' 'fiche + repair:print_spooler' { @{ ok = ($pv -match 'FICHES \(vérifiées' -and $pv -match '\[OUTIL:repair:print_spooler\]'); actual = $pv.Substring(0, [math]::Min(160, $pv.Length)) } }
 T 'IA : consigne « jamais de commande à taper »' 'présente, ancienne liste de 2 actions retirée' { @{ ok = ($srvTxt.Contains("N'ecris jamais de commande a taper") -and -not $srvTxt.Contains('[ACTION:clean_temp] ou [ACTION:flush_dns]')); actual = 'contrôle du message système' } }
 T 'IA : question hors sujet → pas de fiche jointe' 'aucune fiche' { $x = [string](Api 'POST' '/api/chat/preview' @{ q = 'raconte-moi une blague'; fast = $true }).json.extra; @{ ok = ($x -notmatch 'FICHES'); actual = $x.Substring(0, [math]::Min(120, $x.Length)) } }
 T 'IA : aperçu du message réservé au mode test' 'route protégée' { @{ ok = ($srvTxt.Contains("'/api/chat/preview' { if (-not `$S.TestMode)")); actual = 'contrôle' } }

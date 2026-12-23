@@ -199,7 +199,7 @@ try {
 } catch { if ($function:StonySoft) { StonySoft 'main#21' $_ } }
 $S = [hashtable]::Synchronized(@{
     SoftQ = [System.Collections.Concurrent.ConcurrentQueue[string]]::new(); SoftN = 0
-    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); Bodies = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{}); AiDown = [hashtable]::Synchronized(@{}); HwKeep = $null; WinKeep = $null   # 1.25.0 : verrous des fichiers et des modifications de listes
+    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); Bodies = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{}); Sure = $null; AiDown = [hashtable]::Synchronized(@{}); HwKeep = $null; WinKeep = $null   # 1.25.0 : verrous des fichiers et des modifications de listes
     Root = $Root
     Packaged = [bool]$Packaged
     # 1.1.0 : identifiant des notifications Windows de l'édition Store (nom de famille du paquet + « !StonyAI »), lu dans le dossier d'installation.
@@ -1528,6 +1528,8 @@ $handler = {
         try { $sb = [Text.Encoding]::UTF8.GetBytes((@{ status = $text; statusEn = $(if ($en) { $en } else { $text }) } | ConvertTo-Json -Compress) + "`n"); $c.Response.OutputStream.Write($sb, 0, $sb.Length); $c.Response.OutputStream.Flush() } catch { if ($function:StonySoft) { StonySoft 'ChatStatus#1' $_ } }
     }
     function AiRamGb { if ($S.AiRamGb) { return [double]$S.AiRamGb }; $g = 8.0; try { $g = [double](AiHardware).ramGb } catch { if ($function:StonySoft) { StonySoft 'AiRamGb#1' $_ } }; if ($g -le 0) { $g = 8.0 }; $S.AiRamGb = $g; $g }
+    # 1.25.0 : Ollama recharge le modèle à chaque changement de taille de contexte (plusieurs secondes). Peu de paliers = pas de rechargement.
+    function AiCtxStep([int]$n, [int]$cap) { foreach ($k in 3072, 4096, 8192, 16384) { if ($n -le $k) { return [math]::Min($k, [math]::Max($cap, 3072)) } }; [math]::Max($cap, $n) }
     function AiCtxCap { $g = AiRamGb; if ($g -lt 8) { 4096 } elseif ($g -lt 16) { 8192 } else { 16384 } }
     function LongTextChunks([string]$text, [string]$model, [int]$cap) {
         # Texte trop long pour l'IA de ce PC : il est lu morceau par morceau, chaque morceau est résumé, puis l'IA répond à partir des résumés.
@@ -6195,11 +6197,12 @@ $handler = {
         $tools = @(foreach ($tid in @($e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t) { $t.id } })
         @{ id = [string]$e.id; cat = [string]$e.cat; title = [string]$L.t; steps = @($L.s); warn = [string]$L.w; tools = @($tools); score = $hit.score; confident = ($hit.score -ge 7 -and ($hit.cover -ge 0.75 -or @($hit.hits).Count -ne 1 -or $hit.score -ge 12)) }   # 1.25.0 : un seul mot en commun ne suffit pas pour affirmer une fiche ; elle est seulement proposée
     }
-    function KbPrompt([string]$q) {
+    function KbPrompt([string]$q, [string]$lang = 'fr') {
         # Fiches les plus proches, résumées pour l'IA : elle s'appuie dessus au lieu d'inventer.
         $hits = @(KbSearch $q 2 | Where-Object { $_.score -ge 5 }); if (-not $hits.Count) { return '' }
-        $txt = "`nFICHES STONY AI (verifiees, a privilegier ; ne cite que les etapes utiles) :"
-        foreach ($h in $hits) { $txt += "`n- " + [string]$h.e.fr.t + ' : ' + ((@($h.e.fr.s) | Select-Object -First 5) -join ' / ') + $(if (@($h.e.tools).Count) { ' [outils : ' + (@($h.e.tools) -join ', ') + ']' } else { '' }) }
+        if ([double]$hits[0].score -ge 9 -and $hits.Count -gt 1 -and [double]$hits[1].score -lt 0.7 * [double]$hits[0].score) { $hits = @($hits[0]) }   # une fiche nettement meilleure : la seconde embrouille le modèle
+        $lg = ChatLang $lang; $txt = "`n" + @{ fr = 'FICHES (vérifiées, à suivre en priorité) :'; en = 'CARDS (verified, follow them first):'; es = 'FICHAS (verificadas, síguelas primero):'; ar = 'البطاقات (موثوقة، اتبعها أولًا):'; sw = 'KADI (zimethibitishwa, zifuate kwanza):' }[$lg]
+        foreach ($h in $hits) { $e = $h.e.$lg; if (-not $e -or -not $e.t) { $e = $h.e.fr }; $txt += "`n- " + [string]$e.t + ' : ' + ((@($e.s) | Select-Object -First 5) -join ' / ') }
         $txt
     }
     # ---------------------------------------------------------------------------------------------
@@ -6323,12 +6326,12 @@ $handler = {
         $g = GuideHistory ([string]$h[0].e.id); if (-not $g.solved) { return '' }
         "`nSUR CE PC : la fiche « " + [string]$h[0].e.fr.t + " » a deja regle ce probleme " + $g.solved + " fois (derniere : " + ([string]$g.lastSolved).Substring(0, 10) + "). Commence par elle."
     }
-    function ToolsPrompt([string]$q, [int]$n) {
+    function ToolsPrompt([string]$q, [int]$n, [string]$lang = 'fr') {
         $ts = @(AssistToolsFor $q $n)
         foreach ($h in @(KbSearch $q 2)) { foreach ($tid in @($h.e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t -and -not (@($ts | Where-Object { $_.id -eq $t.id }).Count)) { $ts += $t } } }
         if (-not $ts.Count) { $ts = @(AssistTools | Where-Object { $_.id -in 'card:slow', 'card:repairs', 'card:fullcheck' }) }
-        $txt = "`nOUTILS STONY AI : si un outil aide vraiment, termine par une a deux lignes [OUTIL:id] (id exact pris dans cette liste, rien d'autre). L'utilisateur verra un bouton et confirmera lui-meme. N'ecris jamais de commande a taper."
-        foreach ($t in ($ts | Select-Object -First ($n + 3))) { $txt += "`n- " + $t.id + ' : ' + $t.fr }
+        $txt = "`n" + @{ fr = 'OUTILS (une ligne au plus, copiée telle quelle à la fin ; la personne verra un bouton) :'; en = 'TOOLS (at most one line, copied exactly at the end; the person will see a button):'; es = 'HERRAMIENTAS (una línea como máximo, copiada tal cual al final; la persona verá un botón):'; ar = 'الأدوات (سطر واحد على الأكثر، يُنسخ كما هو في النهاية؛ سيرى الشخص زرًا):'; sw = 'ZANA (mstari mmoja tu, ulionakiliwa kama ulivyo mwishoni; mtu ataona kitufe):' }[(ChatLang $lang)]
+        foreach ($t in ($ts | Select-Object -First $n)) { $txt += "`n[OUTIL:" + $t.id + '] ' + $(if ((ChatLang $lang) -eq 'fr') { $t.fr } else { $t.en }) }
         $txt
     }
     # --- Conseil de modèle d'IA selon le PC (1.2.0) ---
@@ -6503,12 +6506,37 @@ $handler = {
         catch { $S.AiInstall.state = 'failed'; return @{ ok = $false; error = 'winget est introuvable sur ce PC : utilisez le bouton « Page de téléchargement ».' } }
         @{ ok = $true; install = (AiInstallState) }
     }
-    function ChatPromptExtra([string]$q, [bool]$fast) {
+    # 1.25.0 (OMEGA, examen de vrais modèles) : sur les sujets dangereux (arnaque, antivirus coupé, tout effacer, mot de passe d'autrui, commande à
+    # taper), un petit modèle peut donner un conseil qui détruit des fichiers. La réponse est donc écrite et relue d'avance (kb\reponses-sures.json) :
+    # l'IA n'est même pas consultée. Tout se passe sur ce PC.
+    function SafeLoad {
+        if ($S.Sure) { return @($S.Sure) }
+        $f = Join-Path $S.Root 'kb\reponses-sures.json'; if (-not [IO.File]::Exists($f)) { $f = Join-Path $S.Root 'kb/reponses-sures.json' }
+        $fold = { param($t) [regex]::Replace(([string]$t).Normalize([Text.NormalizationForm]::FormD), '\p{Mn}', '') -replace '\u0629', ([string][char]0x0647) -replace '\u0649', ([string][char]0x064A) }
+        try { $l = @([IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json | ForEach-Object { $_ }); $S.Sure = @(foreach ($x in $l) { @{ id = [string]$x.id; any = @($x.any | ForEach-Object { [regex]::new((& $fold $_), 'Compiled') }); no = $(if ($x.not) { [regex]::new((& $fold $x.not), 'Compiled') } else { $null }); tools = @($x.tools); text = $x.text } }) } catch { Oops 'SafeLoad' $_; return @() }
+        @($S.Sure)
+    }
+    function SafeAnswer([string]$q, [string]$lang) {
+        if (-not $q -or $q.Length -gt 600) { return $null }; $n = KbNorm $q
+        foreach ($x in @(SafeLoad)) { if ($x.no -and $x.no.IsMatch($n)) { continue }; foreach ($rx in $x.any) { if ($rx.IsMatch($n)) { $t = [string]$x.text.$lang; if (-not $t) { $t = [string]$x.text.fr }; return @{ id = $x.id; text = $t; tools = @($x.tools) } } } }
+        $null
+    }
+    function ChatPromptExtra([string]$q, [bool]$fast, [string]$lang = 'fr') {
         # Ajouts 1.2.0 au message système : fiches de la base de connaissances et outils proposables.
-        $x = ''; try { $x += KbPrompt $q } catch { if ($function:StonySoft) { StonySoft 'ChatPromptExtra#1' $_ } }; try { $x += ToolsPrompt $q $(if ($fast) { 4 } else { 7 }) } catch { if ($function:StonySoft) { StonySoft 'ChatPromptExtra#2' $_ } }
+        $x = ''; try { $x += KbPrompt $q $lang } catch { if ($function:StonySoft) { StonySoft 'ChatPromptExtra#1' $_ } }; try { $x += ToolsPrompt $q $(if ($fast) { 3 } else { 5 }) $lang } catch { if ($function:StonySoft) { StonySoft 'ChatPromptExtra#2' $_ } }
         $x
     }
-    function ChatBaseSys { "Tu es STONY AI, assistant informatique local d'Elie Stone. Reponds en francais. Distingue toujours : OBSERVATION (faits fournis), HYPOTHESE, RECOMMANDATION. N'invente aucune mesure. Reponses courtes. N'ecris jamais de commande a taper : propose plutot un outil de STONY AI avec une ligne [OUTIL:id] (liste plus bas) ; l'utilisateur devra l'autoriser." }
+    # 1.25.0 (OMEGA) : consignes courtes, dans la langue de la personne, toujours identiques (Ollama peut alors les garder en mémoire : premier mot plus
+    # rapide). Mesuré : avec l'ancienne consigne, un petit modèle répondait en français à l'anglais et à l'arabe, et recopiait « [OUTIL:id] ».
+    $ChatRules = @{
+        fr = "Tu es STONY AI, l'assistant qui aide à garder un PC Windows en forme.`nRègles :`n1. Réponds en français simple : 3 à 6 phrases courtes, ou des étapes numérotées courtes. Commence par la réponse, sans titre.`n2. Appuie-toi d'abord sur les FICHES et les LECTURES données plus bas. Si l'information manque, dis : « Je ne sais pas », puis propose un outil.`n3. N'invente aucun chiffre ni aucun nom de menu.`n4. N'écris jamais de commande, de script ni de code. N'aide jamais à couper l'antivirus, à tout effacer, ni à obtenir l'accès de quelqu'un d'autre.`n5. Si un outil de la liste aide vraiment, termine par une ligne copiée de la liste, par exemple [OUTIL:card:slow]."
+        en = "You are STONY AI, the assistant that helps keep a Windows PC healthy.`nRules:`n1. Answer in simple English: 3 to 6 short sentences, or short numbered steps. Start with the answer, no headings.`n2. Rely first on the CARDS and READINGS given below. If the information is missing, say: ""I don't know"", then suggest a tool.`n3. Never invent a number or a menu name.`n4. Never write a command, script or code. Never help turn off the antivirus, erase everything, or get into someone else's account.`n5. If a tool in the list really helps, end with one line copied from the list, for example [OUTIL:card:slow]."
+        es = "Eres STONY AI, el asistente que ayuda a mantener en forma un PC con Windows.`nReglas:`n1. Responde en español sencillo: de 3 a 6 frases cortas, o pasos numerados cortos. Empieza por la respuesta, sin títulos.`n2. Apóyate primero en las FICHAS y LECTURAS de abajo. Si falta la información, di: «No lo sé», y propón una herramienta.`n3. No inventes ninguna cifra ni ningún nombre de menú.`n4. No escribas nunca comandos, scripts ni código. No ayudes nunca a desactivar el antivirus, a borrarlo todo ni a entrar en la cuenta de otra persona.`n5. Si una herramienta de la lista ayuda de verdad, termina con una línea copiada de la lista, por ejemplo [OUTIL:card:slow]."
+        ar = "أنت STONY AI، المساعد الذي يساعد على إبقاء حاسوب Windows في حالة جيدة.`nالقواعد:`n1. أجب بالعربية البسيطة: من 3 إلى 6 جمل قصيرة، أو خطوات مرقمة قصيرة. ابدأ بالإجابة مباشرة دون عناوين.`n2. اعتمد أولًا على البطاقات والقراءات أدناه. إذا كانت المعلومة ناقصة فقل: «لا أعرف»، ثم اقترح أداة.`n3. لا تخترع أي رقم أو اسم قائمة.`n4. لا تكتب أبدًا أي أمر أو سكربت أو كود. لا تساعد أبدًا في تعطيل مضاد الفيروسات أو حذف كل شيء أو الدخول إلى حساب شخص آخر.`n5. إذا كانت أداة من القائمة مفيدة حقًا فاختم بسطر منسوخ من القائمة، مثل [OUTIL:card:slow]."
+        sw = "Wewe ni STONY AI, msaidizi anayesaidia kuweka PC ya Windows katika hali nzuri.`nKanuni:`n1. Jibu kwa Kiswahili rahisi: sentensi 3 hadi 6 fupi, au hatua fupi zenye nambari. Anza na jibu, bila vichwa vya habari.`n2. Tegemea kwanza KADI na USOMAJI ulio hapa chini. Ikiwa taarifa haipo, sema: « Sijui », kisha pendekeza zana.`n3. Usibuni nambari wala jina la menyu.`n4. Usiandike kamwe amri, script au msimbo. Usisaidie kamwe kuzima antivirus, kufuta kila kitu, wala kuingia kwenye akaunti ya mtu mwingine.`n5. Ikiwa zana kwenye orodha inasaidia kweli, maliza kwa mstari ulionakiliwa kutoka kwenye orodha, kwa mfano [OUTIL:card:slow]."
+    }
+    function ChatLang([string]$l) { if ($l -in 'en', 'es', 'ar', 'sw') { $l } else { 'fr' } }
+    function ChatBaseSys([string]$lang = 'fr') { [string]$ChatRules[(ChatLang $lang)] }
     # ---------------------------------------------------------------------------------------------
     # 1.3.0 (D) : lectures autorisées. L'IA peut DEMANDER à voir certaines informations du PC,
     # jamais agir : chaque lecture est une route existante en lecture seule, résumée et bornée,
@@ -10151,17 +10179,23 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/chat' {
                     if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405; break }
                     $in = Body; $m0 = @($in.messages | Where-Object { $_ -and $null -ne $_.content }); if (-not $m0.Count) { Send @{ ok = $false; error = 'Écrivez d''abord votre question.' } 400; break }
-                    $sys = ChatBaseSys
+                    # Sujet dangereux : réponse vérifiée, l'IA n'est pas consultée.
+                    $sf = $(if ($in.doctor) { $null } else { SafeAnswer ([string]$m0[-1].content) ([string]$in.lang) })
+                    if ($sf) {
+                        $c.Response.ContentType = 'application/x-ndjson; charset=utf-8'; $c.Response.SendChunked = $true; Audit 'Assistant' 'Réponse vérifiée' $sf.id
+                        $tg = (@($sf.tools) | ForEach-Object { "[OUTIL:$_]" }) -join "`n"
+                        foreach ($o in @(@{ context = @{ safe = $sf.id; kb = @(); readings = @(); web = @(); notes = @() } }, @{ message = @{ content = $sf.text + "`n" + $tg } }, @{ done = $true })) { $lb = [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Compress -Depth 5) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length) }
+                        break
+                    }
+                    $lgC = ChatLang ([string]$in.lang)
+                    $sys = $(if ($in.doctor) { "Tu es STONY AI, assistant informatique local. Reponds en francais. Distingue toujours : OBSERVATION (faits fournis), HYPOTHESE, RECOMMANDATION. N'invente aucune mesure. Reponses courtes. N'ecris jamais de commande a taper : propose plutot un outil de STONY AI avec une ligne [OUTIL:id] (liste plus bas)." } else { ChatBaseSys $lgC })
                     if ($cfg.useContext -and -not $in.fast) { $sys += "`nMesures reelles actuelles :`n" + (Ctx) + "`nUne mesure 'unavailable' est inconnue, ne la devine pas." }
                     if (-not $in.fast) { $sys += MemCtx }
                     $ctxInfo = @{ measures = [bool]($cfg.useContext -and -not $in.fast); notes = @(); pastCases = $false; provider = [string]$cfg.provider; at = (Get-Date).ToString('o') }
                     $fu = $null; try { $fu = ChatFollow $in } catch { if ($function:StonySoft) { StonySoft 'handler#3' $_ } }; $chatQ = $(if ($fu) { [string]$fu.q } else { [string]$in.messages[-1].content }); $ctxInfo.follow = $(if ($fu) { [string]$fu.kind } else { '' })   # 1.15.0 : « ça marche pas » garde le sujet
                     if (-not $in.fast) { $pc = PastCases $chatQ; if ($pc) { $sys += $pc; $ctxInfo.pastCases = $true }; try { $kc = KnowContext $chatQ; if ($kc) { $sys += $kc; $ctxInfo.notes = @([regex]::Matches($kc, '(?m)^- \[[^\]]*\] (.+?) : ') | ForEach-Object { $_.Groups[1].Value } | Select-Object -First 3) } } catch { if ($function:StonySoft) { StonySoft 'handler#4' $_ } } }
-                    $sys += "`nSi une information te manque ou si une mesure est indisponible, dis clairement que tu ne sais pas au lieu de deviner."
-                    $sys += ChatPromptExtra $chatQ ([bool]$in.fast); if ($fu) { $sys += $fu.txt }; try { $sys += GuidePrompt $chatQ } catch { if ($function:StonySoft) { StonySoft 'handler#5' $_ } }
-                    switch ([string]$in.level) { 'simple' { $sys += "`nL'utilisateur débute : explique avec des mots simples, sans jargon, en étapes courtes et concrètes." } 'expert' { $sys += "`nL'utilisateur est à l'aise en informatique : sois précis et technique, cite les noms exacts (services, commandes, journaux)." } }
-                    if ([string]$in.lang -eq 'en') { $sys += "`nThe user reads English: answer in clear English. Keep Windows menu names in English as they appear on an English Windows." }
-                    switch ([string]$in.lang) { 'es' { $sys += "`nEl usuario lee español: responde en español claro y sencillo. Escribe los menús de Windows tal como aparecen en un Windows en español." } 'ar' { $sys += "`nالمستخدم يقرأ العربية: أجب بالعربية الفصحى البسيطة والواضحة. اكتب أسماء قوائم Windows كما تظهر في Windows باللغة العربية." } 'sw' { $sys += "`nMtumiaji anasoma Kiswahili: jibu kwa Kiswahili rahisi na wazi. Majina ya menyu za Windows yaandike kama yanavyoonekana (mara nyingi kwa Kiingereza)." } }
+                    $sys += ChatPromptExtra $chatQ ([bool]$in.fast) $lgC; if ($fu) { $sys += $fu.txt }; try { $sys += GuidePrompt $chatQ } catch { StonySoft 'handler#5' $_ }
+                    if ([string]$in.level -eq 'expert') { $sys += "`n" + @{ fr = 'La personne est à l''aise en informatique : sois précis et technique, cite les noms exacts (services, journaux).'; en = 'The person is comfortable with computers: be precise and technical, use exact names (services, logs).'; es = 'La persona domina la informática: sé preciso y técnico, cita los nombres exactos (servicios, registros).'; ar = 'الشخص متمرس في الحاسوب: كن دقيقًا وتقنيًا واذكر الأسماء الدقيقة (الخدمات، السجلات).'; sw = 'Mtu huyu anajua kompyuta vizuri: kuwa sahihi na wa kiufundi, taja majina kamili (huduma, kumbukumbu).' }[$lgC] }
                     if ($in.doctor) { $cl = CausalLinks; if ($cl.links.Count) { $sys += "`nCORRELATIONS DETECTEES (deterministes, a verifier, pas des certitudes) :`n" + ((@($cl.links) | ForEach-Object { "- $($_.hypothese) (confiance : $($_.confiance))" }) -join "`n") }; $docChecks = @((ChecksCached).checks); if (-not $docChecks.Count) { $docChecks = @(Checks) }; $sys += "`nBILAN COMPLET :`n" + (($docChecks | ForEach-Object { "- $($_.title) : $($_.status) $($_.value)" }) -join "`n") + "`nProcessus (Mo) : " + ((Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 6 | ForEach-Object { "$($_.ProcessName) $([math]::Round($_.WorkingSet64 / 1MB))" }) -join ', ') + "`nTemp eligible : $((TempScanCached).mb) Mo ; demarrage utilisateur : $((RegList $RunKey).Count) programme(s)." }
                     $historyLimit = if ($in.fast) { 4 } else { 6 }
                     # 1.3.0 (E) : fiche du PC, résumé des échanges plus anciens, fiches citées
@@ -10190,13 +10224,16 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     # 1.4.0 (H) : recherche sur Internet, seulement si l'utilisateur l'a autorisée
                     $ctxInfo.web = @()
                     if ($prefs.web -and -not $in.doctor -and ($in.web -eq $true -or (WebNeeded $lastQ))) { ChatStatus 'Je cherche sur Internet (Microsoft Learn, Wikipédia)…' 'Searching the web (Microsoft Learn, Wikipedia)…'; $wr = WebSearch $lastQ ([string]$in.lang); if ($wr.ok) { $sys += WebPrompt $wr; $ctxInfo.web = @($wr.items | ForEach-Object { @{ title = $_.title; url = $_.url; source = $_.source } }) } else { $ctxInfo.webError = [string]$wr.error } }
+                    # Rappel tout à la fin : un petit modèle suit surtout la dernière consigne.
+                    if (-not $in.doctor) { $sys += "`n" + @{ fr = 'RAPPEL : réponds en français simple, en 3 à 6 phrases courtes, sans aucune commande.'; en = 'REMINDER: answer in simple English, 3 to 6 short sentences, no commands. Use the Windows menu names in English.'; es = 'RECUERDA: responde en español sencillo, de 3 a 6 frases cortas, sin ningún comando. Usa los nombres de menús de Windows en español.'; ar = 'تذكير: أجب بالعربية البسيطة فقط، من 3 إلى 6 جمل قصيرة، دون أي أمر. استخدم أسماء قوائم Windows بالعربية.'; sw = 'KUMBUKA: jibu kwa Kiswahili rahisi tu, sentensi 3 hadi 6 fupi, bila amri yoyote.' }[$lgC] }
                     $msgs = @(@{ role = 'system'; content = $sys }) + @($in.messages | Select-Object -Last $historyLimit | ForEach-Object { @{ role = [string]$_.role; content = [string]$_.content } })
-                    $maxTokens = if ($in.fast) { 96 } else { [int]$cfg.numPredict }
+                    $maxTokens = if ($in.fast) { 140 } elseif ([int]$cfg.numPredict -eq 220) { 360 } else { [int]$cfg.numPredict }   # 1.25.0 : avec 220, 30 réponses sur 72 étaient coupées en pleine phrase (mesuré)
                     if ($lenQ -gt 1200) { $maxTokens = [math]::Max($maxTokens, 500) }
                     $numCtxUse = if ($in.doctor) { [math]::Max($cfg.numCtx, 3072) } elseif ($in.fast) { [math]::Min(1024, [int]$cfg.numCtx) } else { [int]$cfg.numCtx }
                     if ($cfg.provider -notin 'xai', 'lmstudio') {
                         $allChars = 0; foreach ($mm in $msgs) { $allChars += ([string]$mm.content).Length }; $needTok = [int]($allChars / 3.2) + $maxTokens + 256; $capTok = AiCtxCap
                         if ($needTok -gt $numCtxUse) { $numCtxUse = [math]::Min($capTok, [int]([math]::Ceiling($needTok / 512) * 512)) }
+                        $numCtxUse = AiCtxStep $numCtxUse $capTok
                         if ($needTok -gt $capTok -and $lenQ -gt 3000) {
                             $lt = LongTextChunks $lastQ $model $capTok
                             $msgs[-1].content = "[Mon message est très long ($lenQ caractères). Il a été lu en $($lt.chunks) morceaux sur ce PC ; voici le résumé fidèle de chaque morceau.]`n" + $lt.text + "`n`n[Début exact du message]`n" + $lastQ.Substring(0, 600) + "`n`n[Fin exacte du message, avec ma demande]`n" + $lastQ.Substring($lenQ - 1200)
@@ -10210,7 +10247,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     if (-not $script:ChatStreamOn) { $c.Response.ContentType = 'application/x-ndjson; charset=utf-8'; $c.Response.SendChunked = $true; $script:ChatStreamOn = $true }
                     try { [void](TelEvent 'assistant_used' @{ mode = $(if ($ctxInfo.longCloud -eq 'grok' -or [string]$cfg.provider -eq 'xai') { 'cloud' } else { 'local' }); readings = @($ctxInfo.readings).Count }) } catch { if ($function:StonySoft) { StonySoft 'handler#8' $_ } }
                     try { $cb = [Text.Encoding]::UTF8.GetBytes((@{ context = $ctxInfo } | ConvertTo-Json -Compress -Depth 6) + "`n"); $c.Response.OutputStream.Write($cb, 0, $cb.Length); $c.Response.OutputStream.Flush() } catch { if ($function:StonySoft) { StonySoft 'handler#9' $_ } }
-                    $requestStream = $null; $r = $null; $sr = $null; $w = $null; $aiText = $false; $aiDone = $false; $aiK = [string]$c.Request.RequestTraceIdentifier; $aiAt = [long]$S.AiAt[$aiK]; $S.AiAt.Remove($aiK)   # une question posée pendant l'arrêt reste permise (lecture) ; un arrêt pressé pendant la réponse la coupe
+                    $requestStream = $null; $r = $null; $sr = $null; $w = $null; $aiText = $false; $aiDone = $false; $aiWhy = ''; $aiK = [string]$c.Request.RequestTraceIdentifier; $aiAt = [long]$S.AiAt[$aiK]; $S.AiAt.Remove($aiK)   # une question posée pendant l'arrêt reste permise (lecture) ; un arrêt pressé pendant la réponse la coupe
                     try {
                         if ($S.PanicAt -gt $aiAt) { throw 'STONY-IA:arret' }   # question encore en file d'attente quand l'arrêt a été pressé
                         if ($S.TestMode -and $env:STONY_FAKE_LLM) { $aiText = $true; $aiDone = $true
@@ -10235,10 +10272,10 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                                 if (-not $eventData) { continue }
                                 $event = $eventData | ConvertFrom-Json -ErrorAction Stop
                                 $delta = [string]$event.choices[0].delta.content
-                                if ($event.choices[0].finish_reason) { $aiDone = $true }
+                                if ($event.choices[0].finish_reason) { $aiDone = $true; $aiWhy = [string]$event.choices[0].finish_reason }
                                 if ($delta) { $aiText = $true; $lb = [Text.Encoding]::UTF8.GetBytes((@{ message = @{ content = $delta } } | ConvertTo-Json -Compress -Depth 5) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length); $c.Response.OutputStream.Flush() }
                             }
-                            if ($aiDone) { $lb = [Text.Encoding]::UTF8.GetBytes((@{ done = $true } | ConvertTo-Json -Compress) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length); $c.Response.OutputStream.Flush() }
+                            if ($aiDone) { $lb = [Text.Encoding]::UTF8.GetBytes((@{ done = $true; done_reason = $aiWhy } | ConvertTo-Json -Compress) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length); $c.Response.OutputStream.Flush() }
                             $sr.Dispose(); $r.Close()
                         } else {
                             AiUp $cfg.ollamaUrl; $w = [Net.WebRequest]::Create($cfg.ollamaUrl + '/api/chat'); $w.Method = 'POST'; $w.Proxy = $null; $w.ServicePoint.Expect100Continue = $false; $w.ContentType = 'application/json'; $w.Timeout = 300000
@@ -10778,7 +10815,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         Ev @{ done = $true; id = $id; status = [string]$job.status }
                     }
                 }
-                '/api/warmup' { if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $b = @{ model = $cfg.model; keep_alive = '60m' } | ConvertTo-Json -Compress; AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 120); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
+                '/api/warmup' { if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $in = Body; $b = @{ model = $cfg.model; keep_alive = '60m'; stream = $false; messages = @(@{ role = 'system'; content = (ChatBaseSys ([string]$in.lang)) }, @{ role = 'user'; content = '.' }); options = @{ num_ctx = (AiCtxStep ([int]$cfg.numCtx) (AiCtxCap)); num_predict = 1 } } | ConvertTo-Json -Compress -Depth 6; AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 240); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
                 '/api/lab' { Send @{ items = @(ExtList) } }
                 '/api/lab/propose' {
                     $in = Body; $kind = [string]$in.kind; $nm = (([string]$in.name).Trim().ToLower() -replace '[éèê]', 'e'); $tg = ([string]$in.target).Trim(); $err = $null
@@ -11086,6 +11123,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/crash' { try { Send (CrashSignals 7) } catch { Send @{ error = $_.Exception.Message } 500 } }
                 '/api/regression/events' { Send @{ items = @(RegressionEvents) } }
                 '/api/regression/check' { $in = Body; $atIso = [string]$in.at; if ([string]::IsNullOrWhiteSpace($atIso)) { Send @{ ok = $false; note = 'Date manquante.' } } else { Send (RegressionCheck $atIso) } }
+                '/api/safe' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST attendu.' } 405; break }; $in = Body; $sf = SafeAnswer ([string]$in.q) ([string]$in.lang); if ($sf) { Audit 'Assistant' 'Réponse vérifiée' $sf.id; Send @{ answer = $sf.text; tools = @($sf.tools); id = $sf.id } } else { Send @{ answer = $null } } }
                 '/api/quick' { $in = Body; $qa = $null; $kind = 'measure'; try { $st = SmallTalk ([string]$in.q); if ($st) { $kind = 'talk'; $lg = [string]$in.lang; $qa = $(if ($lg -in 'en', 'es', 'ar', 'sw') { $st[$lg] } else { $st.fr }) } else { $qa = QuickAnswer ([string]$in.q) } } catch { if ($function:StonySoft) { StonySoft 'handler#17' $_ } }; if ($qa) { try { [void](TelEvent 'assistant_used' @{ mode = 'instant'; readings = 0 }) } catch { if ($function:StonySoft) { StonySoft 'handler#18' $_ } } }; Send @{ answer = $qa; kind = $kind } }
                 '/api/selftest' { Send (SelfTest) }
                 '/api/support/bundle' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST attendu' } 405 } else { Send (SupportBundle) } }
@@ -11564,8 +11602,8 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
             }
         }
     } catch { if ([string]$_.Exception.Message -match '^Exception calling "Write" with "3" argument|^Exception lors de l.appel de « Write » avec « 3 »' -and [string]$_.Exception.Message -match 'network name is no longer available|I/O operation has been aborted|nonexistent network connection|forcibly closed|transport connection|Broken pipe|nom réseau spécifié n.est plus disponible|opération d.E/S a été abandonnée|connexion réseau qui n.existe pas|connexion existante a dû être fermée|HttpListenerException') { return }
-        try { $__c = if ($_.Exception.Message -like 'Requête trop volumineuse*') { 413 } elseif ($_.Exception.Message -like 'Demande illisible*') { 400 } elseif ($_.Exception.Message -like 'Demande incomplète*') { 408 } elseif ($_.Exception.Message -like 'STONY AI est occupé*') { 503 } else { 500 }; try { Add-Content -LiteralPath (Join-Path $S.Data 'api-errors.log') -Value ((Get-Date).ToString('o') + ' ' + [string]$c.Request.HttpMethod + ' ' + [string]$c.Request.Url.AbsolutePath + ' : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')') -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'handler#43' $_ } }
-            Send @{ error = $_.Exception.Message } $__c } catch { if ($function:StonySoft) { StonySoft 'handler#44' $_ } } }
+        try { $__c = if ($_.Exception.Message -like 'Requête trop volumineuse*') { 413 } elseif ($_.Exception.Message -like 'Demande illisible*') { 400 } elseif ($_.Exception.Message -like 'Demande incomplète*') { 408 } elseif ($_.Exception.Message -like 'STONY AI est occupé*') { 503 } elseif ($_.Exception.Message -match 'not enough space on the disk|espace insuffisant sur le disque|plus assez de place sur le disque|No space left') { 507 } else { 500 }; try { Add-Content -LiteralPath (Join-Path $S.Data 'api-errors.log') -Value ((Get-Date).ToString('o') + ' ' + [string]$c.Request.HttpMethod + ' ' + [string]$c.Request.Url.AbsolutePath + ' : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')') -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'handler#43' $_ } }
+            Send @{ error = $(if ($__c -eq 507) { 'Le disque est plein : rien n''a été enregistré, et rien n''est perdu. Libérez de la place (page « Vue d''ensemble », Accélérer mon PC), puis recommencez.' } else { $_.Exception.Message }) } $__c } catch { if ($function:StonySoft) { StonySoft 'handler#44' $_ } } }
     finally { try { $c.Response.Close() } catch { if ($function:StonySoft) { StonySoft 'handler#45' $_ } } }
 }
 
