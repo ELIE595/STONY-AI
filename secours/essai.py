@@ -42,6 +42,8 @@ while time.time()-t<75:
     if x.get('hung') and vu is None: vu=(time.time()-t,x['hung'])
     time.sleep(1)
 print('SEC programme bloqué vu',vu); print('SEC journal',[ (l['kind'],l['text']) for l in st().get('log',[])][:8])
+nt=ctypes.WinDLL('ntdll'); k=ctypes.WinDLL('kernel32'); k.OpenProcess.restype=W.HANDLE; hp=W.HANDLE(k.OpenProcess(0x0800,False,s.p.pid)); nt.NtSuspendProcess(hp); time.sleep(15); nt.NtResumeProcess(hp); time.sleep(12)
+print('SEC gel de 15 s noté',[l['text'] for l in st().get('log',[]) if l['kind']=='gel'])
 gel.kill(); print('SEC vivant',s.alive()); 
 for f in ('errors.log','soft-errors.log'):
     p=s.sd+'/'+f

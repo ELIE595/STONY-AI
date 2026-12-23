@@ -10989,7 +10989,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         if ($steps.Count -gt 0 -and $questions.Count -eq 0 -and @($plan.steps).Count -le 12) { $n = [guid]::NewGuid().ToString('N'); $S.Pending[$n] = @{ kind = 'mission'; task = $task; summary = $summary; steps = $steps; exp = (Get-Date).AddSeconds(600) } }
                         Audit 'Mission' 'Planifiée' ($task.Substring(0, [math]::Min(80, $task.Length)))
                         Send @{ nonce = $n; summary = $summary; steps = @($steps | ForEach-Object { @{ tool = $_.tool; why = $_.why; risk = $_.risk; level = $_.level; reversible = $_.reversible; target = $_.target } }); rejected = @($rej); questions = @($questions); unsupported = @($unsupported); access = @($access) }
-                    } catch { Send @{ error = 'Planification impossible : ' + $_.Exception.Message } 500 }
+                    } catch { $pm = [string]$_.Exception.Message; Oops 'MissionPlan' $_; Send @{ error = $(if ($pm -match 'Invalid object|Invalid JSON|JSON|Unterminated|Bad JSON|Conversion from JSON|\(\d+\): \{') { 'L''IA de ce PC n''a pas réussi à préparer ce plan. Demandez une chose plus simple, ou choisissez un modèle plus fort dans Réglages.' } else { 'Planification impossible : ' + $pm }) } 500 }
                 }
                 '/api/mission/run' {
                     $in = Body; $key = [string]$in.nonce; $pd = $S.Pending[$key]; if ($pd) { $S.Pending.Remove($key) }
