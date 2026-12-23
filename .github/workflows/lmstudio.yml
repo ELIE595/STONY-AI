@@ -4,7 +4,7 @@ jobs:
   lm:
     name: lm
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 50
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
