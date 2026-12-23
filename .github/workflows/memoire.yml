@@ -5,12 +5,15 @@ jobs:
     name: ${{ matrix.v }}
     runs-on: windows-latest
     timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { v: [E] } }
+    strategy: { fail-fast: false, matrix: { v: [A126, B, C, H] } }
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
+      - shell: powershell
+        if: matrix.v == 'B'
+        run: .\memoire\comparer.ps1
       - shell: cmd
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File memoire\comparer.ps1 && python -u memoire/etapes.py
+        run: python -u memoire/reel.py ${{ matrix.v }}

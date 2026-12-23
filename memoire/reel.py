@@ -7,7 +7,7 @@ d=APP+'_v'; shutil.copytree(APP,d,ignore=shutil.ignore_patterns('.git','attaques
 if v=='A126': open(d+'/ui/index.html','wb').write(git('ui/index.html')); src=git('StonyAI.ps1').decode('utf-8-sig')
 else: src=open(d+'/StonyAI.ps1',encoding='utf-8-sig').read()
 if v!='A126' and v!='B': 
-    a="-gt 40MB) { try {"; assert a in src; src=src.replace(a,"-gt 40000MB) { try {")
+    a="-gt 40MB) { try {"; assert a in src; src=src.replace(a,"-gt %s) { try {"%({"H":"100MB"}.get(v,"40000MB")))
 a="$S.GuardAt = Get-Date; $n++;"; assert src.count(a)==1
 src=src.replace(a,a+" if ($n % 20 -eq 1) { [IO.File]::AppendAllText($env:STONY_MEMLOG, ('gere=' + [int]([GC]::GetTotalMemory($false)/1MB) + ' gc=' + [GC]::CollectionCount(0) + '/' + [GC]::CollectionCount(1) + '/' + [GC]::CollectionCount(2) + ' ')) };")
 open(d+'/StonyAI.ps1','w',encoding='utf-8-sig',newline='').write(src)

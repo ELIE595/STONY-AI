@@ -2650,7 +2650,7 @@ $handler = {
     $OutF = Join-Path $S.Data 'outages.jsonl'
     function NetState {
         if ($S.TestMode -and $env:STONY_FAKE_NET_STATEFILE) { if (Test-Path -LiteralPath $env:STONY_FAKE_NET_STATEFILE) { return ([string](Get-Content -LiteralPath $env:STONY_FAKE_NET_STATEFILE -Raw)).Trim() }; return 'ok' }
-        try { $p = @(Get-NetConnectionProfile -ErrorAction Stop); if (-not $p.Count) { return 'nonetwork' }; if (@($p | Where-Object { [string]$_.IPv4Connectivity -eq 'Internet' -or [string]$_.IPv6Connectivity -eq 'Internet' }).Count) { return 'ok' }; return 'nointernet' } catch { if ($function:StonySoft) { StonySoft 'NetState#1' $_ } }
+        try { $p = @(RdProfiles); if (-not $p.Count) { return 'nonetwork' }; if (@($p | Where-Object { [string]$_.IPv4Connectivity -eq 'Internet' -or [string]$_.IPv6Connectivity -eq 'Internet' }).Count) { return 'ok' }; return 'nointernet' } catch { if ($function:StonySoft) { StonySoft 'NetState#1' $_ } }
         if (-not [Net.NetworkInformation.NetworkInterface]::GetIsNetworkAvailable()) { return 'nonetwork' }; 'ok'
     }
     function OutageTick {
@@ -2832,6 +2832,9 @@ $handler = {
     function RdFirewall { @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetFirewallProfile -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ Name = ([string]$_.InstanceID).Split('|')[-1]; Enabled = ([int]$_.Enabled -eq 1); DefaultInboundAction = (RdWord $_.DefaultInboundAction @{ 0 = 'NotConfigured'; 2 = 'Allow'; 4 = 'Block' }) } }) }
     function RdNet([bool]$physical) { @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop | Where-Object { -not $_.Hidden -and [int]$_.InterfaceOperationalStatus -eq 1 -and (-not $physical -or $_.ConnectorPresent) } | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; InterfaceDescription = [string]$_.InterfaceDescription; InterfaceGuid = [string]$_.InterfaceGuid } }) }
     function RdTasks { @(Get-CimInstance -Namespace root/Microsoft/Windows/TaskScheduler -ClassName MSFT_ScheduledTask -ErrorAction Stop | ForEach-Object { $_ | Add-Member -NotePropertyName StateText -NotePropertyValue (RdWord $_.State @{ 0 = 'Unknown'; 1 = 'Disabled'; 2 = 'Queued'; 3 = 'Ready'; 4 = 'Running' }) -Force -PassThru }) }
+    function RdProfiles { $c = @{ 0 = 'Disconnected'; 1 = 'NoTraffic'; 2 = 'Subnet'; 3 = 'LocalNetwork'; 4 = 'Internet' }; @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetConnectionProfile -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; IPv4Connectivity = (RdWord $_.IPv4Connectivity $c); IPv6Connectivity = (RdWord $_.IPv6Connectivity $c) } }) }
+    function RdIpv6Off { @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapterBindingSettingData -ErrorAction Stop | Where-Object { $_.ComponentID -eq 'ms_tcpip6' -and -not $_.Enabled } | ForEach-Object { [string]$_.Name }) }
+    function RdListen { @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetTCPConnection -Filter 'State=2' -ErrorAction Stop) }
     function RdPnp { @(Get-CimInstance -ClassName Win32_PnPEntity -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ Class = [string]$_.PNPClass; FriendlyName = [string]$_.Name; InstanceId = [string]$_.PNPDeviceID; Status = [string]$_.Status; Present = [bool]$_.Present } }) }
     function AfFake([string]$n) { if ($S.TestMode) { [Environment]::GetEnvironmentVariable('STONY_FAKE_' + $n) } else { $null } }
     function AfEvCount([string]$prov, [int[]]$ids, [int]$days) { try { @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = $prov; Id = $ids; StartTime = (Get-Date).AddDays(-$days) } -MaxEvents 50 -ErrorAction Stop).Count } catch { 0 } }
@@ -3041,8 +3044,8 @@ $handler = {
         $la = MaintLocalAppData; if ($la) { $o += (Join-Path $la 'EpicGamesLauncher\Saved\webcache'), (Join-Path $la 'EpicGamesLauncher\Saved\webcache_4147'), (Join-Path $la 'EpicGamesLauncher\Saved\webcache_4430') }
         @($o | Where-Object { Test-Path -LiteralPath $_ }) }
     function AfStorageSense { $v = AfFake 'STORAGESENSE'; if ($null -ne $v) { return ($v -eq '1') }; [int](AfReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' '01') -eq 1 }
-    function AfIpv6Off { $v = AfFake 'IPV6OFF'; if ($null -ne $v) { return [string]$v }; try { @(Get-NetAdapterBinding -ComponentID ms_tcpip6 -ErrorAction Stop | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Name }) -join ', ' } catch { '' } }
-    function AfGhostDevs { $v = AfFake 'GHOSTDEVS'; if ($null -ne $v) { return [int]$v }; try { @(RdPnp | Where-Object { -not $_.Present -and [string]$_.Class -in 'DiskDrive', 'WPD', 'Volume', 'PrintQueue', 'Printer' }).Count } catch { 0 } }
+    function AfIpv6Off { $v = AfFake 'IPV6OFF'; if ($null -ne $v) { return [string]$v }; try { @(RdIpv6Off) -join ', ' } catch { '' } }
+    function AfGhostDevs { $v = AfFake 'GHOSTDEVS'; if ($null -ne $v) { return [int]$v }; try { @(Get-PnpDevice -ErrorAction Stop | Where-Object { -not $_.Present -and [string]$_.Class -in 'DiskDrive', 'WPD', 'Volume', 'PrintQueue', 'Printer' }).Count } catch { 0 } }
     function AfStoreUpd { $v = AfFake 'STOREUPD'; if ($null -ne $v) { return $v }; if ([int](AfReg 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore' 'AutoDownload') -eq 2) { return 'policy' }; $sv = AfSvc 'InstallService'; if ($sv -and [string]$sv.start -eq 'Disabled') { return 'svc' }; 'ok' }
     function AfOutlookBig { $v = AfJ 'OUTLOOKFILE'; if ($null -ne $v) { return $v }; $la = MaintLocalAppData; $docs = [Environment]::GetFolderPath('MyDocuments'); $big = $null
         foreach ($d in @((Join-Path $la 'Microsoft\Outlook'), (Join-Path $docs 'Outlook Files'), (Join-Path $docs 'Fichiers Outlook'))) { if (Test-Path -LiteralPath $d) { foreach ($f in @(Get-ChildItem -LiteralPath $d -File -Include '*.pst', '*.ost' -Recurse -ErrorAction SilentlyContinue)) { if (-not $big -or $f.Length -gt $big.Length) { $big = $f } } } }
@@ -8804,7 +8807,7 @@ $handler = {
     function ListenPorts {
         if ($S.TestMode -and $env:STONY_FAKE_PORTS) { return @($env:STONY_FAKE_PORTS | ConvertFrom-Json | ForEach-Object { @{ port = [int]$_.port; proc = [string]$_.proc } }) }
         $names = @{}; foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) { $names[$p.Id] = $p.ProcessName }
-        @(Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object { $_.LocalAddress -notin '127.0.0.1', '::1' } | ForEach-Object { @{ port = [int]$_.LocalPort; proc = [string]$names[[int]$_.OwningProcess] } } | Sort-Object { $_.port }, { $_.proc } -Unique)
+        @(RdListen | Where-Object { $_.LocalAddress -notin '127.0.0.1', '::1' } | ForEach-Object { @{ port = [int]$_.LocalPort; proc = [string]$names[[int]$_.OwningProcess] } } | Sort-Object { $_.port }, { $_.proc } -Unique)
     }
     function NewPorts {
         $cur = $null; try { $cur = @(ListenPorts) } catch { return @{ ok = $false; items = @(); note = 'Ports en écoute illisibles.' } }

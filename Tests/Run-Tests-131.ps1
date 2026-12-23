@@ -116,7 +116,7 @@ Api 'POST' '/api/assistant/prefs' @{ longCloud = $false } | Out-Null
 # 5. Vitesse de chaque requête : le script de traitement n'est plus relu à chaque appel
 $times = foreach ($k in 1..12) { (Quick 'merci').ms }; $med = @($times | Sort-Object)[6]
 T 'Vitesse : réponse médiane de l''API sous 400 ms (avant 1.3.1 : plus d''une seconde)' '< 400 ms' { @{ ok = ($med -lt 400); actual = "médiane $med ms ; mesures : $($times -join ', ')" } }
-T 'Vitesse : script de traitement préparé une fois par fil' 'StonyHandlerSb ou StonyInitSb (1.23.0)' { @{ ok = (($srvTxt.Contains('$global:StonyHandlerSb = [scriptblock]::Create($H)') -or ($srvTxt.Contains('$global:StonyInitSb') -and $srvTxt.Contains('$global:StonyRoutes'))) -and $srvTxt.Contains('AddScript($handlerBoot)')); actual = 'contrôle' } }
+T 'Vitesse : script de traitement préparé une fois par fil' 'StonyHandlerSb ou StonyReady (1.27.0)' { @{ ok = (($srvTxt.Contains('$global:StonyHandlerSb = [scriptblock]::Create($H)') -or ($srvTxt.Contains('$global:StonyReady') -and $srvTxt.Contains('$global:StonyRoutes'))) -and $srvTxt.Contains('AddScript($handlerBoot)')); actual = 'contrôle' } }
 
 # 5. Préchauffage et interface
 T 'IA gardée en mémoire 60 minutes' '60m, plus de 30m' { @{ ok = ($srvTxt.Contains("keep_alive = '60m'") -and -not $srvTxt.Contains("keep_alive = '30m'")); actual = 'contrôle' } }
