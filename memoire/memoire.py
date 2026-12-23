@@ -35,6 +35,4 @@ def vie(nom,texte):
         for _ in range(6): s.req('GET','/api/metrics'); time.sleep(10)
         pr('%d min après'%k)
     t=time.time(); s.req('GET','/api/repairs'); u=time.time(); [threading.Thread(target=lambda:s.req('GET','/api/repairs')).start() for _ in range(4)]; time.sleep(4); pr('réveil : %.0f ms'%((u-t)*1000)); s.kill(True)
-G=src.replace("% 100 -eq 99) { try { [GC]::Collect();","% 20 -eq 19) { try { [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect();"); assert G!=src
-C=G.replace("[void]$pool.SetMaxRunspaces(4); $pool.Open()","[void]$pool.SetMaxRunspaces(4); $pool.CleanupInterval = [TimeSpan]::FromSeconds(60); $pool.Open()"); assert C!=G
-vie('v126',git('96764b5')); vie('partage',src); vie('partage+GC',G); vie('partage+GC+fils',C)
+vie('v126',git('96764b5')); vie('v127',src)

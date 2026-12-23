@@ -367,7 +367,9 @@ $runner = {
     # Mesure (PowerShell 7, Linux) : 630 -> 595 Mo après 5 minutes. À confirmer sur Windows avec Outils\Mesurer-STONY-AI.ps1.
     try { [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect() } catch { $S.GcError = $_.Exception.Message }
     while (-not $S.Stop) {
-        if ([int]$maintTicks % 100 -eq 99) { try { [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect() } catch { $S.GcError = $_.Exception.Message } }
+        # 1.27.0 (mesuré sous Windows) : la mémoire est rendue une minute après un gros travail, pas à heure fixe. Un nettoyage inutile
+        # réveille toute la mémoire et empêche Windows de la reprendre quand STONY AI est au repos (285 Mo occupés au lieu de 147).
+        if ([int]$maintTicks % 20 -eq 19 -and ([GC]::GetTotalMemory($false) - [long]$S.GcBase) -gt 40MB) { try { [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect(); $S.GcBase = [GC]::GetTotalMemory($false) } catch { $S.GcError = $_.Exception.Message } }
         try {
             foreach ($id in @($S.Projects.Keys)) {
                 $p = $S.Projects[$id]
@@ -12034,7 +12036,7 @@ foreach ($fd in $handler.Ast.EndBlock.Statements) {
 $rtNames = @{}; $rk = 0; foreach ($k in $routeTexts.Keys) { $rk++; $rtNames[$k] = "StonyRoute$rk"; $defs["StonyRoute$rk"] = $routeTexts[$k] }
 if ($routeDefault) { $defs['StonyRouteAutre'] = $routeDefault }; $defs['StonyRequete'] = $handlerReq; $defs['StonyTables'] = 'param($S)' + $rest.ToString()
 foreach ($k in $defs.Keys) { $issH.Commands.Add([System.Management.Automation.Runspaces.SessionStateFunctionEntry]::new($k, $defs[$k])) }
-$pool = [runspacefactory]::CreateRunspacePool($issH); [void]$pool.SetMaxRunspaces(4); $pool.Open()   # 4 fils pour les demandes (avant : 6, dont 2 pris par les mesures et les tâches)
+$pool = [runspacefactory]::CreateRunspacePool($issH); [void]$pool.SetMaxRunspaces(4); $pool.CleanupInterval = [TimeSpan]::FromSeconds(60); $pool.Open()   # un fil inutile depuis une minute est fermé (rouvert en quelques millisecondes) ; 4 fils pour les demandes (avant : 6, dont 2 pris par les mesures et les tâches)
 # 1.25.0 (audit NF-002) : l'IA a ses propres fils (2 au plus). Une IA lente ne peut plus bloquer le reste de STONY AI.
 $aiPool = [runspacefactory]::CreateRunspacePool($issH); [void]$aiPool.SetMaxRunspaces(2); $aiPool.Open()
 $handlerBoot = 'param($c, $S, $RN) $rc = $c; if (-not $global:StonyReady) { . StonyTables $S; $global:StonyRoutes = @{}; foreach ($k in $RN.Keys) { $global:StonyRoutes[$k] = (Get-Item -LiteralPath ("function:" + $RN[$k])).ScriptBlock }; $global:StonyRouteDefault = $(if (Test-Path -LiteralPath "function:StonyRouteAutre") { ${function:StonyRouteAutre} } else { $null }); $global:StonyReady = $true }; StonyRequete $rc $S'
