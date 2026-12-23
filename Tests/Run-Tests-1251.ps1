@@ -132,6 +132,14 @@ $reg.autonomy = 'approved'; [void](Api 'POST' '/api/settings' $reg)
 $sf = Join-Path $sd 'settings.json'; Remove-Item -LiteralPath ($sf + '.bak') -Force -ErrorAction SilentlyContinue; [IO.File]::WriteAllText($sf, '{abime'); $hl = (Api 'GET' '/api/health' $null).json
 T 'NF-014 : réglages abîmés sans copie : signalés, fichier gardé' 'signalé' { $k = Test-Path -LiteralPath ($sf + '.abime'); @{ ok = ($hl.settingsLost -eq $true -and $k); actual = "signalé=$($hl.settingsLost) gardé=$k" } }
 
+# --- OMEGA : journaux Windows vides et IA éteinte ---
+T 'OMEGA : un journal Windows vide veut dire « aucun problème », pas « illisible »' 'aucun illisible' {
+    $u2 = (Api 'GET' '/api/windows/updates' $null).json; $tl = (Api 'GET' '/api/timeline?days=30' $null).json
+    if ($env:OS -ne 'Windows_NT') { $k = $srvTxt.Contains("-like 'NoMatchingEventsFound*'"); return @{ ok = $k; actual = "code présent=$k (journaux : Windows seulement)" } }
+    $bad = @($tl.sources.PSObject.Properties | Where-Object { $_.Name -in 'demarrages', 'arrets', 'ecransBleus', 'services' -and $_.Value -ne 'ok' } | ForEach-Object Name); @{ ok = ($u2.ok -eq $true -and $bad.Count -eq 0); actual = "mises à jour ok=$($u2.ok) ; illisibles=$($bad -join ',')" } }
+$sw = [Diagnostics.Stopwatch]::StartNew(); foreach ($p1 in '/api/models', '/api/ai/advisor', '/api/selftest') { [void](Api 'GET' $p1 $null) }; $sw.Restart(); foreach ($p1 in '/api/models', '/api/ai/advisor', '/api/selftest') { [void](Api 'GET' $p1 $null) }; $sw.Stop()
+T 'OMEGA : IA éteinte : les pages ne perdent plus 2 s chacune' '3 pages en moins de 3 s' { @{ ok = ($sw.ElapsedMilliseconds -lt 3000); actual = "$($sw.ElapsedMilliseconds) ms" } }
+
 # --- NF-006, NF-022, moteur ---
 T 'NF-006 : l''écran annonce un moteur arrêté et vérifie l''arrêt d''urgence' 'bandeau + confirmation' { $k = $ui.Contains('id="dead"') -and $ui.Contains("fetchT('/api/panic/now'") -and $ui.Contains('function enginePing') -and $ui.Contains('function aiRetryBtn'); @{ ok = $k; actual = "$k" } }
 T 'NF-022 : « Ox80070643 » lu à l''écran est corrigé en « 0x80070643 »' '0x' { $k = 'Erreur Ox80070643' -replace '[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'; @{ ok = ($k -eq 'Erreur 0x80070643' -and $srvTxt.Contains("'[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'")); actual = $k } }

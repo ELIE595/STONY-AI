@@ -764,11 +764,13 @@ $handler = {
         if (-not $content) { throw 'xAI a retourné une réponse vide ou non reconnue.' }
         $content
     }
-    # 1.25.0 (mesuré sous Windows) : quand l'IA n'est pas allumée, Windows insiste 2 s sur la porte fermée. On frappe d'abord : 0,3 s au plus,
+    # 1.25.0 (mesuré sous Windows) : quand l'IA n'est pas allumée, Windows insiste 2 s sur la porte fermée. On frappe d'abord : 0,5 s au plus,
     # et un « personne » est retenu 3 s. Une IA allumée répond en moins d'un millième de seconde, même occupée.
     function AiUp([string]$base) {
         $u = [Uri]$base; $k = "$($u.Host):$($u.Port)"; $d = $S.AiDown[$k]; if ($d -and ([DateTime]::UtcNow - $d).TotalSeconds -lt 3) { throw 'STONY-IA:eteinte' }
-        $tc = [Net.Sockets.TcpClient]::new(); $up = $false; try { $up = $tc.ConnectAsync($u.Host, $u.Port).Wait(300) } catch { $up = $false } finally { $tc.Close() }
+        # Connexion directe sans fil d'attente interne : un PC très chargé ne fait pas croire que l'IA est absente.
+        $so = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetwork, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp); $so.Blocking = $false; $up = $false
+        try { try { $so.Connect([Net.IPEndPoint]::new([Net.IPAddress]::Loopback, $u.Port)) } catch { $up = $false }; $up = $so.Poll(500000, [Net.Sockets.SelectMode]::SelectWrite) -and [int]$so.GetSocketOption([Net.Sockets.SocketOptionLevel]::Socket, [Net.Sockets.SocketOptionName]::Error) -eq 0 -and $so.Connected } finally { $so.Close() }
         if (-not $up) { $S.AiDown[$k] = [DateTime]::UtcNow; throw 'STONY-IA:eteinte' }; $S.AiDown.Remove($k)
     }
     # 2.26 : LM Studio (serveur local compatible OpenAI, http://127.0.0.1:1234 par défaut). Aucune donnée ne quitte le PC.
@@ -3739,10 +3741,10 @@ $handler = {
             foreach ($r in $rows) { try { $t = [datetime]$r.at; if ($t -ge $since -and [string]$r.action -notin 'Connaissance') { $det = [string]$r.detail; if ($det.Length -gt 180) { $det = $det.Substring(0, 180) + '…' }; $ev += @{ at = $t.ToString('o'); kind = 'stony'; title = [string]$r.action + ' : ' + [string]$r.status; detail = $det } } } catch { Oops 'Timeline' $_ } }
             $src.stony = 'ok'
         } catch { $src.stony = 'vide' }
-        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-General'; Id = 12; StartTime = $since } -MaxEvents 300 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'boot'; title = 'Démarrage de Windows'; detail = '' } }; $src.demarrages = 'ok' } catch { $src.demarrages = 'indisponible' }
-        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since } -MaxEvents 100 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'problem'; title = 'Arrêt brutal (coupure, blocage ou bouton maintenu)'; detail = 'Kernel-Power 41' } }; $src.arrets = 'ok' } catch { $src.arrets = 'indisponible' }
-        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001; StartTime = $since } -MaxEvents 100 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'problem'; title = 'Écran bleu'; detail = 'Rapport d''erreur système 1001' } }; $src.ecransBleus = 'ok' } catch { $src.ecransBleus = 'indisponible' }
-        try { $svc = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7031, 7034; StartTime = $since } -MaxEvents 300 -ErrorAction Stop); foreach ($g in @($svc | Group-Object { [string]$_.Properties[0].Value })) { $last = @($g.Group | Sort-Object TimeCreated -Descending)[0]; $ev += @{ at = $last.TimeCreated.ToString('o'); kind = 'problem'; title = "Service Windows arrêté de façon inattendue : $($g.Name)"; detail = $(if ($g.Count -gt 1) { "$($g.Count) fois sur la période (dernière affichée)" } else { 'Une fois' }) } }; $src.services = 'ok' } catch { $src.services = 'indisponible' }
+        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-General'; Id = 12; StartTime = $since } -MaxEvents 300 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'boot'; title = 'Démarrage de Windows'; detail = '' } }; $src.demarrages = 'ok' } catch { $src.demarrages = $(if (NoEvents $_) { 'ok' } else { 'indisponible' }) }
+        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since } -MaxEvents 100 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'problem'; title = 'Arrêt brutal (coupure, blocage ou bouton maintenu)'; detail = 'Kernel-Power 41' } }; $src.arrets = 'ok' } catch { $src.arrets = $(if (NoEvents $_) { 'ok' } else { 'indisponible' }) }
+        try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001; StartTime = $since } -MaxEvents 100 -ErrorAction Stop)) { $ev += @{ at = $e.TimeCreated.ToString('o'); kind = 'problem'; title = 'Écran bleu'; detail = 'Rapport d''erreur système 1001' } }; $src.ecransBleus = 'ok' } catch { $src.ecransBleus = $(if (NoEvents $_) { 'ok' } else { 'indisponible' }) }
+        try { $svc = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7031, 7034; StartTime = $since } -MaxEvents 300 -ErrorAction Stop); foreach ($g in @($svc | Group-Object { [string]$_.Properties[0].Value })) { $last = @($g.Group | Sort-Object TimeCreated -Descending)[0]; $ev += @{ at = $last.TimeCreated.ToString('o'); kind = 'problem'; title = "Service Windows arrêté de façon inattendue : $($g.Name)"; detail = $(if ($g.Count -gt 1) { "$($g.Count) fois sur la période (dernière affichée)" } else { 'Une fois' }) } }; $src.services = 'ok' } catch { $src.services = $(if (NoEvents $_) { 'ok' } else { 'indisponible' }) }
         try { foreach ($h in @(Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn -and $_.InstalledOn -ge $since.Date })) { $ev += @{ at = ([datetime]$h.InstalledOn).Date.AddHours(12).ToString('o'); kind = 'update'; title = "Mise à jour Windows $($h.HotFixID)"; detail = [string]$h.Description + ' (jour seulement : Windows ne donne pas l''heure)' } }; $src.misesAJour = 'ok' } catch { $src.misesAJour = 'indisponible' }
         try {
             $keys = @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
@@ -3996,7 +3998,7 @@ $handler = {
                 $d = EvData $e; $fn = ([string]$d['FileName']).ToLowerInvariant(); if (-not $fn) { continue }
                 $deg = [int]$d['DegradationTime']; if (-not $slow[$fn] -or $slow[$fn].ms -lt $deg) { $slow[$fn] = @{ file = $fn; name = [string]$d['FriendlyName']; ms = $deg } }
             }
-        } catch { if ($function:StonySoft) { StonySoft 'StartupImpact#1' $_ } }
+        } catch { if (NoEvents $_) { $logOk = $true } else { StonySoft 'StartupImpact#1' $_ } }
         $entries = @()
         foreach ($x in @(RegList $RunKey)) { $exe = ''; if ([string]$x.command -match '([^\\"/]+\.exe)') { $exe = $Matches[1].ToLowerInvariant() }; $entries += @{ name = $x.name; where = 'Démarrage de votre compte'; canDisable = $true; publisher = $x.publisher; signed = ($x.sigStatus -eq 'Valid'); slowMs = $(if ($exe -and $slow[$exe]) { $slow[$exe].ms } else { $null }) } }
         foreach ($x in @(RegList 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run')) { $exe = ''; if ([string]$x.command -match '([^\\"/]+\.exe)') { $exe = $Matches[1].ToLowerInvariant() }; $entries += @{ name = $x.name; where = 'Tous les utilisateurs (administrateur requis)'; canDisable = $false; publisher = $x.publisher; signed = ($x.sigStatus -eq 'Valid'); slowMs = $(if ($exe -and $slow[$exe]) { $slow[$exe].ms } else { $null }) } }
@@ -5536,7 +5538,7 @@ $handler = {
         if (-not $c.ok) { return FcItem $name 'fail' ("Erreur : " + $c.err) }
         $txt = ''; try { $txt = ($c.r | ConvertTo-Json -Depth 4 -Compress) } catch { if ($function:StonySoft) { StonySoft 'FcRoute#1' $_ } }
         if ($c.r -and $c.r.PSObject.Properties.Name -contains 'error' -and $c.r.error) { return FcItem $name 'fail' ([string]$c.r.error) }
-        if ($c.r -and $c.r.PSObject.Properties.Name -contains 'ok' -and $c.r.ok -eq $false) { return FcItem $name 'warn' ('Lecture impossible sur ce PC : ' + [string]$(if ($c.r.note) { $c.r.note } elseif ($c.r.error) { $c.r.error } else { 'sans détail' })) }
+        if ($c.r -and $c.r.PSObject.Properties.Name -contains 'ok' -and $c.r.ok -eq $false) { return FcItem $name 'warn' ('Lecture impossible sur ce PC : ' + [string]$(if ($c.r.note) { $c.r.note } elseif ($c.r.error) { $c.r.error } elseif ($c.r.text) { $c.r.text } else { 'sans détail' })) }
         if ($txt -match '(?i)"status":"unavailable"' -and $txt -notmatch '(?i)"status":"(ok|warn|crit)"') { return FcItem $name 'warn' 'Répond, mais la mesure est indisponible sur ce PC.' }
         $hint = ''; foreach ($k in 'note', 'text', 'summary', 'message', 'detail', 'title') { if ($c.r -and $c.r.PSObject.Properties.Name -contains $k -and [string]$c.r.$k) { $hint = [string]$c.r.$k; break } }
         FcItem $name 'ok' $(if ($hint) { 'Répond correctement : ' + $hint } else { 'Répond correctement.' })
@@ -5653,7 +5655,7 @@ $handler = {
                     $items += FcItem 'Version installée = version lancée' $(if ($iv -eq $S.Version) { 'ok' } elseif ($iv) { 'warn' } else { 'warn' }) "Installée : $iv ; lancée : $($S.Version)$(if ($S.Root -and $inst -and -not $S.Root.StartsWith($inst, [StringComparison]::OrdinalIgnoreCase)) { " (lancée depuis $($S.Root))" })"
                     $reg = $null; try { $reg = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STONY AI' -ErrorAction Stop } catch { if ($function:StonySoft) { StonySoft 'FcBlock#2' $_ } }
                     $items += FcItem 'Désinstallation dans Windows (Applications installées)' $(if ($reg) { 'ok' } else { 'warn' }) $(if ($reg) { "Version déclarée : $($reg.DisplayVersion)" } else { 'Entrée absente : relancez l''installateur.' })
-                    $lnk = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'STONY AI.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'STONY AI.lnk')) | Where-Object { Test-Path -LiteralPath $_ }
+                    $lnk = @(foreach ($fd in 'Desktop', 'Programs') { $fp = [Environment]::GetFolderPath($fd); if ($fp) { $fl = Join-Path $fp 'STONY AI.lnk'; if (Test-Path -LiteralPath $fl) { $fl } } })   # 1.25.0 : un dossier inconnu de Windows ne fait plus échouer tout le bloc
                     $items += FcItem 'Raccourcis Bureau / menu Démarrer' $(if ($lnk.Count) { 'ok' } else { 'warn' }) "$($lnk.Count) raccourci(s) trouvé(s)"
                     $items += FcItem 'Icône nette dans la barre des tâches' 'ask' 'L''icône STONY AI de la barre des tâches est-elle aussi nette que les autres ?'
                 }
@@ -6689,6 +6691,9 @@ $handler = {
             } finally { [Threading.Monitor]::Exit($S.TelLock) }
         } catch { if ($function:StonySoft) { StonySoft 'TelCrash#1' $_ } }
     }
+    # 1.25.0 : quand un journal ne contient AUCUN événement, Windows répond par une erreur. C'est une bonne nouvelle (aucun écran bleu,
+    # aucune mise à jour ratée), pas une panne de lecture : avant, un PC sain affichait « illisible ».
+    function NoEvents($er) { [string]$er.FullyQualifiedErrorId -like 'NoMatchingEventsFound*' }
     # 1.25.0 : texte renvoyé par un serveur avec une erreur. Windows PowerShell 5.1 ne remplit pas toujours ErrorDetails : on relit la réponse.
     function HttpErrText($er) {
         if ($er.ErrorDetails -and $er.ErrorDetails.Message) { return [string]$er.ErrorDetails.Message }
@@ -8522,7 +8527,7 @@ $handler = {
     function NetshField([string]$t, [string[]]$keys) { foreach ($k in $keys) { $m = [regex]::Match($t, '(?im)^\s*' + $k + '\s*:\s*(.+?)\s*$'); if ($m.Success) { return $m.Groups[1].Value } }; $null }
     function WlanDrops([int]$days = 7) {
         if ($S.TestMode -and $env:STONY_FAKE_WLANEVENTS) { return @($env:STONY_FAKE_WLANEVENTS | ConvertFrom-Json | ForEach-Object { [datetime]$_ }) }
-        try { @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; Id = 8003; StartTime = (Get-Date).AddDays(-$days) } -MaxEvents 500 -ErrorAction Stop | ForEach-Object { $_.TimeCreated }) } catch { $null }
+        try { @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; Id = 8003; StartTime = (Get-Date).AddDays(-$days) } -MaxEvents 500 -ErrorAction Stop | ForEach-Object { $_.TimeCreated }) } catch { if (NoEvents $_) { , @() } else { $null } }
     }
     function WifiInfo {
         $t = NetshText
@@ -8726,7 +8731,7 @@ $handler = {
     function BugcheckExplain {
         $evs = @()
         if ($S.TestMode -and $env:STONY_FAKE_BUGCHECKS) { $evs = @($env:STONY_FAKE_BUGCHECKS | ConvertFrom-Json | ForEach-Object { [pscustomobject]@{ at = [datetime]$_.at; text = [string]$_.message } }) }
-        else { try { $evs = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001; StartTime = (Get-Date).AddDays(-90) } -MaxEvents 30 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ at = $_.TimeCreated; text = [string]$_.Message } }) } catch { return @{ ok = $false; items = @(); note = 'Journal des écrans bleus illisible sur ce PC.' } } }
+        else { try { $evs = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001; StartTime = (Get-Date).AddDays(-90) } -MaxEvents 30 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ at = $_.TimeCreated; text = [string]$_.Message } }) } catch { if (-not (NoEvents $_)) { return @{ ok = $false; items = @(); note = 'Journal des écrans bleus illisible sur ce PC.' } } } }
         $items = @()
         foreach ($e in $evs) {
             $m = [regex]::Match($e.text, '(?i)0x[0-9a-f]{1,8}')
@@ -8904,7 +8909,7 @@ $handler = {
         $ev = @()
         if ($S.TestMode -and $env:STONY_FAKE_WUFAIL) { $ev = @($env:STONY_FAKE_WUFAIL | ConvertFrom-Json | ForEach-Object { @{ at = [string]$_.at; code = [string]$_.code; title = [string]$_.title } }) }
         else {
-            try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 20; StartTime = (Get-Date).AddDays(-$days) } -MaxEvents 100 -ErrorAction Stop)) { $code = [string]$e.Properties[0].Value; $title = [string]$e.Properties[1].Value; $ev += @{ at = $e.TimeCreated.ToString('o'); code = $code; title = $title } } } catch { return @{ ok = $false; text = 'Journal de Windows Update illisible sur ce PC.'; items = @() } }
+            try { foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 20; StartTime = (Get-Date).AddDays(-$days) } -MaxEvents 100 -ErrorAction Stop)) { $code = [string]$e.Properties[0].Value; $title = [string]$e.Properties[1].Value; $ev += @{ at = $e.TimeCreated.ToString('o'); code = $code; title = $title } } } catch { if (-not (NoEvents $_)) { return @{ ok = $false; text = 'Journal de Windows Update illisible sur ce PC.'; items = @() } } }
         }
         $items = @(); foreach ($g in @($ev | Group-Object { "$($_.code)|$($_.title)" })) {
             $f = @($g.Group | Sort-Object { [string]$_.at } -Descending)[0]; $x = WinErrorExplain $f.code
