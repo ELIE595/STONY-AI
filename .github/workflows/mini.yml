@@ -1,0 +1,13 @@
+name: OMEGA — contrôle rapide sur Windows
+on: { push: { branches: [tests-windows], paths: ['mini/**'] } }
+jobs:
+  mini:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - shell: cmd
+        run: python -u mini/mini.py
