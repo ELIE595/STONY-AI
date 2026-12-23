@@ -47,6 +47,7 @@ STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et rése
 - **Conseil de modèle mesuré** : `gemma3:1b` sans carte graphique, le meilleur et le plus rapide sur 102 questions.
 - **Première question 5 fois plus rapide** : la préparation des 191 fiches se fait en une seule fois au lieu de milliers de petits calculs.
 - **IA éteinte : plus d'attente** : les pages qui perdaient 2 s à chercher une IA absente répondent en moins de 0,2 s.
+- **Test de vitesse Internet** : 12 s au plus, et il marche enfin avec une connexion lente (avant : toujours en échec sous 4 Mbit/s).
 - **Disque plein** : rien n'est perdu, et un message clair le dit.
 - **Journaux Windows vides** : affichés « aucun problème » au lieu de « illisible ».
 - **56 boutons d'outils** traduits en espagnol, arabe et swahili ; une longue réponse s'affiche depuis son début.

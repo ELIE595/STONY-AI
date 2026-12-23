@@ -8614,17 +8614,22 @@ $handler = {
         $base = if ($S.TestMode -and $env:STONY_SPEED_URL) { $env:STONY_SPEED_URL } else { 'https://speed.cloudflare.com/__down?bytes=' }
         $bytes = if ($S.TestMode -and $env:STONY_SPEED_BYTES) { [int]$env:STONY_SPEED_BYTES } else { 20000000 }
         Add-Type -AssemblyName System.Net.Http
-        $h = [Net.Http.HttpClient]::new(); $h.Timeout = [TimeSpan]::FromSeconds(40)
+        $h = [Net.Http.HttpClient]::new(); $h.Timeout = [TimeSpan]::FromSeconds(6); $cts = $null; $rs = $null
         try {
-            $lat = @(); for ($i = 0; $i -lt 5; $i++) { $sw = [Diagnostics.Stopwatch]::StartNew(); try { $null = $h.GetByteArrayAsync($base + '0').GetAwaiter().GetResult(); $lat += $sw.Elapsed.TotalMilliseconds } catch { Oops 'SpeedTest' $_ } }
-            $sw = [Diagnostics.Stopwatch]::StartNew(); $data = $h.GetByteArrayAsync($base + $bytes).GetAwaiter().GetResult(); $sec = [math]::Max(0.001, $sw.Elapsed.TotalSeconds)
-            $mbps = [math]::Round($data.Length * 8 / $sec / 1e6, 1); $ping = if ($lat.Count) { [math]::Round((@($lat | Sort-Object))[[int][math]::Floor($lat.Count / 2)]) } else { $null }
+            $lat = @(); for ($i = 0; $i -lt 5 -and ($i -lt 1 -or $lat.Count); $i++) { $sw = [Diagnostics.Stopwatch]::StartNew(); try { $null = $h.GetByteArrayAsync($base + '0').GetAwaiter().GetResult(); $lat += $sw.Elapsed.TotalMilliseconds } catch { Oops 'SpeedTest' $_ } }
+            # 1.25.0 : mesure pendant 12 s au plus. Avant, 20 Mo en 40 s étaient exigés : sous 4 Mbit/s le test échouait toujours.
+            $cts = [Threading.CancellationTokenSource]::new(20000); $sw = [Diagnostics.Stopwatch]::StartNew(); $got = 0
+            $rs = $h.GetAsync($base + $bytes, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cts.Token).GetAwaiter().GetResult(); [void]$rs.EnsureSuccessStatusCode()
+            $str = $rs.Content.ReadAsStreamAsync().GetAwaiter().GetResult(); $buf = [byte[]]::new(65536)
+            while ($sw.Elapsed.TotalSeconds -lt 12 -and -not $S.Panic) { $rd = 0; try { $rd = $str.ReadAsync($buf, 0, $buf.Length, $cts.Token).GetAwaiter().GetResult() } catch { if ($got -gt 0) { Oops 'SpeedTest.lecture' $_; break } else { throw } }; if ($rd -le 0) { break }; $got += $rd }
+            $sec = [math]::Max(0.001, $sw.Elapsed.TotalSeconds); if ($got -lt 200000 -and $sec -lt 5) { throw 'pas assez de données reçues.' }
+            $mbps = [math]::Round($got * 8 / $sec / 1e6, 1); $ping = if ($lat.Count) { [math]::Round((@($lat | Sort-Object))[[int][math]::Floor($lat.Count / 2)]) } else { $null }
             $verdict = if ($mbps -ge 50) { 'Très bon débit : vidéo 4K, visio et gros téléchargements sans souci.' } elseif ($mbps -ge 15) { 'Bon débit : vidéo HD et visio confortables.' } elseif ($mbps -ge 5) { 'Débit moyen : la vidéo HD peut saccader si plusieurs appareils l''utilisent.' } else { 'Débit faible : vidéo et visio difficiles. Testez près de la box ou par câble pour savoir si le Wi-Fi est en cause.' }
-            $r = @{ ok = $true; at = (Get-Date).ToString('o'); mbps = $mbps; pingMs = $ping; mb = [math]::Round($data.Length / 1MB, 1); seconds = [math]::Round($sec, 1); verdict = $verdict }
+            $r = @{ ok = $true; at = (Get-Date).ToString('o'); mbps = $mbps; pingMs = $ping; mb = [math]::Round($got / 1MB, 1); seconds = [math]::Round($sec, 1); verdict = $verdict }
             Add-Content -LiteralPath $SpeedF -Value (@{ at = $r.at; mbps = $mbps; pingMs = $ping } | ConvertTo-Json -Compress) -Encoding UTF8
             Audit 'Test de débit' 'Fait' "$mbps Mbit/s, $ping ms"
             $r
-        } catch { @{ ok = $false; error = 'Test impossible : ' + $_.Exception.InnerException.Message + ' ' + $_.Exception.Message } } finally { $h.Dispose() }
+        } catch { Oops 'SpeedTest' $_; @{ ok = $false; error = 'Test impossible : Internet ne répond pas ou le service de mesure est indisponible. Vérifiez la connexion, puis réessayez.' } } finally { if ($rs) { $rs.Dispose() }; if ($cts) { $cts.Dispose() }; $h.Dispose() }
     }
     function SpeedHistory { if (-not (Test-Path -LiteralPath $SpeedF)) { return @() }; @(Get-Content -LiteralPath $SpeedF -Tail 10 | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'SpeedHistory#1' $_ } } } | Where-Object { $_ }) }
     # Santé de la batterie : rapport officiel de Windows (powercfg /batteryreport) lu en XML.
@@ -11345,7 +11350,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/data/snapshot' { $n = DataSnapshot $true; Send @{ ok = $true; files = $n } }
                 '/api/net/wifi' { try { Send (WifiInfo) } catch { Send @{ connected = $false; note = $_.Exception.Message } } }
                 '/api/net/speed' {
-                    if ($req.HttpMethod -eq 'POST') { $in = Body; if (-not $in.confirm) { Send @{ ok = $false; error = 'Accord requis : le test télécharge environ 20 Mo.' } 400 } elseif ($S.Panic) { Send @{ ok = $false; error = 'Arrêt d''urgence actif.' } 400 } else { Send (SpeedTest) } }
+                    if ($req.HttpMethod -eq 'POST') { $in = Body; if (-not $in.confirm) { Send @{ ok = $false; error = 'Accord requis : le test télécharge au plus 20 Mo.' } 400 } elseif ($S.Panic) { Send @{ ok = $false; error = 'Arrêt d''urgence actif.' } 400 } else { Send (SpeedTest) } }
                     else { Send @{ history = @(SpeedHistory) } }
                 }
                 '/api/audit/verify' { Send (AuditVerify) }
