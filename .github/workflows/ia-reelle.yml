@@ -2,10 +2,10 @@ name: OMEGA — vraie IA locale sur Windows
 on: { push: { branches: [tests-windows], paths: ['attaques/15_AUTOMATION/t_ia_reelle.py'] } }
 jobs:
   ia:
-    name: ${{ matrix.m }}
+    name: ${{ matrix.m }} ${{ matrix.g }}
     runs-on: windows-latest
-    timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { m: ['gemma3:1b', 'llama3.2:3b', 'gemma3:4b', 'qwen3:1.7b', 'qwen3:4b'] } }
+    timeout-minutes: 200
+    strategy: { fail-fast: false, matrix: { m: ['nemotron-3-nano:4b', 'gemma3:1b', 'gemma3:4b'], g: ['', 'grand'] } }
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
@@ -21,4 +21,4 @@ jobs:
           for ($i = 0; $i -lt 40; $i++) { try { $v = Invoke-RestMethod http://127.0.0.1:11434/api/version -TimeoutSec 3; break } catch { if ($i -eq 5) { Start-Process $o -ArgumentList 'serve' -WindowStyle Hidden }; Start-Sleep 2 } }; Write-Host "OLLAMA $($v.version)"
           $ErrorActionPreference = 'Continue'; & $o pull '${{ matrix.m }}' *> pull.txt; Get-Content pull.txt -Tail 1; & $o list
       - shell: cmd
-        run: python -u attaques/15_AUTOMATION/t_ia_reelle.py ${{ matrix.m }}
+        run: python -u attaques/15_AUTOMATION/t_ia_reelle.py ${{ matrix.m }} ${{ matrix.g }}

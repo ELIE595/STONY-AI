@@ -25,9 +25,16 @@ Point de départ : l'audit NIGHTFALL de la 1.24.1 (22 défauts), puis la mission
 | NF-017 Textes non traduits | Corrigé | plus 56 boutons d'outils trouvés ensuite |
 | NF-018 Message « compte désactivé » | Corrigé | Run-Tests-170 |
 | NF-019 `unsafe-inline` dans la page | **Non résolu** | 416 boutons à réécrire |
-| NF-020 Tests non adaptés à Windows | Corrigé | 1585 sur 1585 |
+| NF-020 Tests non adaptés à Windows | Corrigé | 1586 sur 1586 |
 | NF-021 Un seul gros fichier | **Non résolu** | 11 750 lignes ; prévu avec .NET |
 | NF-022 « Ox » lu au lieu de « 0x » | Corrigé | test |
+
+### Défaut grave trouvé en plus : l'icône n'ouvrait pas STONY AI
+- **Cause** : `Ouvrir-STONY-AI.vbs` commençait par une marque invisible (BOM UTF-8). Windows le refusait : « Invalid character ». Ce fichier est identique dans les versions gardées depuis la 1.2.0.
+- **Prouvé** sur vrai Windows : même fichier avec la marque, refusé ; sans la marque, accepté.
+- **Pourquoi les tests ne l'ont pas vu** : ils démarraient le moteur directement, jamais par l'icône.
+- **Corrigé** : fichier en ASCII, test ajouté. Si VBScript n'est plus dans Windows, l'icône passe par PowerShell (essayé sur un Windows sans VBScript : fenêtre en 4 à 6 s).
+- **Mise à jour 1.24.1 → 1.25.0 essayée avec des données** : 12 souvenirs, modèle, conservation et entretien gardés ; une seule installation ; aucun fichier de l'ancienne version ne reste.
 
 ## 2. Vitesse (avant → après)
 
@@ -61,7 +68,7 @@ La mémoire n'a pas baissé. Trois essais mesurés n'ont rien donné : rendre la
 - **Disque plein** : 6 essais sur 6, aucune donnée perdue, message clair.
 - **Installation** 2,7 s, démarrage 2,1 s, aucune menace trouvée par Defender, désinstallation propre.
 - **Entrées absurdes** : 2 538 entrées absurdes : 0 erreur interne, 0 plantage ; l'auto-vérification complète dépasse 10 s (14 à 28 s), c'est voulu
-- **Suite complète** : 1585 sur 1585 sous Windows.
+- **Suite complète** : 1586 sur 1586 sous Windows.
 - **Serveur (facultatif, non en service)** : 600 demandes par seconde sans erreur sur une machine de test, base de 100 000 PC fictifs. Non essayé sur Supabase.
 
 ## 5. Limites connues
