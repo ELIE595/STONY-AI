@@ -41,3 +41,4 @@ for i,(l,q,k,idk,tools) in enumerate(Q):
 ok=[x for x in R if not [f for f in x['fl'] if f!='coupée']]; f=sorted(x['ft'] or 999 for x in R); t=sorted(x['tt'] for x in R)
 from collections import Counter
 print(f"BILAN {MOD} | réussies {len(ok)}/{len(R)} | premier mot médiane {f[len(f)//2]:.1f}s p90 {f[int(len(f)*.9)]:.1f}s | total médiane {t[len(t)//2]:.1f}s | défauts {dict(Counter(re.sub(r'[0-9/]+','',y) for x in R for y in x['fl']))}",flush=True); s.kill(True)
+# essai 2
