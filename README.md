@@ -15,24 +15,33 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.25.1-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.26.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.1-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.25.1'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.26.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.26.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.25.1**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.26.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.26.0 — Secours automatique, blocages vus, LM Studio renforcé
+
+- **Secours automatique** : quand le processeur ou la mémoire reste à 90 % ou plus, STONY AI ne se contente plus de prévenir. Il fait passer les programmes lourds d'arrière-plan après celui que vous utilisez, met son propre entretien en pause, puis remet tout comme avant. Rien n'est fermé.
+- **Mémoire pleine** : bouton « Libérer de la mémoire » avec les plus gros programmes ouverts. Vous pouvez cocher ceux que STONY AI a le droit de fermer tout seul (fermeture polie, le programme peut demander d'enregistrer).
+- **Blocages vus et notés** : programme qui ne répond plus, PC figé plusieurs secondes, extinction brutale avec les dernières mesures avant la coupure.
+- **LM Studio** : démarrage et téléchargement d'un modèle depuis STONY AI, relais automatique entre Ollama et LM Studio si l'un est éteint, et demandes structurées corrigées (le vrai LM Studio les refusait toutes).
+- **Limites** : le Secours ne remplace pas de la mémoire vive ni un disque plein, et ne touche jamais à Windows, à l'antivirus ni à un appel vidéo.
+- Tests : nouvelle suite `Run-Tests-1260.ps1`, plus deux essais sur un vrai Windows.
 
 ## 1.25.1 — Modèle NVIDIA en option
 

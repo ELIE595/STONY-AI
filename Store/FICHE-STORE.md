@@ -56,10 +56,10 @@ Et aussi :
 **Mots-clés** [7 max]
 entretien PC, réparation Windows, nettoyage, diagnostic, sécurité, assistant, santé PC
 
-**Notes de version** [1.25.1]
-Version 1.25.1 : nouveau Pilote automatique (une seule question, puis STONY AI entretient le PC et vous montre ce qu'il a fait) ; vos réglages et souvenirs sont mieux protégés ; l'assistant ne bloque plus le reste de l'application ; l'arrêt d'urgence répond tout de suite ; messages plus clairs quand l'IA ne répond pas ; assistant plus rapide ; corrections de traductions.
+**Notes de version** [1.26.0]
+Version 1.26.0 : nouveau Secours automatique (quand le PC sature, STONY AI agit tout de suite au lieu de seulement prévenir) ; blocages repérés et expliqués ; LM Studio mieux pris en charge ; Pilote automatique (une seule question, puis STONY AI entretient le PC et vous montre ce qu'il a fait) ; vos réglages et souvenirs sont mieux protégés ; l'assistant ne bloque plus le reste de l'application ; l'arrêt d'urgence répond tout de suite ; messages plus clairs quand l'IA ne répond pas ; assistant plus rapide ; corrections de traductions.
 
-Release notes (EN): Version 1.25.1: new Autopilot (one question, then STONY AI maintains the PC and shows what it did); settings and memories are better protected; the assistant no longer blocks the rest of the app; the emergency stop answers at once; clearer messages when the AI does not answer; faster assistant; translation fixes.
+Release notes (EN): Version 1.26.0: new Automatic rescue (when the PC is overloaded, STONY AI acts at once instead of only warning); freezes detected and explained; better LM Studio support; Autopilot (one question, then STONY AI maintains the PC and shows what it did); settings and memories are better protected; the assistant no longer blocks the rest of the app; the emergency stop answers at once; clearer messages when the AI does not answer; faster assistant; translation fixes.
 
 **Configuration requise (recommandée)**
 Windows 10 version 2004 ou plus récent, ou Windows 11. 4 Go de mémoire. Microsoft Edge (déjà installé avec Windows).

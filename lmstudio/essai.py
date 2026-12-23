@@ -2,7 +2,7 @@
 import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','attaques','15_AUTOMATION'))
 from nf import *
 LMS=os.environ['LMS_EXE'].lstrip('\ufeff'); print('LM arrêt',subprocess.run([LMS,'server','stop'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60).returncode)
-s=Srv(env={'STONY_FAKE_LMS':LMS}); time.sleep(3)
+s=Srv(env={'STONY_FAKE_LMS':LMS,'USERPROFILE':os.environ['USERPROFILE'],'HOME':os.environ['USERPROFILE'],'LOCALAPPDATA':os.environ['LOCALAPPDATA'],'APPDATA_REEL':os.environ['APPDATA']}); time.sleep(3)
 print('LM éteint',s.j('GET','/api/lmstudio/models')); print('LM bouton démarrer',s.j('POST','/api/lmstudio/start',{},to=90)); print('LM allumé',s.j('GET','/api/lmstudio/models'))
 def dl(m):
     print('LM télécharger',m,s.j('POST','/api/lmstudio/pull',{'model':m,'confirm':True},to=90)); t=time.time()
@@ -22,7 +22,7 @@ Q='Explique en deux phrases ce qu’est un antivirus.'
 print('LM relais automatique (Ollama choisi mais absent)',chat(Q)); print('LM état affiché',s.j('GET','/api/models'))
 st=s.j('GET','/api/settings')['settings']; st.update(provider='lmstudio',lmModel='google/gemma-3-1b'); print('LM réglage',s.j('POST','/api/settings',st).get('ok')); print('LM discussion',chat(Q))
 def plan(): 
-    r=s.req('POST','/api/mission/plan',{'goal':'Trouver pourquoi mon PC est lent et me proposer quoi faire','text':'Trouver pourquoi mon PC est lent et me proposer quoi faire','request':'Trouver pourquoi mon PC est lent'},to=300); return r[0],'%.0f s'%(r[3]/1000),r[1][:500]
+    r=s.req('POST','/api/mission/plan',{'task':'Trouver pourquoi mon PC est lent et me proposer quoi faire'},to=300); return r[0],'%.0f s'%(r[3]/1000),r[1][:500]
 print('LM plan structuré',plan())
 import urllib.request
 def h(p,b): return json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:1234'+p,json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=60).read())
