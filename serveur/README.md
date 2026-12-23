@@ -69,6 +69,7 @@ Lancez-la **deux fois** : la première sera le **jeton admin**, la seconde le **
 npx supabase secrets set STONY_ADMIN_TOKEN=COLLEZ_LE_PREMIER STONY_IP_SALT=COLLEZ_LE_SECOND STONY_OWNER_EMAIL=vous@exemple.com
 ```
 
+- `STONY_MAX_INSTALLS_H` et `STONY_MAX_CODES_H` (facultatif, 1.25.0) = nombre maximum de nouvelles installations et de codes de connexion par heure, pour tout le monde réuni. Sans ces lignes : 2000 et 300. À relever seulement avant une grande annonce, et seulement si votre service d'e-mails accepte ce nombre de messages.
 - `STONY_OWNER_EMAIL` = l'adresse du **seul administrateur** (vous). Personne d'autre ne peut devenir administrateur, même en modifiant la base.
 - Gardez le jeton admin dans un gestionnaire de mots de passe. **Ne l'envoyez à personne, ne le mettez jamais dans le code ni sur GitHub.** Pour entrer dans l'espace admin, il faudra **à la fois** le code reçu par e-mail **et** ce jeton (double vérification).
 

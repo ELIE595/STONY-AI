@@ -76,7 +76,9 @@ export type Auth = {
 };
 // Envoi d'e-mails facultatif (réponse à un message). Absent = la réponse est visible seulement dans l'appli.
 export type Mailer = { send(to: string, subject: string, text: string): Promise<boolean> };
-export type Env = { ADMIN_TOKEN?: string; IP_SALT?: string; OWNER_EMAIL?: string; RELEASE_PUBKEY?: string; auth?: Auth | null; mail?: Mailer | null; now?: () => Date };
+export type Env = { ADMIN_TOKEN?: string; IP_SALT?: string; OWNER_EMAIL?: string; RELEASE_PUBKEY?: string; auth?: Auth | null; mail?: Mailer | null; now?: () => Date;
+  /** 1.25.0 : plafonds pour tout le monde réuni, par heure (réglables sans changer le code). */
+  MAX_INSTALLS_H?: number; MAX_CODES_H?: number };
 
 // Liste fermée des événements et de leurs champs. Tout le reste est refusé.
 const V = {
@@ -162,6 +164,9 @@ async function ipBucket(req: Request, env: Env): Promise<string> {
   const day = (env.now ? env.now() : new Date()).toISOString().slice(0, 10);
   return (await sha256Hex((env.IP_SALT || 'stony-sel-a-changer') + '|' + day + '|' + clientIp(req))).slice(0, 32);
 }
+
+/** Plafond réglable : un nombre entier de 1 à 1 000 000, sinon la valeur prudente d'origine. */
+export function cap(v: number | undefined, dflt: number): number { return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 1000000 ? v as number : dflt; }
 
 async function authInstall(req: Request, db: Db, env: Env): Promise<{ ok: true; inst: InstallRow } | { ok: false; res: Response }> {
   const h = req.headers.get('x-stony-install') || '';
@@ -319,7 +324,7 @@ async function route(req: Request, db: Db, env: Env, url: URL, path: string): Pr
     // --- Nouvelle installation : identifiant + clé secrète, rendue une seule fois ---
     if (path === '/v1/install' && method === 'POST') {
       const ipb = await ipBucket(req, env);
-      if (!(await db.rateHit('install:' + ipb, 3600, 10)) || !(await db.rateHit('install:global', 3600, 2000))) return json(429, { error: 'trop_de_demandes' });
+      if (!(await db.rateHit('install:' + ipb, 3600, 10)) || !(await db.rateHit('install:global', 3600, cap(env.MAX_INSTALLS_H, 2000)))) return json(429, { error: 'trop_de_demandes' });
       const r = await readJson(req, 2048); if (!r.ok) return r.res;
       const b = r.body;
       const consent = String(b.consent || '');
@@ -370,7 +375,7 @@ async function route(req: Request, db: Db, env: Env, url: URL, path: string): Pr
       const r = await readJson(req, 1024); if (!r.ok) return r.res;
       const email = normEmail(r.body.email); if (!email) return json(400, { error: 'email_invalide' });
       const ipb = await ipBucket(req, env); const eh = (await sha256Hex('mail|' + email)).slice(0, 32);
-      if (!(await db.rateHit('otp:' + ipb, 3600, 10)) || !(await db.rateHit('otpm:' + eh, 3600, 5)) || !(await db.rateHit('otp:global', 3600, 300))) return json(429, { error: 'trop_de_demandes' });
+      if (!(await db.rateHit('otp:' + ipb, 3600, 10)) || !(await db.rateHit('otpm:' + eh, 3600, 5)) || !(await db.rateHit('otp:global', 3600, cap(env.MAX_CODES_H, 300)))) return json(429, { error: 'trop_de_demandes' });
       const known = await db.accountByEmail(email);
       if (known && known.disabled) return json(200, { ok: true });   // même réponse : on ne dit pas qu'un compte existe
       const sent = await env.auth.sendCode(email);

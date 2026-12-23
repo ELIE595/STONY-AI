@@ -16,6 +16,7 @@ const env = {
   IP_SALT: Deno.env.get('STONY_IP_SALT') ?? '',
   OWNER_EMAIL: Deno.env.get('STONY_OWNER_EMAIL') ?? '',
   RELEASE_PUBKEY: Deno.env.get('STONY_RELEASE_PUBKEY') ?? '',
+  MAX_INSTALLS_H: Number(Deno.env.get('STONY_MAX_INSTALLS_H') || NaN), MAX_CODES_H: Number(Deno.env.get('STONY_MAX_CODES_H') || NaN),
   auth: supabaseAuth(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', service),
   mail: resendMailer(Deno.env.get('RESEND_API_KEY') ?? '', Deno.env.get('STONY_MAIL_FROM') ?? ''),
 };

@@ -203,3 +203,12 @@ test('adresse : même route avec ou sans « /functions/v1/api » devant (bug cor
     assert.equal(r.status, 200, pre);
   }
 });
+
+test('plafonds par heure : valeur prudente par défaut, réglable, valeurs absurdes ignorées (1.25.0)', async () => {
+  const { cap, handle: h } = await import('../supabase/functions/api/core.ts');
+  assert.equal(cap(undefined, 2000), 2000); assert.equal(cap(NaN, 2000), 2000); assert.equal(cap(0, 2000), 2000); assert.equal(cap(-5, 300), 300); assert.equal(cap(1e12, 300), 300); assert.equal(cap(1.5, 300), 300); assert.equal(cap(20000, 2000), 20000);
+  const seen = []; const db = { rateHit: async (b, w, m) => { seen.push([b, m]); return true; }, createInstall: async () => {} };
+  const req = () => new Request('http://x/v1/install', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ consent: 'support' }) });
+  await h(req(), db, { IP_SALT: 's' }); await h(req(), db, { IP_SALT: 's', MAX_INSTALLS_H: 9000 });
+  assert.deepEqual(seen.filter((x) => x[0] === 'install:global').map((x) => x[1]), [2000, 9000]);
+});

@@ -199,7 +199,7 @@ try {
 } catch { if ($function:StonySoft) { StonySoft 'main#21' $_ } }
 $S = [hashtable]::Synchronized(@{
     SoftQ = [System.Collections.Concurrent.ConcurrentQueue[string]]::new(); SoftN = 0
-    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); Bodies = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{})   # 1.25.0 : verrous des fichiers et des modifications de listes
+    FileLocks = [hashtable]::Synchronized(@{}); WriteLock = [object]::new(); PanicAt = [long]0; PostN = [long]0; ScoreKeep = $null; AiAt = [hashtable]::Synchronized(@{}); Bodies = [hashtable]::Synchronized(@{}); RdCache = [hashtable]::Synchronized(@{}); AiDown = [hashtable]::Synchronized(@{}); HwKeep = $null; WinKeep = $null   # 1.25.0 : verrous des fichiers et des modifications de listes
     Root = $Root
     Packaged = [bool]$Packaged
     # 1.1.0 : identifiant des notifications Windows de l'édition Store (nom de famille du paquet + « !StonyAI »), lu dans le dossier d'installation.
@@ -764,13 +764,20 @@ $handler = {
         if (-not $content) { throw 'xAI a retourné une réponse vide ou non reconnue.' }
         $content
     }
+    # 1.25.0 (mesuré sous Windows) : quand l'IA n'est pas allumée, Windows insiste 2 s sur la porte fermée. On frappe d'abord : 0,3 s au plus,
+    # et un « personne » est retenu 3 s. Une IA allumée répond en moins d'un millième de seconde, même occupée.
+    function AiUp([string]$base) {
+        $u = [Uri]$base; $k = "$($u.Host):$($u.Port)"; $d = $S.AiDown[$k]; if ($d -and ([DateTime]::UtcNow - $d).TotalSeconds -lt 3) { throw 'STONY-IA:eteinte' }
+        $tc = [Net.Sockets.TcpClient]::new(); $up = $false; try { $up = $tc.ConnectAsync($u.Host, $u.Port).Wait(300) } catch { $up = $false } finally { $tc.Close() }
+        if (-not $up) { $S.AiDown[$k] = [DateTime]::UtcNow; throw 'STONY-IA:eteinte' }; $S.AiDown.Remove($k)
+    }
     # 2.26 : LM Studio (serveur local compatible OpenAI, http://127.0.0.1:1234 par défaut). Aucune donnée ne quitte le PC.
     function LmError($exception) { if ($exception.Exception.Message -match '(?i)timeout|timed out|dépassé') { return 'LM Studio ne répond pas dans le délai prévu.' }; "LM Studio ne répond pas sur $($cfg.lmstudioUrl) : ouvrez LM Studio, chargez un modèle et démarrez le serveur local (onglet Developer)." }
     function LmComplete($messages, [string]$model, [bool]$json, [int]$maxTokens, [double]$temperature) {
         if (-not $model) { throw 'Choisissez un modèle LM Studio dans Paramètres.' }
         $payload = @{ model = $model; messages = @($messages); stream = $false; max_tokens = $maxTokens; temperature = [math]::Min(1.0, [math]::Max(0.0, $temperature)) }
         if ($json) { $payload.response_format = @{ type = 'json_object' } }
-        try { $result = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/chat/completions') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (LmError $_) }
+        try { AiUp $cfg.lmstudioUrl; $result = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/chat/completions') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (LmError $_) }
         $content = [string]$result.choices[0].message.content
         if (-not $content) { throw 'LM Studio a retourné une réponse vide.' }
         $content
@@ -781,7 +788,7 @@ $handler = {
         if ($cfg.provider -eq 'lmstudio') { return LmComplete $messages $model $json $maxTokens $temperature }
         $payload = @{ model = $model; stream = $false; keep_alive = '60m'; messages = @($messages); options = @{ num_ctx = $(if ($numCtx -gt 0) { $numCtx } else { [math]::Max(512, [math]::Min(8192, [int]$cfg.numCtx)) }); num_predict = $maxTokens; temperature = $temperature } }
         if ($json) { $payload.format = 'json' }
-        try { $result = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (AiErrText $_) }
+        try { AiUp $cfg.ollamaUrl; $result = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/chat') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (AiErrText $_) }
         [string]$result.message.content
     }
     # 1.25.0 (audit NF-004) : une panne de l'IA est dite en une phrase simple, avec quoi faire. Le détail technique reste dans errors.log.
@@ -794,6 +801,7 @@ $handler = {
         }
         $body = ''; if ($code) { $body = HttpErrText $er }
         if ($code -ne 0 -or -not $kind) { try { Oops 'IA' $er } catch { StonySoft 'AiErrText#2' $_ } }
+        if ($kind -eq 'eteinte') { return 'L''IA de ce PC ne répond pas. Ouvrez Ollama, puis réessayez.' }
         if ($kind -eq 'arret') { return 'Réponse arrêtée par l''arrêt d''urgence.' }
         if ($kind -eq 'delai') { return 'L''IA met trop de temps à répondre. Fermez quelques programmes, ou choisissez un modèle plus léger dans Paramètres, puis réessayez.' }
         if ($kind -eq 'illisible') { return 'L''IA a envoyé une réponse illisible. Réessayez ; si cela continue, redémarrez Ollama.' }
@@ -1646,7 +1654,7 @@ $handler = {
         try { $probe = Join-Path $S.Data ('.selftest-' + [guid]::NewGuid().ToString('N').Substring(0, 6)); [IO.File]::WriteAllText($probe, 'ok'); Remove-Item -LiteralPath $probe -Force; $items += StItem 'donnees' 'Dossier des données' 'ok' "Lecture et écriture possibles : $($S.Data)" }
         catch { $items += StItem 'donnees' 'Dossier des données' 'crit' "Écriture impossible dans $($S.Data) : $($_.Exception.Message)" 'Vérifiez l''espace disque et que le dossier n''est pas en lecture seule.' }
         if ($c2.provider -eq 'lmstudio') {
-            $lt = $null; try { $lt = Invoke-RestMethod -Uri ($c2.lmstudioUrl + '/v1/models') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#6' $_ } }
+            $lt = $null; try { AiUp $c2.lmstudioUrl; $lt = Invoke-RestMethod -Uri ($c2.lmstudioUrl + '/v1/models') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#6' $_ } }
             if (-not $lt) { $items += StItem 'ia' 'IA locale (LM Studio)' 'crit' "LM Studio ne répond pas à $($c2.lmstudioUrl)." 'Ouvrez LM Studio, chargez un modèle, puis démarrez le serveur local (onglet Developer > Start Server).' }
             else { $ln = @($lt.data | ForEach-Object { [string]$_.id }); if ($c2.lmModel -and $ln -contains [string]$c2.lmModel) { $items += StItem 'ia' 'IA locale (LM Studio)' 'ok' "LM Studio répond ; modèle « $($c2.lmModel) » disponible." } else { $items += StItem 'ia' 'IA locale (LM Studio)' 'warn' "LM Studio répond mais le modèle choisi n'est pas chargé. Modèles : $(if ($ln.Count) { $ln -join ', ' } else { 'aucun' })." 'Chargez le modèle dans LM Studio ou choisissez-en un autre dans Paramètres.' } }
         } elseif ($c2.provider -eq 'xai') {
@@ -1654,7 +1662,7 @@ $handler = {
             if ($hasKey -and $c2.cloudConsent) { $items += StItem 'ia' 'Fournisseur IA' 'ok' "Grok via xAI ($($c2.cloudModel)) : clé enregistrée, partage accepté." }
             else { $items += StItem 'ia' 'Fournisseur IA' 'warn' 'Mode xAI choisi mais la clé ou le consentement manque.' 'Paramètres : collez votre clé xAI et cochez le consentement, ou revenez à Ollama local.' }
         } else {
-            $tags = $null; try { $tags = Invoke-RestMethod -Uri ($c2.ollamaUrl + '/api/tags') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#8' $_ } }
+            $tags = $null; try { AiUp $c2.ollamaUrl; $tags = Invoke-RestMethod -Uri ($c2.ollamaUrl + '/api/tags') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#8' $_ } }
             if (-not $tags) {
                 $items += StItem 'ia' 'IA locale (Ollama)' 'crit' "Ollama ne répond pas à $($c2.ollamaUrl). Le Chat et le Docteur IA ne peuvent pas répondre ; le diagnostic et l'entretien fonctionnent quand même." 'Installez Ollama depuis ollama.com, lancez-le, puis tapez dans PowerShell : ollama pull llama3.2:1b'
             } else {
@@ -5142,8 +5150,8 @@ $handler = {
     function PrjAiReady {
         try {
             if ($cfg.provider -eq 'xai') { return [bool](Test-Path -LiteralPath (Join-Path $S.Data 'xai-provider-key.bin')) }
-            if ($cfg.provider -eq 'lmstudio') { [void](Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/models') -TimeoutSec 3); return [bool]$cfg.lmModel }
-            [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3); return $true
+            if ($cfg.provider -eq 'lmstudio') { AiUp $cfg.lmstudioUrl; [void](Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/models') -TimeoutSec 3); return [bool]$cfg.lmModel }
+            AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3); return $true
         } catch { return $false }
     }
     function PrjPrecheck($steps) {
@@ -6334,6 +6342,7 @@ $handler = {
         if ($S.TestMode -and $env:STONY_FAKE_AIHW) { return ($env:STONY_FAKE_AIHW | ConvertFrom-Json) }
         $ram = $null; $free = $null; $cores = $null; $gpu = ''; $vram = $null; $disk = $null
         try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop; $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); $free = [math]::Round($os.FreePhysicalMemory / 1MB, 1) } catch { if ($function:StonySoft) { StonySoft 'AiHardware#1' $_ } }
+        if ($S.HwKeep) { $cores = $S.HwKeep.cores; $gpu = $S.HwKeep.gpu; $vram = $S.HwKeep.vram } else {
         try { $cores = [int]((Get-CimInstance Win32_Processor -ErrorAction Stop | Measure-Object NumberOfLogicalProcessors -Sum).Sum) } catch { if ($function:StonySoft) { StonySoft 'AiHardware#2' $_ } }
         try {
             $vc = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name -notmatch 'Basic|Remote|Virtual|Mirror' })
@@ -6343,6 +6352,7 @@ $handler = {
                 try { foreach ($k in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction Stop)) { $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue; if ($p -and [string]$p.DriverDesc -eq $gpu -and $p.'HardwareInformation.qwMemorySize') { $vb = [double]$p.'HardwareInformation.qwMemorySize' } } } catch { if ($function:StonySoft) { StonySoft 'AiHardware#3' $_ } }
                 if ($vb -gt 0) { $vram = [math]::Round($vb / 1GB, 1) } }
         } catch { if ($function:StonySoft) { StonySoft 'AiHardware#4' $_ } }
+        if ($cores) { $S.HwKeep = @{ cores = $cores; gpu = $gpu; vram = $vram } } }   # processeur et carte graphique : lus une seule fois par séance
         try { $dv = [IO.DriveInfo]::new(([string]$env:SystemDrive).TrimEnd('\') + '\'); $disk = [math]::Round($dv.AvailableFreeSpace / 1GB, 1) } catch { if ($function:StonySoft) { StonySoft 'AiHardware#5' $_ } }
         [pscustomobject]@{ ramGb = $ram; freeRamGb = $free; cores = $cores; gpu = $gpu; vramGb = $vram; diskFreeGb = $disk }
     }
@@ -6356,7 +6366,7 @@ $handler = {
         foreach ($p in @((Join-Path ([string]$env:LOCALAPPDATA) 'Programs\Ollama\ollama app.exe'), (Join-Path ([string]$env:LOCALAPPDATA) 'Programs\Ollama\ollama.exe'), (Join-Path ([string]$env:ProgramFiles) 'Ollama\ollama.exe'))) { if ($p -and (Test-Path -LiteralPath $p -PathType Leaf)) { $exe = $p; break } }
         if (-not $exe) { try { $cmd = Get-Command ollama -ErrorAction Stop; $exe = [string]$cmd.Source } catch { if ($function:StonySoft) { StonySoft 'OllamaState#1' $_ } } }
         $online = $false; $models = @()
-        try { $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $online = $true; $models = @($t.models | ForEach-Object { [string]$_.name }) } catch { if ($function:StonySoft) { StonySoft 'OllamaState#2' $_ } }
+        try { AiUp $cfg.ollamaUrl; $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $online = $true; $models = @($t.models | ForEach-Object { [string]$_.name }) } catch { if ($function:StonySoft) { StonySoft 'OllamaState#2' $_ } }
         [pscustomobject]@{ installed = [bool]($exe -or $online); online = $online; models = @($models); exe = $exe }
     }
     $AiBenchF = Join-Path $S.Data 'ai-bench.json'
@@ -6443,11 +6453,11 @@ $handler = {
         else {
             try {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -ContentType 'application/json' -TimeoutSec 300 -Body ([Text.Encoding]::UTF8.GetBytes((@{ model = $model; prompt = 'En deux phrases simples, explique a quoi sert un antivirus.'; stream = $false; keep_alive = '10m'; options = @{ num_predict = 64; temperature = 0.2 } } | ConvertTo-Json -Compress)))
+                AiUp $cfg.ollamaUrl; $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -ContentType 'application/json' -TimeoutSec 300 -Body ([Text.Encoding]::UTF8.GetBytes((@{ model = $model; prompt = 'En deux phrases simples, explique a quoi sert un antivirus.'; stream = $false; keep_alive = '10m'; options = @{ num_predict = 64; temperature = 0.2 } } | ConvertTo-Json -Compress)))
                 $sw.Stop()
                 if ($r.eval_duration -gt 0) { $tps = [math]::Round([double]$r.eval_count / ([double]$r.eval_duration / 1e9), 1) }
                 $load = [math]::Round([double]$r.load_duration / 1e9, 1); $first = [math]::Round(([double]$r.load_duration + [double]$r.prompt_eval_duration) / 1e9, 1)
-            } catch { return @{ ok = $false; error = 'Le test n''a pas abouti : ' + $_.Exception.Message } }
+            } catch { return @{ ok = $false; error = 'Le test n''a pas abouti : ' + (AiErrText $_) } }
         }
         $level = if ($tps -ge 8) { 'good' } elseif ($tps -ge 3) { 'ok' } else { 'slow' }
         $text = switch ($level) { 'good' { "Rapide : $tps mots-clés (jetons) par seconde. Les réponses arrivent presque comme si quelqu'un tapait vite." } 'ok' { "Correct : $tps jetons par seconde. Une réponse prend quelques secondes à quelques dizaines de secondes." } default { "Trop lent : $tps jetons par seconde. Choisissez un modèle plus petit, ou laissez STONY AI répondre avec sa base de connaissances (sans IA)." } }
@@ -6472,7 +6482,7 @@ $handler = {
         if (-not $ol.exe) { return @{ ok = $false; error = 'Ollama n''est pas installé sur ce PC.' } }
         if ($S.TestMode) { return @{ ok = $true; text = 'Ollama démarré (test).' } }
         try { Start-Process -FilePath $ol.exe -WindowStyle Hidden | Out-Null; Audit 'Modèle IA' 'Ollama démarré' $ol.exe } catch { return @{ ok = $false; error = 'Impossible de démarrer Ollama : ' + $_.Exception.Message } }
-        for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; try { Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 2 | Out-Null; return @{ ok = $true; text = 'Ollama est démarré.' } } catch { if ($function:StonySoft) { StonySoft 'AiStartOllama#1' $_ } } }
+        for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; try { AiUp $cfg.ollamaUrl; Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 2 | Out-Null; return @{ ok = $true; text = 'Ollama est démarré.' } } catch { if ($function:StonySoft) { StonySoft 'AiStartOllama#1' $_ } } }
         @{ ok = $false; error = 'Ollama a été lancé mais ne répond pas encore. Réessayez dans quelques secondes.' }
     }
     function AiInstallState {
@@ -8790,6 +8800,7 @@ $handler = {
     $Win11HomePro = [ordered]@{ '21H2' = '2023-10-10'; '22H2' = '2024-10-08'; '23H2' = '2025-11-11'; '24H2' = '2026-10-13'; '25H2' = '2027-10-12'; '26H2' = '2028-10-10' }
     function WinInfoRaw {
         if ($S.TestMode -and $env:STONY_FAKE_WININFO) { return ($env:STONY_FAKE_WININFO | ConvertFrom-Json) }
+        if ($S.WinKeep -and ((Get-Date) - $S.WinKeep.at).TotalMinutes -lt 30) { return $S.WinKeep.v }   # version de Windows et processeur : ne changent pas en 30 minutes
         $o = [ordered]@{ caption = $null; build = $null; display = $null; edition = $null; arch = $null; ramGb = $null; diskGb = $null; cores = $null; mhz = $null; cpu = $null; tpm = $null; secureBoot = $null; uefi = $null }
         try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop -OperationTimeoutSec 8; $o.caption = [string]$os.Caption; $o.build = [int]$os.BuildNumber; $o.arch = [string]$os.OSArchitecture; $o.ramGb = [math]::Round([double]$os.TotalVisibleMemorySize / 1MB, 1) } catch { if ($function:StonySoft) { StonySoft 'WinInfoRaw#1' $_ } }
         try { $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop; $o.display = [string]$cv.DisplayVersion; $o.edition = [string]$cv.EditionID } catch { if ($function:StonySoft) { StonySoft 'WinInfoRaw#2' $_ } }
@@ -8799,6 +8810,7 @@ $handler = {
         try { $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction Stop).PEFirmwareType; if ($fw) { $o.uefi = ([int]$fw -eq 2) } } catch { if ($function:StonySoft) { StonySoft 'WinInfoRaw#6' $_ } }
         if ($null -eq $o.uefi -and $null -ne $o.secureBoot) { if ($o.secureBoot) { $o.uefi = $true } }
         try { $t = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm -ErrorAction Stop | Select-Object -First 1; if ($t) { $o.tpm = [string]$t.SpecVersion } else { $o.tpm = '' } } catch { if ($function:StonySoft) { StonySoft 'WinInfoRaw#7' $_ } }
+        if ($o.build) { $S.WinKeep = @{ at = (Get-Date); v = [pscustomobject]$o } }
         [pscustomobject]$o
     }
     function WinSupport {
@@ -9048,7 +9060,7 @@ $handler = {
         if ([string]::IsNullOrWhiteSpace($text)) { return $null }
         try {
             $b = @{ model = 'nomic-embed-text'; input = [string]$text } | ConvertTo-Json -Compress
-            $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/embed') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 10
+            AiUp $cfg.ollamaUrl; $r = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/embed') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 10
             $vec = $null; if ($r.embeddings) { $vec = @($r.embeddings[0]) } elseif ($r.embedding) { $vec = @($r.embedding) }
             if ($vec -and $vec.Count -gt 0) { ,@($vec | ForEach-Object { [double]$_ }) } else { $null }
         } catch { $null }
@@ -9137,7 +9149,7 @@ $handler = {
         @{ name = [string]$name; sizeB = $(if ($sizeB -gt 0) { $sizeB } else { $null }); tags = @($tags | Select-Object -Unique) }
     }
     function ModelRegistry {
-        try { $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $names = @($t.models | ForEach-Object { $_.name }) }
+        try { AiUp $cfg.ollamaUrl; $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $names = @($t.models | ForEach-Object { $_.name }) }
         catch { return @{ online = $false; items = @(); semanticSearchReady = $false; note = 'Ollama hors ligne : impossible de lister les modèles installés.' } }
         @{ online = $true; items = @($names | ForEach-Object { ModelTaskFit $_ }); semanticSearchReady = [bool](@($names | Where-Object { $_ -like 'nomic-embed-text*' }).Count); note = "Classement estimé d'après le nom et la taille du modèle, pas une mesure de qualité. Pour la recherche sémantique : ollama pull nomic-embed-text." }
     }
@@ -10012,7 +10024,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
         elseif ($p -eq '/logo.png') { $lgf = Join-Path $S.Root 'assets\stony-logo-ui.png'; if (-not (Test-Path -LiteralPath $lgf -PathType Leaf)) { $lgf = Join-Path $S.Root 'assets\stony-logo.png' }; $b = [IO.File]::ReadAllBytes($lgf); $c.Response.ContentType = 'image/png'; $c.Response.OutputStream.Write($b, 0, $b.Length) }
         elseif ($req.Headers['X-Stony-Token'] -ne $S.Token) { Send @{ error = 'jeton invalide' } 403 }
         # 1.21.0 : ces routes font une action (écrire, effacer, restaurer, envoyer) : une simple lecture (GET) est refusée (après le contrôle du jeton).
-        elseif ($req.HttpMethod -eq 'GET' -and $p -in @('/api/telemetry/consent', '/api/backup/restore', '/api/data/restore', '/api/settings/import', '/api/portable/create', '/api/fix/displays/mode', '/api/report/html', '/api/maintenance/tick', '/api/fix/browsers/open', '/api/report/open', '/api/space/reveal', '/api/files/reveal', '/api/bgtasks/tick', '/api/content/clear', '/api/evolution/propose', '/api/newpc', '/api/report', '/api/stop', '/api/settings/export', '/api/mission/plan')) { Send @{ ok = $false; error = 'POST requis.' } 405 }
+        elseif ($req.HttpMethod -eq 'GET' -and $p -in @('/api/telemetry/consent', '/api/backup/restore', '/api/data/restore', '/api/settings/import', '/api/portable/create', '/api/fix/displays/mode', '/api/report/html', '/api/maintenance/tick', '/api/fix/browsers/open', '/api/report/open', '/api/space/reveal', '/api/files/reveal', '/api/bgtasks/tick', '/api/content/clear', '/api/evolution/propose', '/api/newpc', '/api/report', '/api/stop', '/api/settings/export', '/api/mission/plan', '/api/lighten/open', '/api/report/open', '/api/project/open', '/api/fix/browsers/open')) { Send @{ ok = $false; error = 'POST requis.' } 405 }
         else {
             $cfg = Cfg
             switch ($p) {
@@ -10109,7 +10121,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/models' {
                     if ($S.TestMode -and $env:STONY_FAKE_OLLAMA -and $env:STONY_FAKE_LLM) { $ol = OllamaState; Send @{ online = [bool]$ol.online; models = @($ol.models); configuredInstalled = (@($ol.models) -contains [string]$cfg.model); provider = 'ollama'; providerKeyConfigured = $false }; break }
                     if ($cfg.provider -eq 'lmstudio') {
-                        try { $t = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/models') -TimeoutSec 4; $n = @($t.data | ForEach-Object { [string]$_.id }); Send @{ online = $true; models = $n; configuredInstalled = ([string]$cfg.lmModel -and $n -contains [string]$cfg.lmModel); provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
+                        try { AiUp $cfg.lmstudioUrl; $t = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/models') -TimeoutSec 4; $n = @($t.data | ForEach-Object { [string]$_.id }); Send @{ online = $true; models = $n; configuredInstalled = ([string]$cfg.lmModel -and $n -contains [string]$cfg.lmModel); provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
                         catch { Send @{ online = $false; models = @(); configuredInstalled = $false; provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)); error = 'LM Studio ne répond pas sur ' + $cfg.lmstudioUrl } }
                     }
                     elseif ($cfg.provider -eq 'xai') {
@@ -10127,7 +10139,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                             } catch { Send @{ online = $false; models = $models; configuredInstalled = $false; provider = 'xai'; providerKeyConfigured = $true; error = (XaiError $_) } }
                         }
                     } else {
-                        try { $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $n = @($t.models | ForEach-Object { $_.name }); Send @{ online = $true; models = $n; configuredInstalled = ($n -contains $cfg.model); provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
+                        try { AiUp $cfg.ollamaUrl; $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $n = @($t.models | ForEach-Object { $_.name }); Send @{ online = $true; models = $n; configuredInstalled = ($n -contains $cfg.model); provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
                         catch { Send @{ online = $false; models = @(); configuredInstalled = $false; provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)); error = 'Ollama ne repond pas sur ' + $cfg.ollamaUrl } }
                     }
                 }
@@ -10185,7 +10197,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                             $msgs[-1].content = "[Mon message est très long ($lenQ caractères). Il a été lu en $($lt.chunks) morceaux sur ce PC ; voici le résumé fidèle de chaque morceau.]`n" + $lt.text + "`n`n[Début exact du message]`n" + $lastQ.Substring(0, 600) + "`n`n[Fin exacte du message, avec ma demande]`n" + $lastQ.Substring($lenQ - 1200)
                             $ctxInfo.longText = @{ chars = $lenQ; mode = 'morceaux'; chunks = $lt.chunks; truncated = [bool]$lt.truncated; numCtx = $numCtxUse }
                         } elseif ($lenQ -gt 1200) { $ctxInfo.longText = @{ chars = $lenQ; mode = 'entier'; chunks = 1; truncated = $false; numCtx = $numCtxUse } }
-                        if (-not ($S.TestMode -and $env:STONY_FAKE_LLM)) { try { $psl = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/ps') -TimeoutSec 2; if (-not @($psl.models | Where-Object { $_.name -eq $model -or $_.model -eq $model }).Count) { ChatStatus 'Je charge l''IA en mémoire (la première fois peut prendre 10 à 60 secondes)…' 'Loading the AI into memory (the first time can take 10 to 60 seconds)…' } } catch { if ($function:StonySoft) { StonySoft 'handler#7' $_ } } }
+                        if (-not ($S.TestMode -and $env:STONY_FAKE_LLM)) { try { AiUp $cfg.ollamaUrl; $psl = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/ps') -TimeoutSec 2; if (-not @($psl.models | Where-Object { $_.name -eq $model -or $_.model -eq $model }).Count) { ChatStatus 'Je charge l''IA en mémoire (la première fois peut prendre 10 à 60 secondes)…' 'Loading the AI into memory (the first time can take 10 to 60 seconds)…' } } catch { if ($function:StonySoft) { StonySoft 'handler#7' $_ } } }
                     } elseif ($lenQ -gt 1200) { $ctxInfo.longText = @{ chars = $lenQ; mode = 'entier'; chunks = 1; truncated = $false; numCtx = 0 } }
                     $temperature = [double]$cfg.temperature
                     $body = @{ model = $model; messages = $msgs; stream = $true; keep_alive = '60m'; options = @{ num_ctx = $numCtxUse; num_predict = $maxTokens; temperature = $temperature } } | ConvertTo-Json -Depth 8 -Compress
@@ -10224,7 +10236,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                             if ($aiDone) { $lb = [Text.Encoding]::UTF8.GetBytes((@{ done = $true } | ConvertTo-Json -Compress) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length); $c.Response.OutputStream.Flush() }
                             $sr.Dispose(); $r.Close()
                         } else {
-                            $w = [Net.WebRequest]::Create($cfg.ollamaUrl + '/api/chat'); $w.Method = 'POST'; $w.Proxy = $null; $w.ServicePoint.Expect100Continue = $false; $w.ContentType = 'application/json'; $w.Timeout = 300000
+                            AiUp $cfg.ollamaUrl; $w = [Net.WebRequest]::Create($cfg.ollamaUrl + '/api/chat'); $w.Method = 'POST'; $w.Proxy = $null; $w.ServicePoint.Expect100Continue = $false; $w.ContentType = 'application/json'; $w.Timeout = 300000
                             $bb = [Text.Encoding]::UTF8.GetBytes($body); $w.GetRequestStream().Write($bb, 0, $bb.Length)
                             $r = AiWait ($w.GetResponseAsync()) 240; $sr = New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)
                             while ($null -ne ($line = AiWait ($sr.ReadLineAsync()) 90)) {
@@ -10240,7 +10252,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     } catch {
                         $gone = $false; $brut = ''; $x = $_.Exception; while ($x) { $brut += ' ' + $x.Message; $x = $x.InnerException }
                         if ($brut -match 'STONY-IA:parti') { $gone = $true }   # page fermée ou « Arrêter » : plus personne à qui répondre
-                        $m = if ($brut -match 'STONY-IA:') { AiErrText $_ } elseif ($cfg.provider -eq 'lmstudio') { LmError $_ } elseif ($cfg.provider -eq 'xai') { if ($_.Exception.Message -match 'Clé API|Confirmez le partage') { $_.Exception.Message } else { XaiError $_ } } else { AiErrText $_ }
+                        $m = if ($brut -match 'STONY-IA:' -and -not ($cfg.provider -eq 'lmstudio' -and $brut -match 'STONY-IA:eteinte')) { AiErrText $_ } elseif ($cfg.provider -eq 'lmstudio') { LmError $_ } elseif ($cfg.provider -eq 'xai') { if ($_.Exception.Message -match 'Clé API|Confirmez le partage') { $_.Exception.Message } else { XaiError $_ } } else { AiErrText $_ }
                         # Une réponse déjà commencée reste à l'écran, avec l'avertissement ; elle n'est ni effacée ni présentée comme complète.
                         $rec = $(if ($aiText) { @{ warn = 'Réponse interrompue : l''IA s''est arrêtée avant la fin. ' + $m } } else { @{ error = $m } })
                         if (-not $gone) { try { $lb = [Text.Encoding]::UTF8.GetBytes(($rec | ConvertTo-Json -Compress) + "`n"); $c.Response.OutputStream.Write($lb, 0, $lb.Length) } catch { StonySoft 'handler#10' $_ } }
@@ -10761,7 +10773,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         Ev @{ done = $true; id = $id; status = [string]$job.status }
                     }
                 }
-                '/api/warmup' { if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $b = @{ model = $cfg.model; keep_alive = '60m' } | ConvertTo-Json -Compress; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 120); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
+                '/api/warmup' { if ($cfg.provider -eq 'lmstudio') { Send @{ ok = $true; note = 'LM Studio garde le modèle chargé tant que son serveur tourne.' } } elseif ($cfg.provider -eq 'xai') { Send @{ ok = $true; note = 'xAI ne nécessite pas de préchauffage local.' } } else { try { $b = @{ model = $cfg.model; keep_alive = '60m' } | ConvertTo-Json -Compress; AiUp $cfg.ollamaUrl; [void](Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/generate') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType 'application/json' -TimeoutSec 120); Send @{ ok = $true } } catch { Send @{ ok = $false } } } }
                 '/api/lab' { Send @{ items = @(ExtList) } }
                 '/api/lab/propose' {
                     $in = Body; $kind = [string]$in.kind; $nm = (([string]$in.name).Trim().ToLower() -replace '[éèê]', 'e'); $tg = ([string]$in.target).Trim(); $err = $null
@@ -11446,7 +11458,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     if (-not $pf.web) { Send @{ ok = $false; error = 'La recherche sur Internet est désactivée. Activez-la dans « Ce que l''assistant sait de ce PC ».' } 403 }
                     else { Send (WebSearch ([string]$in.q) ([string]$in.lang)) }
                 }
-                '/api/health' { $pr = Get-Process -Id $PID; Send @{ version = [string]$S.Version; packaged = [bool]$S.Packaged; installRoot = [string]$S.Root; dataRoot = [string]$S.Data; portable = [bool]$S.Portable; portableFallback = [bool]$S.PortableFallback; panic = [bool]$S.Panic; settingsLost = [bool]$S.CfgLost; autonomy = [string]$cfg.autonomy; hostRamMb = [math]::Round($pr.WorkingSet64 / 1MB); memBack = $S.MemBack; hostCpuSec = [math]::Round($pr.CPU, 1); uptimeMin = [math]::Round(((Get-Date) - $pr.StartTime).TotalMinutes); samples = $S.Hist.Count; projectsActive = @($S.Projects.Values | Where-Object { $_.status -eq 'scheduled' -or $_.status -eq 'running' }).Count; pending = $S.Pending.Count } }
+                '/api/health' { $pr = Get-Process -Id $PID; Send @{ version = [string]$S.Version; packaged = [bool]$S.Packaged; installRoot = [string]$S.Root; dataRoot = [string]$S.Data; portable = [bool]$S.Portable; portableFallback = [bool]$S.PortableFallback; panic = [bool]$S.Panic; settingsLost = [bool]$S.CfgLost; autonomy = [string]$cfg.autonomy; hostRamMb = [math]::Round($pr.WorkingSet64 / 1MB); hostCpuSec = [math]::Round($pr.CPU, 1); uptimeMin = [math]::Round(((Get-Date) - $pr.StartTime).TotalMinutes); samples = $S.Hist.Count; projectsActive = @($S.Projects.Values | Where-Object { $_.status -eq 'scheduled' -or $_.status -eq 'running' }).Count; pending = $S.Pending.Count } }
                 '/api/panic' {
                     if ($req.HttpMethod -ne 'POST') { Send @{ ok = $true; panic = [bool]$S.Panic }; break }   # 1.21.0 : une simple lecture (GET) ne lève plus l'arrêt d'urgence
                     $in = Body; if ($null -eq $in -or $in.on -isnot [bool]) { Send @{ ok = $false; panic = [bool]$S.Panic; error = 'Demande incomplète : précisez « on » (vrai ou faux). L''arrêt d''urgence n''a pas changé.' } 400; break }   # 1.25.0 (audit NF-003) : une demande vide ne lève plus l'arrêt
@@ -11629,16 +11641,6 @@ $jobs = [System.Collections.ArrayList]::new()
 function QuickSend($ctx, [int]$code, [string]$json) {
     try { $b = [Text.Encoding]::UTF8.GetBytes($json); $ctx.Response.StatusCode = $code; $ctx.Response.ContentType = 'application/json; charset=utf-8'; $ctx.Response.Headers['Cache-Control'] = 'no-store'; $ctx.Response.Headers['X-Content-Type-Options'] = 'nosniff'; $ctx.Response.ContentLength64 = $b.Length; $ctx.Response.OutputStream.Write($b, 0, $b.Length); $ctx.Response.Close() } catch { StonySoft 'QuickSend' $_ }
 }
-# 1.25.0 (audit NF-008) : la mémoire vide que .NET garde pour plus tard est rendue à Windows, seulement quand rien ne tourne :
-# une première fois 40 s après le démarrage, puis au plus toutes les 10 minutes. Avant et après sont notés (visibles dans /api/health).
-$memNext = (Get-Date).AddSeconds(40)
-function MemGiveBack {
-    try {
-        $me = [Diagnostics.Process]::GetCurrentProcess(); $a = $me.WorkingSet64; $sw = [Diagnostics.Stopwatch]::StartNew()
-        [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect(2, [GCCollectionMode]::Forced, $true, $true)
-        $me.Refresh(); $S.MemBack = @{ before = [math]::Round($a / 1MB); after = [math]::Round($me.WorkingSet64 / 1MB); live = [math]::Round([GC]::GetTotalMemory($false) / 1MB); ms = [int]$sw.ElapsedMilliseconds; at = (Get-Date).ToString('o') }
-    } catch { StonySoft 'MemGiveBack' $_ }
-}
 function JobsClean { foreach ($j in @($jobs)) { if ($j.h.IsCompleted) { $j.ps.Dispose(); if ($j.k) { $S.AiAt.Remove($j.k); $S.Bodies.Remove($j.k) }; $jobs.Remove($j) } } }
 function JobStart($ctx, [bool]$isAi, $body) {
     $k = [string]$ctx.Request.RequestTraceIdentifier; if ($null -ne $body) { $S.Bodies[$k] = $body }
@@ -11656,7 +11658,6 @@ while (-not $S.Stop) {
         elseif (([DateTime]::UtcNow - $w.at).TotalSeconds -ge 6) { $slow.Remove($w); QuickSend $w.ctx 408 '{"ok":false,"error":"Demande incomplète : délai dépassé."}'; try { $w.ctx.Response.Abort() } catch { StonySoft 'demande lente' $_ } }
     }
     if (-not $t.IsCompleted) {
-        if ((Get-Date) -ge $memNext) { JobsClean; if (-not $jobs.Count -and -not $slow.Count) { MemGiveBack; $memNext = (Get-Date).AddMinutes(10) } }
         continue
     }
     if ($t.IsFaulted -or $t.IsCanceled) { StonySoft 'écoute' $t.Exception; $t = $null; if (-not $listener.IsListening) { break }; continue }
