@@ -22,7 +22,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     exit 2
 }
 trap { $detail = 'ERREUR : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')'; Write-Host $detail -ForegroundColor Red; if ($Data) { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' ' + $detail) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#1' $_ } } }; if ($Gui) { try { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show("STONY AI n'a pas pu démarrer.`n`n$detail`n`nDétail enregistré dans $(Join-Path $Data 'startup-error.log')", 'STONY AI', 'OK', 'Error') } catch { if ($function:StonySoft) { StonySoft 'main#2' $_ } } } elseif (-not $NoBrowser) { Read-Host 'Appuyez sur Entree pour fermer' }; exit 1 }
-$AppVersion = '1.26.0'   # 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé ; 1.25.0 : Pilote automatique (une seule question, puis STONY AI fait le travail et montre ce qu'il a fait) ; 1.24.1 : le rapport est créé même si une partie du PC est illisible, outil de vérification Windows ; 1.24.0 : Mode Priorité, règles d'entreprise, erreurs ignorées visibles, lecture d'écran par reconnaissance de texte ; 1.23.0 : « Accélérer mon PC » (analyse, liste à cocher, confirmation, avant/après mesuré, annulation), paquet Store allégé ; 1.22.1 : icône STONY AI dans la barre des tâches (au lieu d'Edge), mémoire du démarrage rendue, outil de mesure corrigé ; 1.22.0 : vitesse et fiabilité (nettoyage Temp sans danger pour les autres logiciels, journaux d'erreurs sans bruit, alertes espacées) (historique complet : README, « Nouveautés »).
+$AppVersion = '1.27.0'   # 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé ; 1.25.0 : Pilote automatique (une seule question, puis STONY AI fait le travail et montre ce qu'il a fait) ; 1.24.1 : le rapport est créé même si une partie du PC est illisible, outil de vérification Windows ; 1.24.0 : Mode Priorité, règles d'entreprise, erreurs ignorées visibles, lecture d'écran par reconnaissance de texte ; 1.23.0 : « Accélérer mon PC » (analyse, liste à cocher, confirmation, avant/après mesuré, annulation), paquet Store allégé ; 1.22.1 : icône STONY AI dans la barre des tâches (au lieu d'Edge), mémoire du démarrage rendue, outil de mesure corrigé ; 1.22.0 : vitesse et fiabilité (nettoyage Temp sans danger pour les autres logiciels, journaux d'erreurs sans bruit, alertes espacées) (historique complet : README, « Nouveautés »).
 # 1.6.0 : adresse du serveur STONY. Vide tant que le serveur n'est pas en service : rien n'est envoyé, même avec l'accord de l'utilisateur.
 $StonyServerUrl = ''
 $StonyReleaseKey = ''   # 1.8.0 : clé PUBLIQUE de publication de l'éditeur (64 octets X||Y en base64). Vide = mises à jour en ligne désactivées.
@@ -11757,7 +11757,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     if (-not $pf.web) { Send @{ ok = $false; error = 'La recherche sur Internet est désactivée. Activez-la dans « Ce que l''assistant sait de ce PC ».' } 403 }
                     else { Send (WebSearch ([string]$in.q) ([string]$in.lang)) }
                 }
-                '/api/health' { $pr = Get-Process -Id $PID; Send @{ version = [string]$S.Version; packaged = [bool]$S.Packaged; installRoot = [string]$S.Root; dataRoot = [string]$S.Data; portable = [bool]$S.Portable; portableFallback = [bool]$S.PortableFallback; panic = [bool]$S.Panic; settingsLost = [bool]$S.CfgLost; autonomy = [string]$cfg.autonomy; hostRamMb = [math]::Round($pr.WorkingSet64 / 1MB); hostCpuSec = [math]::Round($pr.CPU, 1); uptimeMin = [math]::Round(((Get-Date) - $pr.StartTime).TotalMinutes); samples = $S.Hist.Count; projectsActive = @($S.Projects.Values | Where-Object { $_.status -eq 'scheduled' -or $_.status -eq 'running' }).Count; pending = $S.Pending.Count } }
+                '/api/health' { $pr = Get-Process -Id $PID; Send @{ version = [string]$S.Version; sharedCode = [int]$S.SharedCode; packaged = [bool]$S.Packaged; installRoot = [string]$S.Root; dataRoot = [string]$S.Data; portable = [bool]$S.Portable; portableFallback = [bool]$S.PortableFallback; panic = [bool]$S.Panic; settingsLost = [bool]$S.CfgLost; autonomy = [string]$cfg.autonomy; hostRamMb = [math]::Round($pr.WorkingSet64 / 1MB); hostCpuSec = [math]::Round($pr.CPU, 1); uptimeMin = [math]::Round(((Get-Date) - $pr.StartTime).TotalMinutes); samples = $S.Hist.Count; projectsActive = @($S.Projects.Values | Where-Object { $_.status -eq 'scheduled' -or $_.status -eq 'running' }).Count; pending = $S.Pending.Count } }
                 '/api/panic' {
                     if ($req.HttpMethod -ne 'POST') { Send @{ ok = $true; panic = [bool]$S.Panic }; break }   # 1.21.0 : une simple lecture (GET) ne lève plus l'arrêt d'urgence
                     $in = Body; if ($null -eq $in -or $in.on -isnot [bool]) { Send @{ ok = $false; panic = [bool]$S.Panic; error = 'Demande incomplète : précisez « on » (vrai ou faux). L''arrêt d''urgence n''a pas changé.' } 400; break }   # 1.25.0 (audit NF-003) : une demande vide ne lève plus l'arrêt
@@ -11868,11 +11868,9 @@ $global:StonyShared = $S
 $iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
 $iss.Commands.Add([System.Management.Automation.Runspaces.SessionStateFunctionEntry]::new('StonySoft', ${function:StonySoft}.ToString()))
 $iss.Variables.Add([System.Management.Automation.Runspaces.SessionStateVariableEntry]::new('StonyShared', $S, 'STONY AI'))
-$pool = [runspacefactory]::CreateRunspacePool($iss); [void]$pool.SetMaxRunspaces(6); $pool.Open()   # 1.25.0 : 6 au lieu de 8 (l'IA a les siens) : moins de mémoire, même vitesse mesurée
-# 1.25.0 (audit NF-002) : l'IA a ses propres fils (2 au plus). Une IA lente ne peut plus bloquer le reste de STONY AI.
-$aiPool = [runspacefactory]::CreateRunspacePool($iss); [void]$aiPool.SetMaxRunspaces(2); $aiPool.Open()
 $AiRoutes = @('/api/chat', '/api/warmup', '/api/mission/plan', '/api/computer/plan', '/api/project/step')
-$sp = [powershell]::Create(); $sp.RunspacePool = $pool; [void]$sp.AddScript($sampler).AddArgument($S); [void]$sp.BeginInvoke()
+# 1.27.0 : les mesures et les tâches régulières ont chacune leur fil léger ; ils ne chargent pas le code des demandes.
+$sampleRunspace = [runspacefactory]::CreateRunspace($iss); $sampleRunspace.Open(); $sp = [powershell]::Create(); $sp.Runspace = $sampleRunspace; [void]$sp.AddScript($sampler).AddArgument($S); [void]$sp.BeginInvoke()
 $listener = $null; $port = 0; $listenErrors = [System.Collections.Generic.List[string]]::new()
 foreach ($try in 47800..47815) { try { $l = [Net.HttpListener]::new(); $l.Prefixes.Add("http://127.0.0.1:$try/"); $l.Start(); $listener = $l; $port = $try; break } catch { $listenErrors.Add("$try : $($_.Exception.Message)") } }
 if (-not $listener) { throw "Impossible d’ouvrir l’API locale sur les ports 47800-47815. Premier détail : $($listenErrors[0])" }
@@ -11893,7 +11891,7 @@ if (-not $TestMode) {
 $S.Hung = [hashtable]::Synchronized(@{}); $S.ReliefIn = [System.Collections.Concurrent.ConcurrentQueue[object]]::new(); $S.ReliefLock = [object]::new(); $S.ReliefActive = $false; $S.ReliefTold = [hashtable]::Synchronized(@{})
 try { $rf = Join-Path $Data 'relief.json'; $S.ReliefOn = $true; if (Test-Path -LiteralPath $rf) { $S.ReliefOn = ((Get-Content -LiteralPath $rf -Raw -Encoding UTF8 | ConvertFrom-Json).on -ne $false) } } catch { StonySoft 'secours/réglage' $_ }
 $guardRunspace = [runspacefactory]::CreateRunspace($iss); $guardRunspace.Open(); $gd = [powershell]::Create(); $gd.Runspace = $guardRunspace; [void]$gd.AddScript($guard).AddArgument($S); [void]$gd.BeginInvoke()
-$rn = [powershell]::Create(); $rn.RunspacePool = $pool; [void]$rn.AddScript($runner).AddArgument($S); [void]$rn.BeginInvoke()
+$runRunspace = [runspacefactory]::CreateRunspace($iss); $runRunspace.Open(); $rn = [powershell]::Create(); $rn.Runspace = $runRunspace; [void]$rn.AddScript($runner).AddArgument($S); [void]$rn.BeginInvoke()
 $url = "http://127.0.0.1:$port/"
 Write-Host "STONY AI est demarre : $url" -ForegroundColor Green
 Write-Host 'Si la fenetre ne s ouvre pas, copiez cette adresse dans un navigateur. Laissez cette fenetre ouverte.' -ForegroundColor Gray
@@ -11914,7 +11912,6 @@ $handlerText = $handler.ToString()
 $hMark = $handlerText.IndexOf('# ==== STONY-REQUEST ====')
 if ($hMark -lt 0) { throw 'Marqueur STONY-REQUEST introuvable dans le traitement des requêtes.' }
 $hParam = 'param($c, $S)'; $hp = $handlerText.IndexOf($hParam)
-$handlerInit = 'param($S)' + $handlerText.Substring($hp + $hParam.Length, $hMark - $hp - $hParam.Length)
 $handlerReq = $hParam + "`n" + $handlerText.Substring($hMark)
 # 1.23.0 : aiguillage des routes par table au lieu d'un « switch » de 279 cas et 1 460 lignes. PowerShell interprétait tout le bloc
 # à chaque requête, même pour une route qui ne correspondait pas : 15 à 30 ms perdus par appel (mesuré). Chaque route devient un
@@ -11937,7 +11934,33 @@ try {
         } else { $routeTexts = @{} }
     }
 } catch { $routeTexts = @{}; try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' Aiguillage par table indisponible, ancien switch gardé : ' + $_.Exception.Message) -Encoding UTF8 } catch { $routeTexts = @{} } }
-$handlerBoot = 'param($c, $S, $I, $R, $RT, $RD) $rc = $c; if (-not $global:StonyInitSb -or $global:StonyInitLen -ne $I.Length) { $global:StonyInitSb = [scriptblock]::Create($I); $global:StonyReqSb = [scriptblock]::Create($R); $global:StonyRoutes = @{}; foreach ($k in @($RT.Keys)) { $global:StonyRoutes[$k] = [scriptblock]::Create($RT[$k]) }; $global:StonyRouteDefault = $(if ($RD) { [scriptblock]::Create($RD) } else { $null }); . $global:StonyInitSb $S; $global:StonyInitLen = $I.Length }; & $global:StonyReqSb $rc $S'
+# 1.27.0 : une seule copie du code pour tous les fils. Avant, chacun des fils relisait et gardait en mémoire tout le programme (1,3 Mo de
+# code, des dizaines de Mo une fois analysé). Les fonctions et les routes sont maintenant données par l'état initial des fils : PowerShell
+# les analyse une fois et les partage. Chaque fil n'exécute que ses tables (listes de mots, chemins…).
+$issH = $iss.Clone(); $rest = [Text.StringBuilder]::new(); $defs = [ordered]@{}; $at = 0; $shared = 0
+# Chemin direct : la fonction déjà analysée au lancement est donnée telle quelle (aucune deuxième copie). Si cette version de PowerShell ne
+# le permet pas, on repasse par le texte de la fonction : même résultat, un peu plus de mémoire.
+$bf = [Reflection.BindingFlags]'Instance, NonPublic'
+$sbNew = [scriptblock].GetConstructors($bf) | Where-Object { $q = $_.GetParameters(); $q.Count -eq 2 -and $q[0].ParameterType.Name -eq 'IParameterMetadataProvider' -and $q[1].ParameterType -eq [bool] } | Select-Object -First 1
+$feNew = [System.Management.Automation.Runspaces.SessionStateFunctionEntry].GetConstructors($bf) | Where-Object { $q = $_.GetParameters(); $q.Count -eq 6 -and $q[4].ParameterType -eq [scriptblock] } | Select-Object -First 1
+$h0 = $handler.Ast.Extent.StartOffset; $hText = $handler.Ast.Extent.Text; $at = $hText.IndexOf($hParam) + $hParam.Length; $end = $hText.IndexOf('# ==== STONY-REQUEST ====')
+foreach ($fd in $handler.Ast.EndBlock.Statements) {
+    $o1 = $fd.Extent.StartOffset - $h0; if ($o1 -ge $end) { break }
+    if ($fd -isnot [Management.Automation.Language.FunctionDefinitionAst]) { continue }
+    [void]$rest.Append($hText.Substring($at, $o1 - $at)); $at = $fd.Extent.EndOffset - $h0; $bd = $fd.Body.Extent.Text; $bd = $bd.Substring(1, $bd.Length - 2)
+    $entry = $null; if ($sbNew -and $feNew) { try { $entry = $feNew.Invoke([object[]]@($fd.Name, '', [Management.Automation.ScopedItemOptions]::None, [Management.Automation.SessionStateEntryVisibility]::Public, $sbNew.Invoke([object[]]@($fd, $false)), $null)); $shared++ } catch { StonySoft 'partage du code' $_; $feNew = $null } }
+    if ($entry) { $issH.Commands.Add($entry); continue }
+    if ($fd.Parameters) { $bd = 'param(' + (@($fd.Parameters | ForEach-Object { $_.Extent.Text }) -join ', ') + ")`n" + $bd }; $defs[$fd.Name] = $bd
+}
+[void]$rest.Append($hText.Substring($at, $end - $at)); $S.SharedCode = $shared
+$rtNames = @{}; $rk = 0; foreach ($k in $routeTexts.Keys) { $rk++; $rtNames[$k] = "StonyRoute$rk"; $defs["StonyRoute$rk"] = $routeTexts[$k] }
+if ($routeDefault) { $defs['StonyRouteAutre'] = $routeDefault }; $defs['StonyRequete'] = $handlerReq; $defs['StonyTables'] = 'param($S)' + $rest.ToString()
+foreach ($k in $defs.Keys) { $issH.Commands.Add([System.Management.Automation.Runspaces.SessionStateFunctionEntry]::new($k, $defs[$k])) }
+$pool = [runspacefactory]::CreateRunspacePool($issH); [void]$pool.SetMaxRunspaces(4); $pool.Open()   # 4 fils pour les demandes (avant : 6, dont 2 pris par les mesures et les tâches)
+# 1.25.0 (audit NF-002) : l'IA a ses propres fils (2 au plus). Une IA lente ne peut plus bloquer le reste de STONY AI.
+$aiPool = [runspacefactory]::CreateRunspacePool($issH); [void]$aiPool.SetMaxRunspaces(2); $aiPool.Open()
+$handlerBoot = 'param($c, $S, $RN) $rc = $c; if (-not $global:StonyReady) { . StonyTables $S; $global:StonyRoutes = @{}; foreach ($k in $RN.Keys) { $global:StonyRoutes[$k] = (Get-Item -LiteralPath ("function:" + $RN[$k])).ScriptBlock }; $global:StonyRouteDefault = $(if (Test-Path -LiteralPath "function:StonyRouteAutre") { ${function:StonyRouteAutre} } else { $null }); $global:StonyReady = $true }; StonyRequete $rc $S'
+$handlerReq = $null; $routeTexts = $null; $hText = $null; $entry = $null; $rest = $null; $defs = $null; $fd = $null; $bd = $null
 $handlerText = $null; $rAst = $null; $rSw = $null; $cl = $null; $bt = $null   # 1.25.0 : copies de préparation, inutiles ensuite (9 Mo mesurés)
 $jobs = [System.Collections.ArrayList]::new()
 # Réponse directe, sans passer par un fil : toujours disponible, même si tout le reste est occupé.
@@ -11947,7 +11970,7 @@ function QuickSend($ctx, [int]$code, [string]$json) {
 function JobsClean { foreach ($j in @($jobs)) { if ($j.h.IsCompleted) { $j.ps.Dispose(); if ($j.k) { $S.AiAt.Remove($j.k); $S.Bodies.Remove($j.k) }; $jobs.Remove($j) } } }
 function JobStart($ctx, [bool]$isAi, $body) {
     $k = [string]$ctx.Request.RequestTraceIdentifier; if ($null -ne $body) { $S.Bodies[$k] = $body }
-    $ps = [powershell]::Create(); $ps.RunspacePool = $(if ($isAi) { $aiPool } else { $pool }); [void]$ps.AddScript($handlerBoot).AddArgument($ctx).AddArgument($S).AddArgument($handlerInit).AddArgument($handlerReq).AddArgument($routeTexts).AddArgument($routeDefault)
+    $ps = [powershell]::Create(); $ps.RunspacePool = $(if ($isAi) { $aiPool } else { $pool }); [void]$ps.AddScript($handlerBoot).AddArgument($ctx).AddArgument($S).AddArgument($rtNames)
     [void]$jobs.Add(@{ ps = $ps; ai = $isAi; k = $k; h = $ps.BeginInvoke() })
 }
 # 1.25.0 (audit NF-002) : une demande n'occupe un fil que lorsqu'elle est arrivée EN ENTIER. Celles qui traînent (page figée, connexion
