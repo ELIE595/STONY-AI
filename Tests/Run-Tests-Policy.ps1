@@ -32,7 +32,7 @@ function T($name, $expect, [scriptblock]$act) {
 T 'Politique : vider la corbeille est classee niveau 3 / irreversible' 'level=3 irreversible' {
     $r = Api 'POST' '/api/mission/plan' (@{ task = 'vide ma corbeille' } | ConvertTo-Json -Compress)
     $s1 = @($r.json.steps)[0]
-    @{ ok = ($s1.level -eq 3 -and $s1.reversible -eq 'irreversible' -and $s1.risk -eq 'high'); actual = "level=$($s1.level) reversible=$($s1.reversible) risk=$($s1.risk)" }
+    @{ ok = ($s1.level -eq 3 -and $s1.reversible -eq 'sans retour possible' -and $s1.risk -eq 'high'); actual = "level=$($s1.level) reversible=$($s1.reversible) risk=$($s1.risk)" }
 }
 T 'Politique : executer une action de niveau 3 sans confirmation renforcee est refuse' 'refuse avec message explicite' {
     $r = Api 'POST' '/api/mission/plan' (@{ task = 'vide ma corbeille' } | ConvertTo-Json -Compress)
