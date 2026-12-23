@@ -1,0 +1,20 @@
+name: store — paquet Microsoft Store
+on: { push: { branches: [tests-windows], paths: ['store-ci/**'] } }
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\Store\Build-MSIX.ps1 -IdentityName 'ELIESTONE.STONYAI' -Publisher 'CN=23AE1111-0949-43D3-A50C-D9CF4F7FE162' -PublisherDisplayName 'ELIE STONE' 2>&1 | ForEach-Object { "STORE $_" }
+          $o = Join-Path ([Environment]::GetFolderPath('Desktop')) 'STONY-AI-Store'
+          New-Item -ItemType Directory dist-store -Force | Out-Null; Copy-Item "$o\STONY-AI_*_x64.msix" dist-store
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\Store\Tester-Paquet.ps1 -Wack 2>&1 | ForEach-Object { "STORE $_" }
+          Get-ChildItem dist-store | ForEach-Object { "STORE FICHIER $($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
+          Get-ChildItem $o -Filter 'WACK*.xml' | Copy-Item -Destination dist-store
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with: { name: store-msix, path: dist-store/* }
