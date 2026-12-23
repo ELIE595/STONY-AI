@@ -10153,7 +10153,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/lmstudio/models' {
                     $u = ([string]$req.QueryString['url']).TrimEnd('/'); if (-not $u) { $u = [string]$cfg.lmstudioUrl }
                     if ($u -notmatch '^http://(127\.0\.0\.1|localhost):\d{2,5}$') { Send @{ online = $false; models = @(); error = 'Adresse locale uniquement.' } 400 }
-                    else { try { $t = Invoke-RestMethod -Uri ($u + '/v1/models') -TimeoutSec 4; Send @{ online = $true; models = @($t.data | ForEach-Object { [string]$_.id } | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$' } | Sort-Object -Unique) } } catch { Send @{ online = $false; models = @(); error = "LM Studio ne répond pas sur $u : démarrez son serveur local." } } }
+                    else { try { AiUp $u; $t = Invoke-RestMethod -Uri ($u + '/v1/models') -TimeoutSec 4; Send @{ online = $true; models = @($t.data | ForEach-Object { [string]$_.id } | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$' } | Sort-Object -Unique) } } catch { Send @{ online = $false; models = @(); error = "LM Studio ne répond pas sur $u : démarrez son serveur local." } } }
                 }
                 '/api/models' {
                     if ($S.TestMode -and $env:STONY_FAKE_OLLAMA -and $env:STONY_FAKE_LLM) { $ol = OllamaState; Send @{ online = [bool]$ol.online; models = @($ol.models); configuredInstalled = (@($ol.models) -contains [string]$cfg.model); provider = 'ollama'; providerKeyConfigured = $false }; break }
@@ -11208,7 +11208,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/appupdate/rollback' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST attendu' } 405 } else { Send (AuRollback) } }
                 '/api/feedback' { if ($req.HttpMethod -ne 'POST') { Send @{ error = 'POST attendu' } 405 } else { $in = Body; $md = [string]$in.mode; if ($md -notin 'local', 'cloud', 'instant') { $md = 'local' }; Send @{ ok = $true; queued = [bool](TelEvent 'answer_feedback' @{ useful = [bool]$in.useful; mode = $md }) } } }
                 '/api/test/oops' { if (-not $S.TestMode) { Send @{ error = 'inconnu' } 404 } else { $in = Body; Oops ([string]$in.where) ([string]$in.message); Send @{ ok = $true } } }
-                '/api/test/uirisk' { if (-not $S.TestMode) { Send @{ error = 'inconnu' } 404 } else { $in = Body; $a0 = @{}; if ($in.args) { foreach ($pr in $in.args.PSObject.Properties) { $a0[$pr.Name] = $pr.Value } }; $pol = UiRisk ([string]$in.tool) $a0; Send @{ level = [int]$pol.level; confirm = [string]$pol.confirm } } }
+                '/api/test/uirisk' { if (-not $S.TestMode) { Send @{ error = 'inconnu' } 404 } else { $in = Body; $a0 = @{}; if ($in.args) { foreach ($pr in $in.args.PSObject.Properties) { $a0[$pr.Name] = $pr.Value } }; if (-not $ToolPolicy.ContainsKey([string]$in.tool)) { Send @{ error = 'outil inconnu' } 400 } else { $pol = UiRisk ([string]$in.tool) $a0; Send @{ level = [int]$pol.level; confirm = [string]$pol.confirm } } } }
                 '/api/repair/helper' { $hs = RepairHelperState; $r = @{ ok = $true; mode = $hs.mode; text = $hs.text; version = $hs.version }; if ($S.TestMode) { try { $r.args = RepairElevArgs 'dns_flush' (Join-Path $S.Data 'repair-dns_flush-abc123.json') $true $hs } catch { $r.args = 'refusé : ' + $_.Exception.Message } }; Send $r }
                 '/api/repairs' {
                     if ($req.HttpMethod -eq 'POST') {

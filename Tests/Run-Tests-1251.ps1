@@ -148,6 +148,13 @@ T 'OMEGA : même par l''accès direct au chat, l''IA n''est pas consultée sur c
 T 'OMEGA : réponses vérifiées en 5 langues' '5 langues × 5 sujets' { $l = @([IO.File]::ReadAllText((Join-Path $root 'kb/reponses-sures.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json | ForEach-Object { $_ }); $miss = @(foreach ($x in $l) { foreach ($g in 'fr', 'en', 'es', 'ar', 'sw') { if (([string]$x.text.$g).Length -lt 100) { "$($x.id)/$g" } } }); @{ ok = ($l.Count -ge 5 -and $miss.Count -eq 0); actual = "$($l.Count) sujets, manquants : $($miss -join ',')" } }
 T 'OMEGA : l''écran retire toute commande écrite par l''IA' 'filtre présent' { $k = $ui.Contains('function aiClean(') -and $ui.Contains('Remove-Item') -and $ui.Contains('Commande retirée'); @{ ok = $k; actual = "$k" } }
 
+T 'OMEGA : chaque bouton d''outil est traduit en espagnol, arabe et swahili' '0 manquant' {
+    $lab = [IO.File]::ReadAllText((Join-Path $root 'kb/outils-libelles.json'), [Text.Encoding]::UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json; $miss = @()
+    foreach ($g in 'ES', 'AR', 'SW') { $d0 = $ui.IndexOf("const I18N_$g="); $d1 = $ui.IndexOf("const I18N_$($g)_N", $d0); $blk = $ui.Substring($d0, $d1 - $d0); foreach ($pr in $lab.PSObject.Properties) { if (-not $blk.Contains('"' + ([string]$pr.Value.fr) + '":')) { $miss += "$g/$($pr.Name)" } } }
+    @{ ok = ($miss.Count -eq 0); actual = "$($miss.Count) manquant : $(($miss | Select-Object -First 3) -join ', ')" } }
+T 'OMEGA : un outil inconnu est refusé, sans erreur interne' '400' { $r = Api 'POST' '/api/test/uirisk' @{ tool = '../../x' }; @{ ok = ($r.code -eq 400); actual = "$($r.code)" } }
+T 'OMEGA : une longue réponse s''affiche depuis son début' 'règle présente' { $k = $ui.Contains('c.scrollTop+=us.getBoundingClientRect().top'); @{ ok = $k; actual = "$k" } }
+
 # --- NF-006, NF-022, moteur ---
 T 'NF-006 : l''écran annonce un moteur arrêté et vérifie l''arrêt d''urgence' 'bandeau + confirmation' { $k = $ui.Contains('id="dead"') -and $ui.Contains("fetchT('/api/panic/now'") -and $ui.Contains('function enginePing') -and $ui.Contains('function aiRetryBtn'); @{ ok = $k; actual = "$k" } }
 T 'NF-022 : « Ox80070643 » lu à l''écran est corrigé en « 0x80070643 »' '0x' { $k = 'Erreur Ox80070643' -replace '[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'; @{ ok = ($k -eq 'Erreur 0x80070643' -and $srvTxt.Contains("'[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'")); actual = $k } }
