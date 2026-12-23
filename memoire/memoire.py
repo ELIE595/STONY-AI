@@ -19,7 +19,22 @@ def essai(nom,f,routes,wait=6):
         for _ in range(3): s.req('GET',r,to=90)
         pr(r)
     time.sleep(15); pr('15 s après'); s.kill(True)
-sans=lambda s:pose(s,P).replace("while (-not $S.Stop) {\n        if ([int]$maintTicks","while ($false) {\n        if ([int]$maintTicks").replace("$warmWait = $(if ($S.TestMode) { 2 } else { 60 })","$S.Stop0=1; Start-Sleep 9999; $warmWait = $(if ($S.TestMode) { 2 } else { 60 })")
-essai('sans taches',sans,['/api/ping','/api/health','/api/settings','/api/kb/stats','/api/assist/tools','/api/checks','/api/device','/api/assistant/profile','/','/api/repairs','/api/autofix'])
-sansg=lambda s:sans(s).replace("[void]$gd.BeginInvoke()","").replace("[void]$sp.BeginInvoke()","")
-essai('sans taches ni mesures',sansg,['/api/health'])
+import threading
+def git(rev): return subprocess.run(['git','show',rev+':StonyAI.ps1'],cwd=APP,capture_output=True,check=True).stdout.decode('utf-8-sig')
+RT=['/api/metrics','/api/checks','/api/alerts','/api/settings','/api/maintenance','/api/device','/api/security/score','/api/repairs','/api/repairtask','/api/advice','/api/kb/stats','/']
+def vie(nom,texte):
+    d=APP+'_'+nom; shutil.copytree(APP,d,ignore=shutil.ignore_patterns('.git','attaques','Tests')); open(d+'/StonyAI.ps1','w',encoding='utf-8-sig',newline='').write(texte); nf.APP=d; s=Srv()
+    def pr(t): print('MEM  ',nom,t,subprocess.run(['powershell','-NoProfile','-Command','$p=Get-Process -Id %d;"prive=$([int]($p.PrivateMemorySize64/1MB)) ws=$([int]($p.WorkingSet64/1MB)) fils=$($p.Threads.Count) cpu=$([math]::Round($p.CPU,1))"'%s.p.pid],capture_output=True,text=True).stdout.strip(),flush=True)
+    time.sleep(20); pr('départ'); t0=time.time(); lat=[]
+    def go():
+        while time.time()-t0<45:
+            for r in RT: lat.append(s.req('GET',r,to=60)[3])
+    T=[threading.Thread(target=go) for _ in range(6)]; [t.start() for t in T]; [t.join() for t in T]; lat.sort(); pr('après 45 s de forte activité (médiane %.0f ms, p95 %.0f, n=%d)'%(lat[len(lat)//2],lat[int(len(lat)*.95)],len(lat)))
+    # comme une fenêtre ouverte : une petite demande toutes les 10 s
+    for k in range(1,5):
+        for _ in range(6): s.req('GET','/api/metrics'); time.sleep(10)
+        pr('%d min après'%k)
+    t=time.time(); s.req('GET','/api/repairs'); u=time.time(); [threading.Thread(target=lambda:s.req('GET','/api/repairs')).start() for _ in range(4)]; time.sleep(4); pr('réveil : %.0f ms'%((u-t)*1000)); s.kill(True)
+G=src.replace("% 100 -eq 99) { try { [GC]::Collect();","% 20 -eq 19) { try { [Runtime.GCSettings]::LargeObjectHeapCompactionMode = 'CompactOnce'; [GC]::Collect();"); assert G!=src
+C=G.replace("[void]$pool.SetMaxRunspaces(4); $pool.Open()","[void]$pool.SetMaxRunspaces(4); $pool.CleanupInterval = [TimeSpan]::FromSeconds(60); $pool.Open()"); assert C!=G
+vie('v126',git('96764b5')); vie('partage',src); vie('partage+GC',G); vie('partage+GC+fils',C)
