@@ -1,13 +1,13 @@
-name: OMEGA — contrôle rapide sur Windows
+name: mini — tests instables, répétés
 on: { push: { branches: [tests-windows], paths: ['mini/**'] } }
 jobs:
   mini:
     runs-on: windows-latest
-    timeout-minutes: 20
-    env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.13' }
-      - shell: cmd
-        run: python -u mini/mini.py
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($i in 1..6) { foreach ($t in '340', '341') { $o = powershell -NoProfile -ExecutionPolicy Bypass -File ".\Tests\Run-Tests-$t.ps1" 2>&1 | Out-String -Width 400; $j = [IO.File]::ReadAllText("$PWD\Tests\resultats-$t.json") | ConvertFrom-Json; $k = @($j | ForEach-Object { $_ } | Where-Object { $_.statut -ne 'reussi' }); Write-Host "MINI $t essai $i echecs=$($k.Count)"; $k | ForEach-Object { Write-Host "MINI    $($_.test) | $($_.reel)" } } }
+          exit 0
