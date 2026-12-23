@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - shell: cmd
-        run: python -u memoire/etapes.py
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File memoire\comparer.ps1 && python -u memoire/etapes.py
