@@ -1,2 +1,3 @@
 Questions d'examen : ancien, neuf, lot2, lot3 (langue|question|fiches acceptées). ex.py les rejoue. lot2 et lot3 : première note relevée avant toute retouche.
 Validation finale 1.25.0
+Validation finale 1.25.0, essai 2
