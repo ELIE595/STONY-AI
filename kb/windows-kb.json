@@ -211,7 +211,7 @@
     "disque dur",
     "hdd",
     "changer disque",
-    "passer au ssd",
+    "passer au ssd","mettre un ssd","ajouter un ssd","installer un ssd","ssd plus rapide",
     "disque mecanique",
     "disque lent",
     "100 % disque",
@@ -8063,7 +8063,7 @@
   "fr": {
    "t": "Windows Update échoue ou reste bloqué",
    "k": [
-    "windows update bloque",
+    "update echoue", "mise a jour echoue", "windows update echoue", "windows update bloque",
     "mise a jour echoue",
     "echec mise a jour",
     "mise a jour bloquee",

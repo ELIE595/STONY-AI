@@ -1583,6 +1583,8 @@ $handler = {
     function SmallTalk([string]$q) { $k = SmallTalkKind $q; if ($k) { return $TalkAns[$k] }; $null }
     function QuickAnswer([string]$q) {
         $t = Norm $q
+        $bk = [regex]::Match([string]$q, '(?i)\b0x([0-9a-f]{1,8})\b')   # 1.25.0 : un code d'écran bleu est cherché dans la bonne liste (avant : « code absent »)
+        if ($bk.Success) { $bx = '0x' + $bk.Groups[1].Value.ToLowerInvariant().PadLeft(8, '0'); $b0 = $BugChecks[$bx]; if ($b0) { return "Écran bleu $bx ($($b0[0])) : $($b0[1]) $($b0[2])" } }
         if ([string]$q -match '(?i)\b0x[0-9a-f]{8}\b') { $x = WinErrorExplain ([string]$q); if ($x.ok) { return "Code $($x.code) : $($x.meaning) $($x.advice)" } }
         if ($t -match '\b(fin de support|plus supporte|windows 11)\b' -and $t -match '\b(mon pc|ce pc|mon ordinateur|compatible|passer|supporte|quand|jusqu)\b') { $ws = WinSupport; $wr = Win11Ready; return $ws.text + $(if (-not $wr.already) { ' ' + $wr.text } else { '' }) }
         if ($t.Length -lt 3 -or $t.Length -gt 90) { return $null }
@@ -6327,8 +6329,10 @@ $handler = {
         "`nSUR CE PC : la fiche « " + [string]$h[0].e.fr.t + " » a deja regle ce probleme " + $g.solved + " fois (derniere : " + ([string]$g.lastSolved).Substring(0, 10) + "). Commence par elle."
     }
     function ToolsPrompt([string]$q, [int]$n, [string]$lang = 'fr') {
-        $ts = @(AssistToolsFor $q $n)
-        foreach ($h in @(KbSearch $q 2)) { foreach ($tid in @($h.e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t -and -not (@($ts | Where-Object { $_.id -eq $t.id }).Count)) { $ts += $t } } }
+        # 1.25.0 : les outils de la bonne fiche passent en premier ; un petit modèle choisissait des outils sans rapport (« vider le DNS » pour un écran noir).
+        $ts = @(); $hk = @(KbSearch $q 2); $sure = ($hk.Count -and [double]$hk[0].score -ge 7)
+        foreach ($h in $(if ($sure) { @($hk[0]) } else { $hk })) { foreach ($tid in @($h.e.tools)) { $t = @(AssistTools | Where-Object { $_.id -eq [string]$tid })[0]; if ($t -and -not (@($ts | Where-Object { $_.id -eq $t.id }).Count)) { $ts += $t } } }
+        if (-not $sure) { foreach ($t in @(AssistToolsFor $q $n)) { if (-not (@($ts | Where-Object { $_.id -eq $t.id }).Count)) { $ts += $t } } }
         if (-not $ts.Count) { $ts = @(AssistTools | Where-Object { $_.id -in 'card:slow', 'card:repairs', 'card:fullcheck' }) }
         $txt = "`n" + @{ fr = 'OUTILS (une ligne au plus, copiée telle quelle à la fin ; la personne verra un bouton) :'; en = 'TOOLS (at most one line, copied exactly at the end; the person will see a button):'; es = 'HERRAMIENTAS (una línea como máximo, copiada tal cual al final; la persona verá un botón):'; ar = 'الأدوات (سطر واحد على الأكثر، يُنسخ كما هو في النهاية؛ سيرى الشخص زرًا):'; sw = 'ZANA (mstari mmoja tu, ulionakiliwa kama ulivyo mwishoni; mtu ataona kitufe):' }[(ChatLang $lang)]
         foreach ($t in ($ts | Select-Object -First $n)) { $txt += "`n[OUTIL:" + $t.id + '] ' + $(if ((ChatLang $lang) -eq 'fr') { $t.fr } else { $t.en }) }
@@ -10242,7 +10246,9 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         if (-not ($S.TestMode -and $env:STONY_FAKE_LLM)) { try { AiUp $cfg.ollamaUrl; $psl = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/ps') -TimeoutSec 2; if (-not @($psl.models | Where-Object { $_.name -eq $model -or $_.model -eq $model }).Count) { ChatStatus 'Je charge l''IA en mémoire (la première fois peut prendre 10 à 60 secondes)…' 'Loading the AI into memory (the first time can take 10 to 60 seconds)…' } } catch { if ($function:StonySoft) { StonySoft 'handler#7' $_ } } }
                     } elseif ($lenQ -gt 1200) { $ctxInfo.longText = @{ chars = $lenQ; mode = 'entier'; chunks = 1; truncated = $false; numCtx = 0 } }
                     $temperature = [double]$cfg.temperature
-                    $body = @{ model = $model; messages = $msgs; stream = $true; keep_alive = '60m'; options = @{ num_ctx = $numCtxUse; num_predict = $maxTokens; temperature = $temperature } } | ConvertTo-Json -Depth 8 -Compress
+                    $body = @{ model = $model; messages = $msgs; stream = $true; keep_alive = '60m'; options = @{ num_ctx = $numCtxUse; num_predict = $maxTokens; temperature = $temperature } }
+                    if ($model -match '(?i)^(qwen3|deepseek-r1|deepseek-v3)') { $body.think = $false }   # 1.25.0 : sinon ces modèles « réfléchissent » jusqu'à la limite et la réponse est vide (mesuré : 38 réponses vides sur 72)
+                    $body = $body | ConvertTo-Json -Depth 8 -Compress
                     Audit "Chat $($cfg.provider)" 'Demande' "modele=$model (contenu non journalise)"
                     if (-not $script:ChatStreamOn) { $c.Response.ContentType = 'application/x-ndjson; charset=utf-8'; $c.Response.SendChunked = $true; $script:ChatStreamOn = $true }
                     try { [void](TelEvent 'assistant_used' @{ mode = $(if ($ctxInfo.longCloud -eq 'grok' -or [string]$cfg.provider -eq 'xai') { 'cloud' } else { 'local' }); readings = @($ctxInfo.readings).Count }) } catch { if ($function:StonySoft) { StonySoft 'handler#8' $_ } }
@@ -11679,6 +11685,7 @@ try {
     }
 } catch { $routeTexts = @{}; try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' Aiguillage par table indisponible, ancien switch gardé : ' + $_.Exception.Message) -Encoding UTF8 } catch { $routeTexts = @{} } }
 $handlerBoot = 'param($c, $S, $I, $R, $RT, $RD) $rc = $c; if (-not $global:StonyInitSb -or $global:StonyInitLen -ne $I.Length) { $global:StonyInitSb = [scriptblock]::Create($I); $global:StonyReqSb = [scriptblock]::Create($R); $global:StonyRoutes = @{}; foreach ($k in @($RT.Keys)) { $global:StonyRoutes[$k] = [scriptblock]::Create($RT[$k]) }; $global:StonyRouteDefault = $(if ($RD) { [scriptblock]::Create($RD) } else { $null }); . $global:StonyInitSb $S; $global:StonyInitLen = $I.Length }; & $global:StonyReqSb $rc $S'
+$handlerText = $null; $rAst = $null; $rSw = $null; $cl = $null; $bt = $null   # 1.25.0 : copies de préparation, inutiles ensuite (9 Mo mesurés)
 $jobs = [System.Collections.ArrayList]::new()
 # Réponse directe, sans passer par un fil : toujours disponible, même si tout le reste est occupé.
 function QuickSend($ctx, [int]$code, [string]$json) {

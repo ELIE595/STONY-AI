@@ -5,7 +5,7 @@ jobs:
     name: ${{ matrix.m }}
     runs-on: windows-latest
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { m: ['gemma3:1b', 'llama3.2:1b', 'llama3.2:3b', 'gemma3:4b', 'qwen3:1.7b'] } }
+    strategy: { fail-fast: false, matrix: { m: ['gemma3:1b', 'llama3.2:3b', 'gemma3:4b', 'qwen3:1.7b', 'qwen3:4b'] } }
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
