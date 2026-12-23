@@ -22,7 +22,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     exit 2
 }
 trap { $detail = 'ERREUR : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')'; Write-Host $detail -ForegroundColor Red; if ($Data) { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' ' + $detail) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#1' $_ } } }; if ($Gui) { try { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show("STONY AI n'a pas pu démarrer.`n`n$detail`n`nDétail enregistré dans $(Join-Path $Data 'startup-error.log')", 'STONY AI', 'OK', 'Error') } catch { if ($function:StonySoft) { StonySoft 'main#2' $_ } } } elseif (-not $NoBrowser) { Read-Host 'Appuyez sur Entree pour fermer' }; exit 1 }
-$AppVersion = '1.25.1'   # 1.25.0 : Pilote automatique (une seule question, puis STONY AI fait le travail et montre ce qu'il a fait) ; 1.24.1 : le rapport est créé même si une partie du PC est illisible, outil de vérification Windows ; 1.24.0 : Mode Priorité, règles d'entreprise, erreurs ignorées visibles, lecture d'écran par reconnaissance de texte ; 1.23.0 : « Accélérer mon PC » (analyse, liste à cocher, confirmation, avant/après mesuré, annulation), paquet Store allégé ; 1.22.1 : icône STONY AI dans la barre des tâches (au lieu d'Edge), mémoire du démarrage rendue, outil de mesure corrigé ; 1.22.0 : vitesse et fiabilité (nettoyage Temp sans danger pour les autres logiciels, journaux d'erreurs sans bruit, alertes espacées) (historique complet : README, « Nouveautés »).
+$AppVersion = '1.26.0'   # 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé ; 1.25.0 : Pilote automatique (une seule question, puis STONY AI fait le travail et montre ce qu'il a fait) ; 1.24.1 : le rapport est créé même si une partie du PC est illisible, outil de vérification Windows ; 1.24.0 : Mode Priorité, règles d'entreprise, erreurs ignorées visibles, lecture d'écran par reconnaissance de texte ; 1.23.0 : « Accélérer mon PC » (analyse, liste à cocher, confirmation, avant/après mesuré, annulation), paquet Store allégé ; 1.22.1 : icône STONY AI dans la barre des tâches (au lieu d'Edge), mémoire du démarrage rendue, outil de mesure corrigé ; 1.22.0 : vitesse et fiabilité (nettoyage Temp sans danger pour les autres logiciels, journaux d'erreurs sans bruit, alertes espacées) (historique complet : README, « Nouveautés »).
 # 1.6.0 : adresse du serveur STONY. Vide tant que le serveur n'est pas en service : rien n'est envoyé, même avec l'accord de l'utilisateur.
 $StonyServerUrl = ''
 $StonyReleaseKey = ''   # 1.8.0 : clé PUBLIQUE de publication de l'éditeur (64 octets X||Y en base64). Vide = mises à jour en ligne désactivées.
@@ -278,6 +278,8 @@ $sampler = {
             if ($decision -eq 'fire') {
                 if (-not $S.AlertLastFire) { $S.AlertLastFire = [hashtable]::Synchronized(@{}) }
                 $quiet = ($id -in 'ram', 'cpu') -and $S.AlertLastFire[$id] -and ($now - [datetime]$S.AlertLastFire[$id]).TotalMinutes -lt 120
+                # 1.26.0 : quand le Secours automatique veille, c'est lui qui agit puis prévient (une alerte sans action n'aidait personne).
+                if ($id -in 'ram', 'cpu' -and $S.ReliefOn -and $S.GuardAt -and ($now - [datetime]$S.GuardAt).TotalSeconds -lt 90) { $quiet = $true }
                 if (-not $quiet) { $S.AlertIn.Enqueue([pscustomobject]@{ id = $id; title = $state.title; detail = $state.detail; action = $state.action }); $S.AlertLastFire[$id] = $now }
                 $state.notified = $true
             }
@@ -385,6 +387,57 @@ $runner = {
         if ($maintTicks % 20 -eq 5) { try { [void](Invoke-RestMethod -Uri "http://127.0.0.1:$($S.Port)/api/bgtasks/tick" -Method Post -Headers @{ 'X-Stony-Token' = $S.Token } -Body '{}' -ContentType 'application/json' -TimeoutSec 120) } catch { if ($function:StonySoft) { StonySoft 'runner#12' $_ } } }
         if ($maintTicks % 20 -eq 10) { try { [void](Invoke-RestMethod -Uri "http://127.0.0.1:$($S.Port)/api/backup/tick" -Method Post -Headers @{ 'X-Stony-Token' = $S.Token } -Body '{}' -ContentType 'application/json' -TimeoutSec 900) } catch { if ($function:StonySoft) { StonySoft 'runner#13' $_ } } }
         Start-Sleep -Seconds 3
+    }
+}
+
+# 1.26.0 : garde du Secours automatique. Toutes les 3 s, sur un fil à part : le PC s'est-il figé, un programme ne répond-il plus,
+# le processeur ou la mémoire sont-ils saturés ? Lecture seule et légère (fonctions de Windows, aucune requête WMI) ; l'action est faite
+# par /api/relief/tick, seulement quand il y a quelque chose à faire.
+$guard = {
+    param($S)
+    $N = $null
+    if ($env:OS -eq 'Windows_NT') {
+        try {
+            $tb = [Reflection.Emit.AssemblyBuilder]::DefineDynamicAssembly((New-Object Reflection.AssemblyName 'StonyGuard'), [Reflection.Emit.AssemblyBuilderAccess]::Run).DefineDynamicModule('StonyGuard').DefineType('StonyGuard.W', 'Public, Class')
+            $uRef = [uint32].MakeByRefType(); $lRef = [uint64].MakeByRefType()
+            foreach ($d in @(@('GetForegroundWindow', 'user32.dll', [IntPtr], @()), @('GetWindowThreadProcessId', 'user32.dll', [uint32], @([IntPtr], $uRef)), @('GetTopWindow', 'user32.dll', [IntPtr], @([IntPtr])), @('GetWindow', 'user32.dll', [IntPtr], @([IntPtr], [uint32])),
+                    @('IsWindowVisible', 'user32.dll', [bool], @([IntPtr])), @('IsHungAppWindow', 'user32.dll', [bool], @([IntPtr])), @('HungWindowFromGhostWindow', 'user32.dll', [IntPtr], @([IntPtr])), @('QueryUnbiasedInterruptTime', 'kernel32.dll', [bool], @($lRef)),
+                    @('SetProcessInformation', 'kernel32.dll', [bool], @([IntPtr], [int], $uRef, [uint32])), @('GetProcessInformation', 'kernel32.dll', [bool], @([IntPtr], [int], $uRef, [uint32])))) {
+                $pm = $tb.DefinePInvokeMethod($d[0], $d[1], [Reflection.MethodAttributes]'Public, Static, PinvokeImpl', [Reflection.CallingConventions]::Standard, $d[2], [Type[]]$d[3], [Runtime.InteropServices.CallingConvention]::Winapi, [Runtime.InteropServices.CharSet]::Unicode)
+                $pm.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
+            }
+            $N = $tb.CreateType(); $S.Native = $N
+        } catch { StonySoft 'garde/fonctions' $_ }
+    }
+    $clock = { if ($N) { $u = [uint64]0; [void]$N::QueryUnbiasedInterruptTime([ref]$u); [double]$u / 1e7 } else { [Diagnostics.Stopwatch]::GetTimestamp() / [double][Diagnostics.Stopwatch]::Frequency } }   # ce temps ne compte pas la veille : un PC endormi n'est pas un PC figé
+    for ($w = 0; $w -lt $(if ($S.TestMode) { 2 } else { 45 }) -and -not $S.Stop; $w++) { Start-Sleep -Seconds 1 }
+    $n = 0; $first = $true
+    while (-not $S.Stop) {
+        $S.GuardAt = Get-Date; $n++; $need = $first; $first = $false
+        try {
+            if ($N -and $n % 2 -eq 0) {
+                $now = Get-Date; $alive = @{}; $h = $N::GetTopWindow([IntPtr]::Zero); $k = 0
+                while ($h -ne [IntPtr]::Zero -and $k -lt 3000) {
+                    $k++
+                    if ($N::IsWindowVisible($h)) {
+                        $real = $N::HungWindowFromGhostWindow($h); if ($real -eq [IntPtr]::Zero) { $real = $h }
+                        if ($N::IsHungAppWindow($real)) { $id = [uint32]0; [void]$N::GetWindowThreadProcessId($real, [ref]$id); if ($id) { $alive[[string]$id] = $true } }
+                    }
+                    $h = $N::GetWindow($h, 2)
+                }
+                foreach ($id in $alive.Keys) { if (-not $S.Hung[$id]) { $nm = ''; try { $nm = [Diagnostics.Process]::GetProcessById([int]$id).ProcessName } catch { StonySoft 'garde/nom' $_ }; if ($nm) { $S.Hung[$id] = @{ id = [int]$id; name = $nm; since = $now; told = $false } } } }
+                foreach ($id in @($S.Hung.Keys)) {
+                    $x = $S.Hung[$id]; $sec = [int]($now - [datetime]$x.since).TotalSeconds
+                    if (-not $alive[$id]) { $S.Hung.Remove($id); if ($sec -ge 10) { $S.ReliefIn.Enqueue(@{ k = 'fige'; name = $x.name; sec = $sec }); $need = $true } }
+                    elseif ($sec -ge 30 -and -not $x.told) { $need = $true }
+                }
+            }
+            foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if ($st -and $st.notified) { $need = $true } }
+            if ($S.ReliefActive -or $S.ReliefIn.Count) { $need = $true }
+            if ($need -and $S.Port -and (-not $S.TestMode -or $env:STONY_GUARD -eq '1')) { [void](Invoke-RestMethod -Uri "http://127.0.0.1:$($S.Port)/api/relief/tick" -Method Post -Headers @{ 'X-Stony-Token' = $S.Token } -Body '{}' -ContentType 'application/json' -TimeoutSec 60) }
+        } catch { StonySoft 'garde' $_ }
+        $t0 = & $clock; Start-Sleep -Seconds 3; $lag = (& $clock) - $t0 - 3
+        if ($lag -ge 8 -and -not $S.Stop) { $S.ReliefIn.Enqueue(@{ k = 'gel'; name = ''; sec = [int]$lag }) }
     }
 }
 
@@ -1431,6 +1484,7 @@ $handler = {
             if (-not $m.enabled) { return @{ ran = $false; reason = 'off'; done = @() } }
             if ($S.Panic) { return @{ ran = $false; reason = 'panic'; done = @() } }
             if (-not $force -and (QuietUntil)) { return @{ ran = $false; reason = 'quiet'; done = @() } }
+            if (-not $force -and $S.AlertState['cpu'] -and $S.AlertState['cpu'].notified) { return @{ ran = $false; reason = 'loaded'; done = @() } }   # 1.26.0 : PC déjà saturé, l'entretien attend
             if (-not $force -and $m.batterySaver -ne $false -and (OnBattery)) { return @{ ran = $false; reason = 'battery'; done = @() } }
             if (-not $force -and (MaintOutsideHours $m)) { return @{ ran = $false; reason = 'hours'; done = @() } }
             if ([string](Cfg).autonomy -eq 'readonly') { return @{ ran = $false; reason = 'readonly'; done = @() } }
@@ -7504,6 +7558,116 @@ $handler = {
         $null
     }
 
+    # 1.26.0 : « Secours automatique ». PC saturé (processeur ou mémoire à 90 % pendant 30 s) : STONY AI agit tout de suite, puis dit ce
+    # qu'il a fait. Il fait passer les programmes lourds d'arrière-plan APRÈS le programme utilisé (priorité « Inférieure à la normale »
+    # et, si la mémoire manque, leurs données partent les premières), met son propre entretien en pause, et remet tout comme avant
+    # quand le PC respire. Rien n'est fermé, sauf les programmes que l'utilisateur a lui-même mis dans sa liste (fermeture polie :
+    # le programme peut demander d'enregistrer). Jamais Windows, l'antivirus, STONY AI, ni un appel vidéo, une musique ou un enregistrement.
+    $ReliefF = Join-Path $S.Data 'relief.json'
+    $ReliefKeep = @('teams', 'ms-teams', 'zoom', 'discord', 'skype', 'webex', 'obs64', 'obs32', 'spotify', 'vlc', 'wmplayer', 'msmpeng', 'vmmem', 'vmmemwsl')
+    function ReliefLoad { $r = @{ on = $true; trusted = @(); active = $null; log = @(); boot = '' }; if (StHas $ReliefF) { try { $j = (StRead $ReliefF) | ConvertFrom-Json; foreach ($k in @($r.Keys)) { if ($null -ne $j.$k) { $r[$k] = $j.$k } } } catch { Oops 'ReliefLoad' $_ } }; $r.trusted = @($r.trusted | Where-Object { $_ }); $r.log = @($r.log | Where-Object { $_ }); $r }
+    function ReliefSave($r) { $S.ReliefOn = [bool]$r.on; $S.ReliefActive = [bool]$r.active; SafeWrite $ReliefF ($r | ConvertTo-Json -Depth 8 -Compress) }
+    function ReliefNote($r, [string]$kind, [string]$text, [string]$name = '', [int]$sec = 0) { $r.log = @(@(@{ at = (Get-Date).ToString('o'); kind = $kind; text = $text; name = $name; sec = $sec }) + @($r.log) | Select-Object -First 120); if ($kind -in 'action', 'ferme', 'retour') { Audit 'Secours automatique' $kind $text } }
+    # Une notification par sujet toutes les 30 minutes au plus : l'action, elle, est faite à chaque fois.
+    function ReliefTell([string]$key, [string]$title, [string]$text) { $l = $S.ReliefTold[$key]; if ($l -and ((Get-Date) - [datetime]$l).TotalMinutes -lt 30) { return }; $S.ReliefTold[$key] = Get-Date; $S.AlertIn.Enqueue([pscustomobject]@{ id = 'secours-' + $key; title = $title; detail = $text; action = 'act' }) }
+    function ReliefFront { if (FixFake 'RELIEF') { return [string]@(@(FixFake 'RELIEF') | Where-Object { $_.fg })[0].name }; if (-not $S.Native) { return '' }; try { $id = [uint32]0; [void]$S.Native::GetWindowThreadProcessId($S.Native::GetForegroundWindow(), [ref]$id); if ($id) { return [Diagnostics.Process]::GetProcessById([int]$id).ProcessName } } catch { StonySoft 'ReliefFront' $_ }; '' }
+    # Qui travaille vraiment ? Deux lectures à 1,2 s d'écart ; un « programme » = tous ses processus de même nom.
+    function ReliefTop {
+        if (FixFake 'RELIEF') { return @(@(FixFake 'RELIEF') | ForEach-Object { @{ name = [string]$_.name; pct = [double]$_.cpu; mb = [int]$_.mb } }) }
+        $read = { $h = @{}; foreach ($q in [Diagnostics.Process]::GetProcesses()) { try { $h[$q.Id] = @{ n = $q.ProcessName; mb = $q.WorkingSet64 / 1MB; c = $(try { $q.TotalProcessorTime.TotalSeconds } catch { -1 }) } } catch { StonySoft 'ReliefTop' $_ } finally { $q.Dispose() } }; $h }
+        $a = & $read; $sw = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep -Milliseconds 1200; $b = & $read; $dt = $sw.Elapsed.TotalSeconds * [Environment]::ProcessorCount; $g = @{}
+        foreach ($id in $b.Keys) { $x = $b[$id]; if (-not $g[$x.n]) { $g[$x.n] = @{ name = $x.n; pct = 0.0; mb = 0.0 } }; $g[$x.n].mb += $x.mb; if ($a[$id] -and $x.c -ge 0 -and $a[$id].c -ge 0) { $g[$x.n].pct += 100 * [math]::Max(0, $x.c - $a[$id].c) / $dt } }
+        @($g.Values | ForEach-Object { $_.pct = [math]::Round($_.pct, 1); $_.mb = [int]$_.mb; $_ })
+    }
+    function ReliefMem($procs, [uint32]$level) { if (-not $S.Native -or (FixFake 'RELIEF')) { return }; foreach ($x in @($procs)) { $q = PrioFind $x; if ($q) { try { $v = $level; [void]$S.Native::SetProcessInformation($q.Handle, 0, [ref]$v, 4) } catch { StonySoft 'ReliefMem' $_ } } } }   # 0 = importance des données en mémoire (5 = normale, 2 = basse)
+    function ReliefBack($r, [string]$why, [string]$only = '') {
+        if (-not $r.active) { return 0 }
+        $left = @(); $n = 0
+        foreach ($g in @($r.active.lowered | Where-Object { $_ })) { if ($only -and $g.name -ne $only) { $left += $g; continue }; $n++; ReliefMem $g.procs 5; foreach ($x in @($g.procs)) { [void](PrioSwap $x 'BelowNormal' 'Normal') } }
+        if ($only) { $r.active.lowered = $left } else { $r.active = $null; if ($n) { ReliefNote $r 'retour' "$n programme(s) remis comme avant ($why)." } }
+        $n
+    }
+    # Extinction brutale notée par Windows depuis la dernière fois : que montraient les dernières mesures de STONY AI avant la coupure ?
+    function ReliefBoot($r) {
+        $at = $null; $v = AfFake 'BOOT41'; if ($null -ne $v) { $at = [datetime]$v } else { try { $at = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41 } -MaxEvents 1 -ErrorAction Stop)[0].TimeCreated } catch { StonySoft 'ReliefBoot' $_ } }
+        if (-not $at -or $at.ToString('o') -eq [string]$r.boot) { return }
+        $r.boot = $at.ToString('o'); if (((Get-Date) - $at).TotalDays -gt 7) { return }
+        $hf = Join-Path $S.Data 'history.jsonl'; $t41 = ([DateTimeOffset]$at).ToUnixTimeSeconds()
+        $w = @(); if (Test-Path -LiteralPath $hf) { $w = @(Get-Content -LiteralPath $hf -Tail 3000 | ForEach-Object { try { $_ | ConvertFrom-Json } catch { StonySoft 'ReliefBoot#2' $_ } } | Where-Object { $_ -and [long]$_.t -lt $t41 -and [long]$_.t -gt $t41 - 43200 } | Select-Object -Last 4) }
+        if (-not $w.Count) { ReliefNote $r 'coupure' "Le PC s'est éteint d'un coup avant le démarrage du $($at.ToString('dd/MM HH:mm')). STONY AI n'était pas ouvert : cause inconnue."; return }
+        $w = @($w | Where-Object { [long]$_.t -ge [long]$w[-1].t - 600 })   # seulement les 10 dernières minutes mesurées
+        $ram = [math]::Round((@($w | ForEach-Object { [double]$_.ram }) | Measure-Object -Maximum).Maximum); $cpu = [math]::Round((@($w | ForEach-Object { [double]$_.cpu }) | Measure-Object -Maximum).Maximum)
+        $h = [DateTimeOffset]::FromUnixTimeSeconds([long]$w[-1].t).LocalDateTime.ToString('dd/MM HH:mm')
+        if ($ram -ge 88 -or $cpu -ge 90) { ReliefNote $r 'coupure' "Extinction brutale après $h. Juste avant, le PC était saturé (mémoire $ram %, processeur $cpu %) : il s'est sans doute figé."; ReliefTell 'coupure' 'STONY AI a trouvé une piste' "Avant la dernière extinction brutale, le PC était saturé (mémoire $ram %, processeur $cpu %). STONY AI soulage maintenant le PC dès que cela recommence." }
+        else { ReliefNote $r 'coupure' "Extinction brutale après $h. Juste avant, le PC n'était pas saturé (mémoire $ram %, processeur $cpu %) : pensez plutôt à la batterie, au courant ou à la chaleur." }
+    }
+    function ReliefTick {
+        if (-not [Threading.Monitor]::TryEnter($S.ReliefLock)) { return @{ ok = $true; busy = $true } }
+        try {
+            $r = ReliefLoad; $dirty = $false; $did = @(); $fg = ''
+            if ($r.active) { $old = $false; try { $old = [datetime]$r.active.since -lt [datetime]$S.StartedAt } catch { $old = $true }; if ($old) { [void](ReliefBack $r 'STONY AI a redémarré'); $dirty = $true } }
+            if (-not $S.ReliefBooted) { $S.ReliefBooted = $true; try { ReliefBoot $r } catch { Oops 'ReliefBoot' $_ }; $dirty = $true }
+            $last = $(if ($S.Hist.Count) { $S.Hist[$S.Hist.Count - 1] } else { @{ cpu = $null; ram = $null } })
+            $x = $null; $gel = $false
+            while ($S.ReliefIn.TryDequeue([ref]$x)) {
+                $dirty = $true
+                if ($x.k -eq 'gel') { $gel = $true; ReliefNote $r 'gel' "Le PC est resté figé environ $($x.sec) s (mémoire $($last.ram) %, processeur $($last.cpu) %)." '' $x.sec }
+                else { ReliefNote $r 'fige' "« $($x.name) » n'a pas répondu pendant $($x.sec) s." $x.name $x.sec }
+            }
+            $act = -not $S.Panic -and [bool]$r.on -and [string](Cfg).autonomy -ne 'readonly'
+            foreach ($h in @($S.Hung.Values)) { $sec = [int]((Get-Date) - [datetime]$h.since).TotalSeconds; if ($sec -ge 30 -and -not $h.told) { $h.told = $true; $dirty = $true; ReliefNote $r 'bloque' "« $($h.name) » ne répond plus depuis $sec s." $h.name $sec; ReliefTell ('bloque-' + $h.name) 'Un programme est bloqué' "« $($h.name) » ne répond plus depuis $sec s. Attendez encore un peu, ou ouvrez STONY AI pour le fermer en un clic." } }
+            if (-not $act) { if ($r.active) { [void](ReliefBack $r 'demandé'); $dirty = $true }; if ($dirty) { ReliefSave $r }; return @{ ok = $true; acted = $false } }
+            $fkA = FixFake 'RELIEFALERT'; $hot = @(foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($fkA -and $fkA.$a)) { $a } }); if ($gel -and [double]$last.ram -ge 85 -and 'ram' -notin $hot) { $hot += 'ram' }
+            if ($r.active) {
+                # Le programme que l'utilisateur vient d'ouvrir devant lui retrouve tout de suite sa vitesse.
+                $fg = ReliefFront; if ($fg -and @($r.active.lowered | Where-Object { $_.name -eq $fg }).Count) { [void](ReliefBack $r 'au premier plan' $fg); $dirty = $true }
+                $mins = ((Get-Date) - [datetime]$r.active.since).TotalMinutes
+                if (-not $hot.Count -and $mins -ge 2) { [void](ReliefBack $r 'le PC respire'); $dirty = $true }
+            }
+            if ($hot.Count -and (-not $S.ReliefScan -or ((Get-Date) - [datetime]$S.ReliefScan).TotalSeconds -ge 30)) {
+                $S.ReliefScan = Get-Date; $top = @(ReliefTop); $fg = ReliefFront; $done = @(); $new = $false
+                if (-not $r.active) { $r.active = @{ since = (Get-Date).ToString('o'); why = ($hot -join '+'); lowered = @() }; $new = $true }
+                $already = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name })
+                $ok = { param($n) $l = ([string]$n).ToLowerInvariant(); $l -notin $AppsProtected -and $l -notin $ReliefKeep -and $l -notin $HogSkip -and $n -ne $fg -and $n -notin $already }
+                $pick = @($top | Where-Object { (& $ok $_.name) -and (('cpu' -in $hot -and $_.pct -ge 8) -or ('ram' -in $hot -and $_.mb -ge 200)) } | Sort-Object { $_.pct * 20 + $_.mb } -Descending | Select-Object -First 6)
+                foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r } }
+                $dirty = $true
+                # Programmes que l'utilisateur a demandé de fermer tout seul quand la mémoire est pleine.
+                $shut = @(); if ('ram' -in $hot -and $r.trusted.Count) { foreach ($it in @((AppsList).items | Where-Object { $_.name -in $r.trusted -and -not $_.protected -and $_.responding -and $_.name -ne $fg })) { try { $m = AppsRun @{ pid = $it.id; name = $it.name; mode = 'close' }; if ($m.verified) { $shut += $it.name } } catch { StonySoft 'ReliefTick/fermer' $_ } } }
+                if ($shut.Count) { ReliefNote $r 'ferme' "Fermé comme vous l'aviez choisi : $($shut -join ', ')." }
+                $val = $(if ('ram' -in $hot) { "Mémoire pleine à $([math]::Round([double]$last.ram)) %" } else { "Processeur à $([math]::Round([double]$last.cpu)) %" })
+                $front = @($top | Where-Object { $_.name -eq $fg })[0]
+                if ($done.Count) { $txt = "$val : STONY AI fait passer « $($done -join ', ') » après le programme que vous utilisez. Rien n'a été fermé."; ReliefNote $r 'action' $txt; $did = $done }
+                elseif ($new -and $front -and 'cpu' -in $hot -and $front.pct -ge 40) { $txt = "$val : c'est « $fg », le programme que vous utilisez, qui travaille. STONY AI ne le ralentit pas."; ReliefNote $r 'info' $txt }
+                elseif ($new) { $txt = "$val : aucun programme lourd en arrière-plan. Le travail vient de Windows (mise à jour, antivirus) ou du programme ouvert ; STONY AI met son entretien en pause."; ReliefNote $r 'info' $txt } else { $txt = '' }
+                if ($txt) { if ('ram' -in $hot -and -not $shut.Count) { $big = @(ReliefBig $top $fg)[0]; if ($big) { $txt += " Pour libérer de la mémoire : ouvrez STONY AI et fermez « $($big.name) » ($($big.mb) Mo)." } }; ReliefTell $(if ('ram' -in $hot) { 'ram' } else { 'cpu' }) $(if ($done.Count -or $shut.Count) { 'STONY AI soulage votre PC' } else { 'PC très chargé' }) $txt }
+            }
+            if ($dirty) { ReliefSave $r }
+            @{ ok = $true; acted = [bool]($did.Count); lowered = @($did); hot = $hot }
+        } finally { [Threading.Monitor]::Exit($S.ReliefLock) }
+    }
+    # Programmes ouverts, avec une fenêtre, que l'utilisateur peut fermer pour rendre de la mémoire (total de tous leurs processus).
+    function ReliefBig($top, [string]$fg) { $w = @{}; foreach ($i in @((AppsList).items | Where-Object { -not $_.protected -and $_.responding -and $_.name -ne $fg })) { if (-not $w[$i.name]) { $w[$i.name] = $i } }; @($top | Where-Object { $w[$_.name] -and $_.mb -ge 150 } | Sort-Object { $_.mb } -Descending | Select-Object -First 5 | ForEach-Object { @{ name = $_.name; mb = $_.mb; id = $w[$_.name].id; title = $w[$_.name].title } }) }
+    function ReliefStatus([bool]$apps) {
+        $r = ReliefLoad; $wk = (Get-Date).AddDays(-7); $rec = @($r.log | Where-Object { try { [datetime]$_.at -ge $wk } catch { $false } }); $cnt = { param($k) @($rec | Where-Object { $_.kind -in $k }).Count }
+        $big = @(); if ($apps) { $big = @(ReliefBig (ReliefTop) '') }
+        @{ ok = $true; on = [bool]$r.on; watching = [bool]($S.GuardAt -and ((Get-Date) - [datetime]$S.GuardAt).TotalSeconds -lt 90); active = [bool]$r.active; lowered = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name }); trusted = @($r.trusted); hung = @($S.Hung.Values | ForEach-Object { @{ id = $_.id; name = $_.name; sec = [int]((Get-Date) - [datetime]$_.since).TotalSeconds } } | Where-Object { $_.sec -ge 10 }); big = $big
+            week = @{ actions = (& $cnt @('action', 'ferme')); freezes = (& $cnt @('gel', 'fige')); cuts = (& $cnt @('coupure')) }; log = @($r.log | Select-Object -First 30) }
+    }
+    function ReliefSet($in) {
+        [Threading.Monitor]::Enter($S.ReliefLock)
+        try {
+            $r = ReliefLoad; $n = ([string]$in.name).Trim()
+            switch ([string]$in.action) {
+                'on' { $r.on = $true } 'off' { $r.on = $false; [void](ReliefBack $r 'demandé') } 'back' { [void](ReliefBack $r 'demandé') }
+                'trust' { if ($n -notmatch '^[^\\/:*?"<>|]{1,80}$' -or $n.ToLowerInvariant() -in $AppsProtected) { return @{ ok = $false; error = 'Ce programme ne peut pas être fermé automatiquement.' } }; $r.trusted = @(@($r.trusted) + @($n) | Select-Object -Unique -First 20) }
+                'untrust' { $r.trusted = @($r.trusted | Where-Object { $_ -ne $n }) }
+                default { return @{ ok = $false; error = 'Demande inconnue.' } }
+            }
+            ReliefSave $r; Audit 'Secours automatique' ([string]$in.action) $n; @{ ok = $true }
+        } finally { [Threading.Monitor]::Exit($S.ReliefLock) }
+    }
+
     # 1.23.0 : « Accélérer mon PC ». Un seul écran : STONY AI mesure, propose une liste précise (taille ou mémoire de chaque point),
     # l'utilisateur coche puis confirme, STONY AI agit et montre l'avant/après mesuré. Rien ne se fait sans confirmation ;
     # rien n'est supprimé en dehors des fichiers temporaires inutilisés et des éléments de la Corbeille de plus de 30 jours ;
@@ -10101,7 +10265,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
         elseif ($p -eq '/logo.png') { $lgf = Join-Path $S.Root 'assets\stony-logo-ui.png'; if (-not (Test-Path -LiteralPath $lgf -PathType Leaf)) { $lgf = Join-Path $S.Root 'assets\stony-logo.png' }; $b = [IO.File]::ReadAllBytes($lgf); $c.Response.ContentType = 'image/png'; $c.Response.OutputStream.Write($b, 0, $b.Length) }
         elseif ($req.Headers['X-Stony-Token'] -ne $S.Token) { Send @{ error = 'jeton invalide' } 403 }
         # 1.21.0 : ces routes font une action (écrire, effacer, restaurer, envoyer) : une simple lecture (GET) est refusée (après le contrôle du jeton).
-        elseif ($req.HttpMethod -eq 'GET' -and $p -in @('/api/telemetry/consent', '/api/backup/restore', '/api/data/restore', '/api/settings/import', '/api/portable/create', '/api/fix/displays/mode', '/api/report/html', '/api/maintenance/tick', '/api/fix/browsers/open', '/api/report/open', '/api/space/reveal', '/api/files/reveal', '/api/bgtasks/tick', '/api/content/clear', '/api/evolution/propose', '/api/newpc', '/api/report', '/api/stop', '/api/settings/export', '/api/mission/plan', '/api/lighten/open', '/api/report/open', '/api/project/open', '/api/fix/browsers/open')) { Send @{ ok = $false; error = 'POST requis.' } 405 }
+        elseif ($req.HttpMethod -eq 'GET' -and $p -in @('/api/telemetry/consent', '/api/backup/restore', '/api/data/restore', '/api/settings/import', '/api/portable/create', '/api/fix/displays/mode', '/api/report/html', '/api/maintenance/tick', '/api/relief/tick', '/api/fix/browsers/open', '/api/report/open', '/api/space/reveal', '/api/files/reveal', '/api/bgtasks/tick', '/api/content/clear', '/api/evolution/propose', '/api/newpc', '/api/report', '/api/stop', '/api/settings/export', '/api/mission/plan', '/api/lighten/open', '/api/report/open', '/api/project/open', '/api/fix/browsers/open')) { Send @{ ok = $false; error = 'POST requis.' } 405 }
         else {
             $cfg = Cfg
             switch ($p) {
@@ -11504,6 +11668,8 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     if ($req.HttpMethod -ne 'POST') { Send (PilotStatus); break }
                     $r = PilotSet (Body); Send $r $(if ($r.ok) { 200 } else { 400 })
                 }
+                '/api/relief' { if ($req.HttpMethod -eq 'POST') { $r = ReliefSet (Body); if ($r.ok) { $r.status = ReliefStatus $false }; Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (ReliefStatus ($req.QueryString['apps'] -eq '1')) } }
+                '/api/relief/tick' { Send (ReliefTick) }
                 '/api/priority' { Send (PrioStatus) }
                 '/api/priority/start' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { $r = PrioStart (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } }
                 '/api/priority/stop' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { Send (PrioStop 'demandé') } }
@@ -11552,7 +11718,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     if ($req.HttpMethod -ne 'POST') { Send @{ ok = $true; panic = [bool]$S.Panic }; break }   # 1.21.0 : une simple lecture (GET) ne lève plus l'arrêt d'urgence
                     $in = Body; if ($null -eq $in -or $in.on -isnot [bool]) { Send @{ ok = $false; panic = [bool]$S.Panic; error = 'Demande incomplète : précisez « on » (vrai ou faux). L''arrêt d''urgence n''a pas changé.' } 400; break }   # 1.25.0 (audit NF-003) : une demande vide ne lève plus l'arrêt
                     if ($in.on -and -not $S.Panic) { $S.PanicAt = [DateTime]::UtcNow.Ticks }; $on = [bool]$in.on; $S.Panic = $on
-                    if ($on) { try { [void](PrioStop 'arrêt d''urgence') } catch { Oops 'Panic/PrioStop' $_ } }
+                    if ($on) { try { [void](PrioStop 'arrêt d''urgence') } catch { Oops 'Panic/PrioStop' $_ }; try { [void](ReliefSet @{ action = 'back' }) } catch { Oops 'Panic/Secours' $_ } }
                     if ($on) { $lock = $S.ProjectLock; [Threading.Monitor]::Enter($lock); try { $S.Pending.Clear(); foreach ($pj in @($S.Projects.Values)) { if ($pj.status -eq 'scheduled') { $pj.status = 'stopped'; [void]$pj.log.Add('Arrêt d urgence.') } elseif ($pj.status -eq 'running') { $pj.stopRequested = $true; [void]$pj.log.Add('Arrêt d urgence demandé : action actuelle peut encore se terminer.') } }; try { SaveProjects } catch { Oops 'Panic/projets' $_ } } finally { [Threading.Monitor]::Exit($lock) } }
                     Audit 'Sécurité' $(if ($on) { 'Arrêt d urgence activé' } else { 'Arrêt d urgence levé' }) ''; Send @{ ok = $true; panic = $on }
                 }
@@ -11643,7 +11809,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     Send @{ ok = $true; historySupprime = $n1; auditSupprime = $n2 }
                 }
                 '/api/audit' { $f = Join-Path $S.Data 'audit.jsonl'; $it = if (Test-Path $f) { @(Get-Content $f -Tail 200 | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'handler#42' $_ } } }) } else { @() }; Send @{ items = $it } }
-                '/api/quit' { Audit 'Application' 'Arretee'; $S.Stop = $true; Send @{ ok = $true } }
+                '/api/quit' { try { if ($S.ReliefActive) { [void](ReliefSet @{ action = 'back' }) } } catch { Oops 'Quit/Secours' $_ }; Audit 'Application' 'Arretee'; $S.Stop = $true; Send @{ ok = $true } }
                 default { Send @{ error = 'inconnu' } 404 }
             }
         }
@@ -11680,6 +11846,9 @@ if (-not $TestMode) {
         $S.WinCode = $StonyWinCode; $notifyPowerShell = [powershell]::Create(); $notifyPowerShell.Runspace = $notifyRunspace; [void]$notifyPowerShell.AddScript($notifier).AddArgument($S); $notifyAsync = $notifyPowerShell.BeginInvoke()
     } catch { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' Initialisation des notifications système impossible : ' + $_.Exception.Message) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#25' $_ } } }
 }
+$S.Hung = [hashtable]::Synchronized(@{}); $S.ReliefIn = [System.Collections.Concurrent.ConcurrentQueue[object]]::new(); $S.ReliefLock = [object]::new(); $S.ReliefActive = $false; $S.ReliefTold = [hashtable]::Synchronized(@{})
+try { $rf = Join-Path $Data 'relief.json'; $S.ReliefOn = $true; if (Test-Path -LiteralPath $rf) { $S.ReliefOn = ((Get-Content -LiteralPath $rf -Raw -Encoding UTF8 | ConvertFrom-Json).on -ne $false) } } catch { StonySoft 'secours/réglage' $_ }
+$guardRunspace = [runspacefactory]::CreateRunspace($iss); $guardRunspace.Open(); $gd = [powershell]::Create(); $gd.Runspace = $guardRunspace; [void]$gd.AddScript($guard).AddArgument($S); [void]$gd.BeginInvoke()
 $rn = [powershell]::Create(); $rn.RunspacePool = $pool; [void]$rn.AddScript($runner).AddArgument($S); [void]$rn.BeginInvoke()
 $url = "http://127.0.0.1:$port/"
 Write-Host "STONY AI est demarre : $url" -ForegroundColor Green

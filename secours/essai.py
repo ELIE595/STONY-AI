@@ -1,0 +1,37 @@
+"""Vrai Windows : processeur saturé, programme bloqué, mémoire. Le Secours agit-il seul, sur les bons processus, et remet-il tout ?"""
+import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','attaques','15_AUTOMATION'))
+from nf import *
+import shutil
+def ps(c): return subprocess.run(['powershell','-NoProfile','-Command',c],capture_output=True,text=True).stdout.strip()
+exe=os.path.join(tempfile.mkdtemp(),'GrosCalcul.exe'); base=os.path.dirname(sys.executable); d=os.path.dirname(exe)
+for f in os.listdir(base):
+    if f.lower().endswith('.dll'): shutil.copy(os.path.join(base,f),d)
+shutil.copy(sys.executable,exe); E2=dict(os.environ,PYTHONHOME=base)
+s=Srv(env={'STONY_GUARD':'1'}); print('SEC démarré',s.start); time.sleep(12)
+st=lambda:s.j('GET','/api/relief'); print('SEC au calme',{k:st().get(k) for k in('on','watching','active','lowered','log')})
+u0=ps("(Get-Process -Id %d).CPU"%s.p.pid); time.sleep(30); u1=ps("(Get-Process -Id %d).CPU"%s.p.pid); print('SEC coût de la garde et du serveur au repos (s de processeur en 30 s)',u0,u1)
+n=os.cpu_count(); hogs=[subprocess.Popen([exe,'-c','while 1: pass'],env=E2) for _ in range(n)]; t=time.time(); a=None
+while time.time()-t<150:
+    x=st()
+    if x.get('active') and x.get('lowered'): a=time.time()-t; break
+    time.sleep(1)
+print('SEC saturé -> action en',a,'s',x.get('lowered'),[l['text'] for l in x.get('log',[])][:2]); q="(Get-Process GrosCalcul -EA 0|%{$_.PriorityClass}) -join ','"
+print('SEC priorités',ps(q)); lat=[s.req('GET','/api/ping')[3] for _ in range(10)]; print('SEC réponse pendant la charge ms',[round(v) for v in lat])
+[h.kill() for h in hogs[1:]]; t=time.time(); r=None
+while time.time()-t<240:
+    x=st()
+    if not x.get('active'): r=time.time()-t; break
+    time.sleep(2)
+print('SEC calme -> remis en',r,'s',ps(q),[l['text'] for l in x.get('log',[])][:3]); hogs[0].kill()
+gel=subprocess.Popen(['powershell','-NoProfile','-Command','Add-Type -AssemblyName System.Windows.Forms;$f=New-Object Windows.Forms.Form;$f.Text="Fenetre bloquee";$f.Add_Shown({Start-Sleep 45});$f.Show();[Windows.Forms.Application]::DoEvents();Start-Sleep 45;$f.Close()'])
+t=time.time(); vu=None
+while time.time()-t<80:
+    x=st()
+    if x.get('hung') and vu is None: vu=(time.time()-t,x['hung'])
+    time.sleep(1)
+print('SEC programme bloqué vu',vu); print('SEC journal',[ (l['kind'],l['text']) for l in st().get('log',[])][:8])
+gel.kill(); print('SEC vivant',s.alive()); 
+for f in ('errors.log','soft-errors.log'):
+    p=s.sd+'/'+f
+    if os.path.exists(p): print('SEC',f,open(p,encoding='utf-8-sig',errors='replace').read()[-1500:])
+print('SEC alertes',open(s.sd+'/alerts.jsonl',encoding='utf-8-sig').read()[-1500:] if os.path.exists(s.sd+'/alerts.jsonl') else 'aucune'); s.kill(True)

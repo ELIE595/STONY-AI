@@ -4,7 +4,7 @@ name: STONY AI — tests, paquet et signature (Windows réel)
 # puis le paquet STONY-AI-<version>-complet.zip est construit, signé si un certificat est configuré, et mis à disposition.
 on:
   push:
-    paths-ignore: ['diag/**','attaques/**','mutation/**','nightfall/**','charge/**','mini/**','disque/**','memoire/**','miseajour/**','nvidia/**','lmstudio/**','.github/**']
+    paths-ignore: ['diag/**','attaques/**','mutation/**','nightfall/**','charge/**','mini/**','disque/**','memoire/**','miseajour/**','nvidia/**','lmstudio/**','secours/**','.github/**']
   pull_request:
   workflow_dispatch:
 
