@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <policyNamespaces>
     <target prefix="stonyai" namespace="ElieStone.Policies.STONYAI" />
     <using prefix="windows" namespace="Microsoft.Policies.Windows" />
   </policyNamespaces>
-  <resources minRequiredRevision="1.0" />
+  <resources minRequiredRevision="1.1" />
   <supportedOn>
     <definitions>
       <definition name="SUPPORTED_STONYAI_1_24" displayName="$(string.SUPPORTED_STONYAI_1_24)" />
+      <definition name="SUPPORTED_STONYAI_1_28" displayName="$(string.SUPPORTED_STONYAI_1_28)" />
     </definitions>
   </supportedOn>
   <categories>
@@ -41,6 +42,42 @@
       <elements>
         <text id="OrganizationName" valueName="OrganizationName" maxLength="80" required="true" />
       </elements>
+    </policy>
+    <policy name="ReliefLocked" class="Machine" displayName="$(string.ReliefLocked)" explainText="$(string.ReliefLocked_Help)" key="SOFTWARE\Policies\STONY AI" valueName="ReliefLocked">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="BlockCloudAI" class="Machine" displayName="$(string.BlockCloudAI)" explainText="$(string.BlockCloudAI_Help)" key="SOFTWARE\Policies\STONY AI" valueName="BlockCloudAI">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="BlockDownloads" class="Machine" displayName="$(string.BlockDownloads)" explainText="$(string.BlockDownloads_Help)" key="SOFTWARE\Policies\STONY AI" valueName="BlockDownloads">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="BlockTelemetry" class="Machine" displayName="$(string.BlockTelemetry)" explainText="$(string.BlockTelemetry_Help)" key="SOFTWARE\Policies\STONY AI" valueName="BlockTelemetry">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="BlockAdminRepairs" class="Machine" displayName="$(string.BlockAdminRepairs)" explainText="$(string.BlockAdminRepairs_Help)" key="SOFTWARE\Policies\STONY AI" valueName="BlockAdminRepairs">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="BlockAutoClose" class="Machine" displayName="$(string.BlockAutoClose)" explainText="$(string.BlockAutoClose_Help)" key="SOFTWARE\Policies\STONY AI" valueName="BlockAutoClose">
+      <parentCategory ref="STONYAI" />
+      <supportedOn ref="SUPPORTED_STONYAI_1_28" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
     </policy>
   </policies>
 </policyDefinitions>

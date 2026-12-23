@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>STONY AI</displayName>
   <description>Company rules for STONY AI.</description>
   <resources>
@@ -14,6 +14,19 @@
       <string id="ReportFolder_Help">Each month, STONY AI copies the monthly report (without user name) and a JSON summary to this folder. The PC name is used to name the files. Employee accounts must be able to write to this folder.</string>
       <string id="OrganizationName">Company name</string>
       <string id="OrganizationName_Help">Name shown to the employee next to managed settings.</string>
+      <string id="SUPPORTED_STONYAI_1_28">STONY AI 1.28.0 or later</string>
+      <string id="ReliefLocked">Enforce automatic relief</string>
+      <string id="ReliefLocked_Help">Automatic relief (overloaded PC) stays on. The employee cannot turn it off.</string>
+      <string id="BlockCloudAI">Block online AI</string>
+      <string id="BlockCloudAI_Help">STONY AI cannot send any question to an online AI service. AI installed on the PC remains possible.</string>
+      <string id="BlockDownloads">Block downloads and installations</string>
+      <string id="BlockDownloads_Help">STONY AI does not download AI models, its own updates or vendor tools. Your IT team distributes updates.</string>
+      <string id="BlockTelemetry">Block usage statistics</string>
+      <string id="BlockTelemetry_Help">No statistics are sent, even if the employee had agreed.</string>
+      <string id="BlockAdminRepairs">Block administrator repairs</string>
+      <string id="BlockAdminRepairs_Help">Repairs that need administrator rights are refused.</string>
+      <string id="BlockAutoClose">Block automatic program closing</string>
+      <string id="BlockAutoClose_Help">STONY AI closes no program on its own, even if the employee had asked for it.</string>
     </stringTable>
     <presentationTable>
       <presentation id="MaintenanceHours">

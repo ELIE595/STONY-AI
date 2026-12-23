@@ -22,7 +22,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     exit 2
 }
 trap { $detail = 'ERREUR : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')'; Write-Host $detail -ForegroundColor Red; if ($Data) { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' ' + $detail) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#1' $_ } } }; if ($Gui) { try { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show("STONY AI n'a pas pu démarrer.`n`n$detail`n`nDétail enregistré dans $(Join-Path $Data 'startup-error.log')", 'STONY AI', 'OK', 'Error') } catch { if ($function:StonySoft) { StonySoft 'main#2' $_ } } } elseif (-not $NoBrowser) { Read-Host 'Appuyez sur Entree pour fermer' }; exit 1 }
-$AppVersion = '1.27.0'   # 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé (historique complet : README, « Nouveautés »).
+$AppVersion = '1.28.0'   # 1.28.0 : programme coupable nommé, gros travail, démarrage allégé, bilan 7 jours, volet entreprise ; 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé (historique complet : README, « Nouveautés »).
 # 1.6.0 : adresse du serveur STONY. Vide tant que le serveur n'est pas en service : rien n'est envoyé, même avec l'accord de l'utilisateur.
 $StonyServerUrl = ''
 $StonyReleaseKey = ''   # 1.8.0 : clé PUBLIQUE de publication de l'éditeur (64 octets X||Y en base64). Vide = mises à jour en ligne désactivées.
@@ -413,6 +413,8 @@ $guard = {
     }
     $clock = { if ($api) { $u = [uint64]0; [void]$api::QueryUnbiasedInterruptTime([ref]$u); [double]$u / 1e7 } else { [Diagnostics.Stopwatch]::GetTimestamp() / [double][Diagnostics.Stopwatch]::Frequency } }   # ce temps ne compte pas la veille : un PC endormi n'est pas un PC figé
     for ($w = 0; $w -lt $(if ($S.TestMode) { 2 } else { 45 }) -and -not $S.Stop; $w++) { Start-Sleep -Seconds 1 }
+    $heavy = @('unity', 'unrealeditor', 'ue4editor', 'godot', 'blender', 'devenv', 'studio64', 'rider64', 'idea64', 'pycharm64', 'afterfx', 'adobe premiere pro', 'photoshop', 'illustrator', 'indesign', 'resolve', '3dsmax', 'maya', 'cinema 4d', 'acad', 'revit', 'sldworks', 'virtualboxvm', 'vmware-vmx', 'qemu-system-x86_64', 'capcut', 'filmora', 'matlab')
+    $bigSeen = @{}; $bigFirst = $true
     $n = 0; $first = $true
     while (-not $S.Stop) {
         $S.GuardAt = Get-Date; $n++; $need = $first; $first = $false
@@ -436,6 +438,16 @@ $guard = {
             }
             # Deux mesures de suite à 90 % ou plus suffisent (10 à 20 s) : on n'attend pas l'alerte.
             $hc = $S.Hist.Count; foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($hc -ge 2 -and [double]$S.Hist[$hc - 1].$a -ge 90 -and [double]$S.Hist[$hc - 2].$a -ge 90)) { $need = $true } }
+            # 1.28.0 : la mémoire a pris 10 points ou plus en 3 minutes et dépasse 78 % : on n'attend pas 90 %.
+            if ($hc -ge 3) { $hp = @($S.Hist.ToArray() | Select-Object -Last 40); $p9 = $hp[-1]; $old = @($hp | Where-Object { [long]$p9.t - [long]$_.t -le 180 })[0]; if ([double]$p9.ram -ge 78 -and [double]$p9.ram -lt 90 -and [double]$p9.ram -ge [double]$hp[-2].ram -and [double]$p9.ram - [double]$old.ram -ge 10) { $S.RamRise = @{ from = [double]$old.ram; to = [double]$p9.ram; at = Get-Date }; $need = $true } }
+            # Un gros programme (ou celui que vos mesures désignent) vient-il de s'ouvrir ? Lecture des noms toutes les 15 s.
+            if ($n % 5 -eq 1) {
+                $cur = @{}; $watch = @($heavy) + @($S.WhyCulprits | Where-Object { $_ })
+                foreach ($q in [Diagnostics.Process]::GetProcesses()) { try { $pn = $q.ProcessName; if ($pn.ToLowerInvariant() -in $watch) { $cur[$pn] = $true } } catch { StonySoft 'garde/gros' $_ } finally { $q.Dispose() } }
+                foreach ($k9 in $cur.Keys) { if (-not $bigSeen[$k9]) { $S.BigWork = @{ name = $k9; at = Get-Date }; if (-not $bigFirst) { $S.ReliefIn.Enqueue(@{ k = 'gros'; name = $k9; sec = 0 }) } } }
+                if ($S.BigWork -and -not $cur[$S.BigWork.name]) { $S.BigWork = $(if ($cur.Count) { @{ name = @($cur.Keys)[0]; at = Get-Date } } else { $null }) }
+                $bigSeen = $cur; $bigFirst = $false
+            }
             if ($S.ReliefActive -or $S.ReliefIn.Count) { $need = $true }
             if ($need -and $S.Port -and (-not $S.TestMode -or $env:STONY_GUARD -eq '1')) { [void](Invoke-RestMethod -Uri "http://127.0.0.1:$($S.Port)/api/relief/tick" -Method Post -Headers @{ 'X-Stony-Token' = $S.Token } -Body '{}' -ContentType 'application/json' -TimeoutSec 60) }
         } catch { StonySoft 'garde' $_ }
@@ -807,6 +819,7 @@ $handler = {
         'Connexion au fournisseur xAI impossible. Vérifiez Internet et réessayez.'
     }
     function XaiComplete($messages, [string]$model, [bool]$json, [int]$maxTokens, [double]$temperature) {
+        $no = PolicyNo 'BlockCloudAI'; if ($no) { throw $no }
         if (-not $cfg.cloudConsent) { throw 'Confirmez le partage avec xAI dans Paramètres avant une demande.' }
         $key = ReadProviderKey
         if (-not $key) { throw 'Clé API xAI manquante. Configurez-la dans Paramètres.' }
@@ -859,6 +872,7 @@ $handler = {
         @{ ok = $false; error = 'LM Studio n''a pas démarré en 45 secondes. Ouvrez LM Studio une fois à la main, puis réessayez.' }
     }
     function LmPull([string]$m) {
+        $no = PolicyNo 'BlockDownloads'; if ($no) { return @{ ok = $false; error = $no } }
         if ($m -notin 'google/gemma-3-1b', 'google/gemma-3-4b') { return @{ ok = $false; error = 'Modèle hors de la liste proposée par STONY AI.' } }
         try { AiUp $cfg.lmstudioUrl; $r = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/api/v1/models/download') -Method Post -Body (@{ model = $m } | ConvertTo-Json) -ContentType 'application/json' -TimeoutSec 60 } catch { return @{ ok = $false; error = 'LM Studio a refusé le téléchargement. Vérifiez Internet et la version de LM Studio (0.4 ou plus récente).' } }
         $S.LmJob = @{ id = [string]$r.job_id; model = $m; state = [string]$r.status }; Audit 'LM Studio' 'Téléchargement demandé' $m; @{ ok = $true; state = [string]$r.status }
@@ -947,6 +961,9 @@ $handler = {
             $jv
         } finally { $memory.Dispose() }
     }
+    # 1.28.0 : crée une clé du registre SEULEMENT si elle n'existe pas. « New-Item -Force » vide une clé existante (vérifié sur Windows) :
+    # annuler un seul programme coupé au démarrage effaçait tous les autres programmes de démarrage.
+    function RegKeyMake([string]$k) { if (-not (Test-Path -LiteralPath $k)) { New-Item -Path $k -Force | Out-Null } }
     $RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $OffKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run-StonyDisabled'
     function SigInfo($cmd) {
         try {
@@ -1316,6 +1333,10 @@ $handler = {
     # Source unique : HKLM\SOFTWARE\Policies\STONY AI (stratégie de groupe, Intune ou installateur lancé en administrateur).
     # Pas de fichier dans ProgramData : un compte normal pourrait le créer. En mode test : STONY_FAKE_POLICY (JSON).
     # Valeurs : MaintenanceLocked (1), MaintenanceHoursFrom / MaintenanceHoursTo (0-23), ReportFolder (dossier partagé), OrganizationName.
+    # 1.28.0 : règles supplémentaires (valeur 1 = appliquée). Appliquées dans les fonctions elles-mêmes, pas seulement dans la page.
+    $PolicyFlags = @{ ReliefLocked = 'le Secours automatique reste allumé'; BlockCloudAI = 'aucune IA en ligne'; BlockDownloads = 'aucun téléchargement ni installation par STONY AI'
+        BlockTelemetry = 'aucune statistique envoyée'; BlockAdminRepairs = 'aucune réparation demandant les droits administrateur'; BlockAutoClose = 'aucun programme fermé tout seul' }
+    function PolicyNo([string]$k) { $pl = Policy; if (-not $pl.flags[$k]) { return '' }; 'Bloqué par votre entreprise' + $(if ($pl.org) { " ($($pl.org))" } else { '' }) + " : $($PolicyFlags[$k]). Demandez à votre service informatique." }
     function Policy {
         $c = $S.PolicyCache; if ($c -and $S.PolicyAt -and ((Get-Date) - [datetime]$S.PolicyAt).TotalSeconds -lt 60) { return $c }
         $raw = $null; $src = ''
@@ -1330,7 +1351,8 @@ $handler = {
         $rf = $(if ($raw -and $raw.ReportFolder) { ([string]$raw.ReportFolder).Trim() } else { '' })
         $org = $(if ($raw -and $raw.OrganizationName) { ([string]$raw.OrganizationName).Trim() } else { '' }); if ($org.Length -gt 80) { $org = $org.Substring(0, 80) }
         $lock = [bool]($raw -and [int]$raw.MaintenanceLocked -eq 1)
-        $r = @{ managed = [bool]($lock -or $hf -ge 0 -or $rf); lockMaintenance = $lock; hoursFrom = $hf; hoursTo = $ht; reportFolder = $rf; org = $org; source = $src }
+        $fl = @{}; foreach ($k in $PolicyFlags.Keys) { $fl[$k] = [bool]($raw -and [int]$raw.$k -eq 1) }   # 1.28.0
+        $r = @{ flags = $fl; managed = [bool]($lock -or $hf -ge 0 -or $rf -or @($fl.Values | Where-Object { $_ }).Count); lockMaintenance = $lock; hoursFrom = $hf; hoursTo = $ht; reportFolder = $rf; org = $org; source = $src }
         $S.PolicyCache = $r; $S.PolicyAt = Get-Date; $r
     }
     function PolicyApply($m) {
@@ -1348,8 +1370,8 @@ $handler = {
             if (-not (Test-Path -LiteralPath $pl.reportFolder)) { throw "Dossier de l'entreprise injoignable : $($pl.reportFolder)" }
             $dst = Join-Path $pl.reportFolder ($pc + '-' + $month + '.html'); Copy-Item -LiteralPath $path -Destination $dst -Force -ErrorAction Stop
             $h = $null; try { $h = (HealthScoreNow).score } catch { Oops 'PolicyReportCopy/score' $_ }
-            $mm = MaintLoad; $sm = MaintSummary $mm 720
-            $sum = [ordered]@{ pc = $pc; month = $month; version = [string]$S.Version; health = $h; maintenance = [bool]$mm.enabled; freedMb30d = $sm.mb; at = (Get-Date).ToString('o') }
+            $mm = MaintLoad; $sm = MaintSummary $mm 720; $wy = WhyGet   # aucun nom de programme : l'entreprise voit la santé du PC, pas ce que fait l'employé
+            $sum = [ordered]@{ pc = $pc; month = $month; version = [string]$S.Version; health = $h; maintenance = [bool]$mm.enabled; freedMb30d = $sm.mb; saturatedPct7d = $wy.now.pct; saturatedPctBefore = $wy.before.pct; freezes7d = $wy.now.freezes; cuts7d = $wy.now.cuts; at = (Get-Date).ToString('o') }
             [IO.File]::WriteAllText((Join-Path $pl.reportFolder ($pc + '-' + $month + '.json')), ($sum | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
             $S.PolicyReportLast = @{ at = (Get-Date).ToString('o'); ok = $true; file = $dst }
             Audit 'Rapport entreprise' 'Copié' $dst
@@ -1506,7 +1528,7 @@ $handler = {
         $week = MaintSummary $m 168; $day = MaintSummary $m 24
         $qu = QuietUntil
         $pl = Policy
-        $r = @{ managed = $pl.managed; lockMaintenance = $pl.lockMaintenance; lockHours = ($pl.hoursFrom -ge 0); org = $pl.org; reportFolder = $pl.reportFolder; reportLast = $S.PolicyReportLast }
+        $r = @{ managed = $pl.managed; lockMaintenance = $pl.lockMaintenance; lockHours = ($pl.hoursFrom -ge 0); rules = @($PolicyFlags.Keys | Sort-Object | Where-Object { $pl.flags[$_] } | ForEach-Object { $PolicyFlags[$_] }); org = $pl.org; reportFolder = $pl.reportFolder; reportLast = $S.PolicyReportLast }
         $r + @{ hoursFrom = [int]$m.hoursFrom; hoursTo = [int]$m.hoursTo; outsideHours = [bool](MaintOutsideHours $m); batterySaver = ($m.batterySaver -ne $false); monthlyReport = ($m.monthlyReport -ne $false); onBattery = (OnBattery); quietUntil = $(if ($qu) { $qu.ToString('o') } else { $null }); enabled = [bool]$m.enabled; downloads = [bool]$m.downloads; recycle = [bool]$m.recycle; screenshots = [bool]$m.screenshots; installers = [bool]$m.installers; desktop = [bool]$m.desktop; restartReminder = ($m.restartReminder -ne $false); weeklyReport = ($m.weeklyReport -ne $false); week = $week; day = $day; freedMb = [double]$m.freedMb; moved = [int]$m.moved; lastTemp = $m.lastTemp; lastDownloads = $m.lastDownloads; log = @($m.log | Select-Object -First 15); canUndo = [bool](StHas $MaintMovesF); downloadsDir = (DownloadsDir); panic = [bool]$S.Panic; readonly = ([string](Cfg).autonomy -eq 'readonly') }
     }
     # 1.23.0 (entreprises) : plage horaire d'entretien. -1/-1 = à toute heure. Ex. 12 → 14 : seulement entre 12 h et 14 h ;
@@ -1751,6 +1773,7 @@ $handler = {
             $icoLog = Join-Path $S.Data 'icon-status.log'; $icoTxt = ''; try { $icoTxt = [string](Get-Content -LiteralPath $icoLog -Raw -ErrorAction Stop) } catch { if ($function:StonySoft) { StonySoft 'SelfTest#2' $_ } }
             if ($icoTxt -match 'posee') { $items += StItem 'icone' 'Icône de la fenêtre' 'ok' 'Icône nette posée sur la fenêtre STONY AI.' } elseif ($icoTxt) { $items += StItem 'icone' 'Icône de la fenêtre' 'warn' $icoTxt.Trim() 'Rouvrez STONY AI depuis son icône.' }
         }
+        try { $ic = IntegrityCheck; if ($null -ne $ic.ok) { $items += StItem 'fichiers' 'Fichiers de STONY AI' $(if ($ic.ok) { 'ok' } else { 'warn' }) $ic.text $(if ($ic.ok) { '' } else { 'Réinstallez STONY AI : vos réglages sont gardés.' }) } } catch { Oops 'SelfTest/fichiers' $_ }
         try { $av = AuditVerify; if ($av.ok) { $items += StItem 'journal-actions' 'Journal des actions' 'ok' $av.note } else { $items += StItem 'journal-actions' 'Journal des actions' 'warn' $av.note 'Le journal a été modifié en dehors de STONY AI. Si ce n''est pas vous, préparez un rapport de diagnostic.' } } catch { if ($function:StonySoft) { StonySoft 'SelfTest#3' $_ } }
         try { $er = ErrorsRecent 200; $items += StItem 'erreurs' 'Erreurs d''arrière-plan (24 h)' $(if ($er.last24h -le 5) { 'ok' } else { 'warn' }) $er.note $(if ($er.last24h -gt 5) { 'Préparez un rapport de diagnostic (bouton ci-dessous) et envoyez-le : il contient errors.log.' } else { '' }) } catch { if ($function:StonySoft) { StonySoft 'SelfTest#4' $_ } }
         try { $me = Get-Process -Id $PID; $mb = [math]::Round($me.WorkingSet64 / 1MB); $items += StItem 'conso' 'Consommation de STONY AI' $(if ($mb -le 400) { 'ok' } else { 'warn' }) "$mb Mo de mémoire, $([math]::Round($me.CPU)) s de processeur depuis le démarrage ($([math]::Round(((Get-Date) - $me.StartTime).TotalHours, 1)) h)." 'Si la mémoire dépasse 400 Mo, redémarrez STONY AI et espacez la fréquence des mesures dans Paramètres.' } catch { if ($function:StonySoft) { StonySoft 'SelfTest#5' $_ } }
@@ -2188,7 +2211,7 @@ $handler = {
     $FocusF = Join-Path $S.Data 'focus.json'; $FocusH = Join-Path $S.Data 'focus-history.jsonl'
     $ToastKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
     function ToastGet { if ($S.TestMode -and $env:STONY_FAKE_TOASTFILE) { if (Test-Path -LiteralPath $env:STONY_FAKE_TOASTFILE) { return [int]([string](Get-Content -LiteralPath $env:STONY_FAKE_TOASTFILE -Raw)).Trim() }; return 1 }; try { $v = (Get-ItemProperty -Path $ToastKey -Name ToastEnabled -ErrorAction Stop).ToastEnabled; if ($null -eq $v) { 1 } else { [int]$v } } catch { 1 } }
-    function ToastSet([int]$v) { if (PkgRegBlocked 'toast') { return }; if ($S.TestMode -and $env:STONY_FAKE_TOASTFILE) { [IO.File]::WriteAllText($env:STONY_FAKE_TOASTFILE, [string]$v); return }; if (-not (Test-Path $ToastKey)) { New-Item -Path $ToastKey -Force | Out-Null }; Set-ItemProperty -Path $ToastKey -Name ToastEnabled -Value $v -Type DWord }
+    function ToastSet([int]$v) { if (PkgRegBlocked 'toast') { return }; if ($S.TestMode -and $env:STONY_FAKE_TOASTFILE) { [IO.File]::WriteAllText($env:STONY_FAKE_TOASTFILE, [string]$v); return }; if (-not (Test-Path $ToastKey)) { RegKeyMake $ToastKey }; Set-ItemProperty -Path $ToastKey -Name ToastEnabled -Value $v -Type DWord }
     function FocusLoad { if (StHas $FocusF) { try { return ((StRead $FocusF) | ConvertFrom-Json) } catch { if ($function:StonySoft) { StonySoft 'FocusLoad#1' $_ } } }; $null }
     function FocusStart([int]$minutes, [bool]$perf) {
         if (FocusLoad) { return @{ ok = $false; error = 'Le mode concentration est déjà en cours.' } }
@@ -2804,7 +2827,7 @@ $handler = {
         if ($S.TestMode -and $env:STONY_FAKE_RUNFILE) { $j = Get-Content -LiteralPath $env:STONY_FAKE_RUNFILE -Raw | ConvertFrom-Json; $from = $(if ($disable) { 'run' } else { 'off' }); $to = $(if ($disable) { 'off' } else { 'run' }); $v = $j.$from.$name; if ($null -eq $v) { return $false }; if (-not $j.$to) { $j | Add-Member -NotePropertyName $to -NotePropertyValue ([pscustomobject]@{}) -Force }; $j.$to | Add-Member -NotePropertyName $name -NotePropertyValue $v -Force; $j.$from.PSObject.Properties.Remove($name); [IO.File]::WriteAllText($env:STONY_FAKE_RUNFILE, ($j | ConvertTo-Json -Depth 5)); return $true }
         $src = $(if ($disable) { $RunKey } else { $OffKey }); $dst = $(if ($disable) { $OffKey } else { $RunKey })
         $v = (Get-Item $src -ErrorAction Stop).GetValue($name); if ($null -eq $v) { return $false }
-        New-Item $dst -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $dst -Name $name -Value $v; Remove-ItemProperty $src -Name $name -ErrorAction Stop
+        RegKeyMake $dst; Set-ItemProperty $dst -Name $name -Value $v; Remove-ItemProperty $src -Name $name -ErrorAction Stop
         ($null -eq (Get-Item $src).GetValue($name)) -and ($null -ne (Get-Item $dst).GetValue($name))
     }
     $PwHigh = @('8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c', 'e9a42b02-d5df-448d-aa00-03f14749eb61'); $PwBalanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
@@ -2930,7 +2953,7 @@ $handler = {
     $BwApps = [ordered]@{ steam = 'Steam'; epicgameslauncher = 'Epic Games'; 'battle.net' = 'Battle.net'; eadesktop = 'EA app'; upc = 'Ubisoft Connect'; riotclientservices = 'Riot'; onedrive = 'OneDrive'; dropbox = 'Dropbox'; googledrivefs = 'Google Drive'; qbittorrent = 'qBittorrent'; utorrent = 'uTorrent'; bittorrent = 'BitTorrent'; icloudservices = 'iCloud'; 'xboxpcapp' = 'Xbox' }
     function AfIndexCpu { $v = AfFake 'INDEXCPUFILE'; if ($null -ne $v) { return [double]([string](Get-Content -LiteralPath $v -Raw)).Trim() }; $c = 0.0; foreach ($p in @(Get-Process -Name SearchIndexer, SearchProtocolHost, SearchFilterHost -ErrorAction SilentlyContinue)) { try { $c += [double]$p.CPU } catch { if ($function:StonySoft) { StonySoft 'AfIndexCpu#1' $_ } } }; $c }
     function AfGameMode { $v = AfFake 'GAMEMODEFILE'; if ($null -ne $v) { if (Test-Path -LiteralPath $v) { return [int]([string](Get-Content -LiteralPath $v -Raw)).Trim() }; return $null }; try { [int](Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AutoGameModeEnabled -ErrorAction Stop).AutoGameModeEnabled } catch { $null } }
-    function AfGameModeSet([int]$on) { $v = AfFake 'GAMEMODEFILE'; if ($null -ne $v) { [IO.File]::WriteAllText($v, [string]$on); return ((AfGameMode) -eq $on) }; New-Item 'HKCU:\Software\Microsoft\GameBar' -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AutoGameModeEnabled -Value $on -Type DWord -ErrorAction Stop; ((AfGameMode) -eq $on) }
+    function AfGameModeSet([int]$on) { $v = AfFake 'GAMEMODEFILE'; if ($null -ne $v) { [IO.File]::WriteAllText($v, [string]$on); return ((AfGameMode) -eq $on) }; RegKeyMake 'HKCU:\Software\Microsoft\GameBar'; Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AutoGameModeEnabled -Value $on -Type DWord -ErrorAction Stop; ((AfGameMode) -eq $on) }
     function AfBoots { $v = AfFake 'BOOTSFILE'; if ($null -ne $v) { return (Get-Content -LiteralPath $v -Raw | ConvertFrom-Json) }; $si = StartupImpact; [pscustomobject]@{ secs = @($si.boots | ForEach-Object { [math]::Round([int]$_.totalMs / 1000) }); culprit = $(if (@($si.slow).Count) { [string]@($si.slow)[0].name } else { '' }) } }
     function AfWerMb {
         $v = AfFake 'WERMB'; if ($null -ne $v) { return [double]$v }
@@ -4389,7 +4412,7 @@ $handler = {
         if (PkgRegBlocked $id) { Start-Process $PkgRegOpen[$id]; return @{ ok = $true; text = 'Édition Microsoft Store : Windows ne laisse pas STONY AI changer ce réglage lui-même. La bonne page des Paramètres Windows est ouverte : changez-le là, en un clic.' } }
         switch ($id) {
             'game_cache' { if (@(Get-Process -Name steam, steamwebhelper, EpicGamesLauncher -ErrorAction SilentlyContinue).Count) { $ok = $false; $txt = 'Steam ou Epic est ouvert : fermez-le, puis relancez.' } else { $b = [long]0; foreach ($d in @(AfSteamDirs)) { foreach ($f in @(Get-ChildItem -LiteralPath $d -Recurse -File -Force -ErrorAction SilentlyContinue)) { try { $l = $f.Length; Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $b += $l } catch { if ($function:StonySoft) { StonySoft 'RepInProc13#1' $_ } } } }; $txt = "$([math]::Round($b / 1MB)) Mo libérés." } }
-            'storage_sense_on' { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; New-Item -Path $k -Force -ErrorAction SilentlyContinue | Out-Null; foreach ($p in @(@('01', 1), @('04', 1), @('08', 1), @('256', 30), @('32', 0), @('512', 0), @('2048', 30))) { Set-ItemProperty -Path $k -Name $p[0] -Value $p[1] -Type DWord -ErrorAction Stop }; $txt = 'Assistant de stockage activé : une fois par mois, corbeille vidée après 30 jours, Téléchargements jamais touché.' }
+            'storage_sense_on' { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; RegKeyMake $k; foreach ($p in @(@('01', 1), @('04', 1), @('08', 1), @('256', 30), @('32', 0), @('512', 0), @('2048', 30))) { Set-ItemProperty -Path $k -Name $p[0] -Value $p[1] -Type DWord -ErrorAction Stop }; $txt = 'Assistant de stockage activé : une fois par mois, corbeille vidée après 30 jours, Téléchargements jamais touché.' }
             'browser_newprofile' { $b = [string](AfLoad).state.bcWhich; $exe = $(if ($b -ieq 'chrome.exe') { 'chrome.exe' } else { 'msedge.exe' }); Start-Process -FilePath $exe -ArgumentList '--profile-directory="Profil STONY"'; $txt = 'Navigateur ouvert avec un profil neuf (« Profil STONY ») ; l''ancien profil est intact.' }
             'office_cache' { if (@(Get-Process -Name WINWORD, EXCEL, POWERPNT, OUTLOOK, ONENOTE, MSACCESS -ErrorAction SilentlyContinue).Count) { $ok = $false; $txt = 'Un programme Office est ouvert : fermez-le, puis relancez.' } else { $d = Join-Path (MaintLocalAppData) 'Microsoft\Office\16.0\OfficeFileCache'; if (Test-Path -LiteralPath $d) { $nn = 'OfficeFileCache.stony-' + (Get-Date -Format 'yyyyMMdd-HHmmss'); Rename-Item -LiteralPath $d -NewName $nn -ErrorAction Stop; $txt = "Cache d'Office mis de côté (renommé en $nn) ; Office en recrée un propre." } else { $txt = 'Aucun cache d''Office trouvé.' } } }
             'teams_cache' { if (@(Get-Process -Name ms-teams -ErrorAction SilentlyContinue).Count) { $ok = $false; $txt = 'Teams est ouvert : fermez-le (icône près de l''horloge, Quitter), puis relancez.' } else { $d = Join-Path (MaintLocalAppData) 'Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams'; if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; $txt = 'Cache de Teams vidé. Relancez Teams.' } else { $txt = 'Cache du nouveau Teams introuvable (Teams classique ou absent).' } } }
@@ -4397,8 +4420,8 @@ $handler = {
                 $hs = [Collections.Generic.List[IntPtr]]::new(); [void][StonyWin]::EnumWindows({ param($h, $p) if ([StonyWin]::IsWindowVisible($h) -and [StonyWin]::GetWindowTextLength($h) -gt 0) { $hs.Add($h) }; $true }, [IntPtr]::Zero); $n = 0
                 foreach ($h in $hs) { $r = New-Object StonyWin+R; if ([StonyWin]::GetWindowRect($h, [ref]$r) -and ($r.r - $r.l) -gt 50 -and [StonyWin]::MonitorFromRect([ref]$r, 0) -eq [IntPtr]::Zero) { [void][StonyWin]::SetWindowPos($h, [IntPtr]::Zero, 60, 60, 0, 0, 0x0015); $n++ } }
                 $txt = "$n fenêtre(s) ramenée(s) sur l'écran principal." }
-            'start_bing_off' { $k = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; New-Item -Path $k -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty -Path $k -Name DisableSearchBoxSuggestions -Value 1 -Type DWord -ErrorAction Stop; $txt = 'Recherche Bing coupée dans le menu Démarrer (après redémarrage de l''Explorateur ou du PC).' }
-            'ads_off' { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; New-Item -Path $k -Force -ErrorAction SilentlyContinue | Out-Null; foreach ($x in 'SubscribedContent-338388Enabled', 'SubscribedContent-338389Enabled', 'SubscribedContent-353694Enabled', 'SubscribedContent-353696Enabled', 'SystemPaneSuggestionsEnabled', 'RotatingLockScreenOverlayEnabled', 'SoftLandingEnabled') { Set-ItemProperty -Path $k -Name $x -Value 0 -Type DWord -ErrorAction Stop }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name ShowSyncProviderNotifications -Value 0 -Type DWord -ErrorAction SilentlyContinue; $txt = 'Publicités et suggestions de Windows coupées pour votre compte.' }
+            'start_bing_off' { $k = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; RegKeyMake $k; Set-ItemProperty -Path $k -Name DisableSearchBoxSuggestions -Value 1 -Type DWord -ErrorAction Stop; $txt = 'Recherche Bing coupée dans le menu Démarrer (après redémarrage de l''Explorateur ou du PC).' }
+            'ads_off' { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; RegKeyMake $k; foreach ($x in 'SubscribedContent-338388Enabled', 'SubscribedContent-338389Enabled', 'SubscribedContent-353694Enabled', 'SubscribedContent-353696Enabled', 'SystemPaneSuggestionsEnabled', 'RotatingLockScreenOverlayEnabled', 'SoftLandingEnabled') { Set-ItemProperty -Path $k -Name $x -Value 0 -Type DWord -ErrorAction Stop }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name ShowSyncProviderNotifications -Value 0 -Type DWord -ErrorAction SilentlyContinue; $txt = 'Publicités et suggestions de Windows coupées pour votre compte.' }
             'phone_backups' { $pb = AfPhoneBackups; if ($pb) { Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + $pb.dir + '"'); $txt = 'Dossier ouvert.' } else { $ok = $false; $txt = 'Aucune sauvegarde de téléphone trouvée.' } }
             'onedrive_conflicts' { $od = [string]$env:OneDrive; if ($od -and (Test-Path -LiteralPath $od)) { Start-Process ('search-ms:query=' + [uri]::EscapeDataString('-' + $env:COMPUTERNAME) + '&crumb=location:' + [uri]::EscapeDataString($od)); $txt = 'Recherche ouverte dans OneDrive.' } else { $ok = $false; $txt = 'Dossier OneDrive introuvable.' } }
             'outlook_scanpst' { $sp = @(foreach ($r in $env:ProgramFiles, ${env:ProgramFiles(x86)}) { if ($r) { Join-Path $r 'Microsoft Office\root\Office16\SCANPST.EXE'; Join-Path $r 'Microsoft Office\Office16\SCANPST.EXE' } }) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($sp) { Start-Process -FilePath $sp; $txt = 'Outil de réparation d''Outlook ouvert.' } else { $ok = $false; $txt = 'Outil SCANPST introuvable : il n''existe qu''avec Outlook classique.' } }
@@ -4410,6 +4433,7 @@ $handler = {
     function RepairStart([string]$id, [bool]$restore) {
         if (-not $RepairCat.Contains($id)) { return @{ ok = $false; error = 'Réparation inconnue.' } }
         if ((AcOff 'repairs_off') -contains $id) { return @{ ok = $false; error = 'Cette réparation est suspendue pour le moment par l''équipe STONY AI (un problème a été signalé). Elle reviendra après correction.' } }
+        if ($RepairCat[$id].admin -or $restore) { $no = PolicyNo 'BlockAdminRepairs'; if ($no) { return @{ ok = $false; error = $no } } }
         if ($S.Panic) { return @{ ok = $false; error = 'Arrêt d''urgence actif : aucune réparation.' } }
         if ([string](Cfg).autonomy -eq 'readonly') { return @{ ok = $false; error = 'Mode lecture seule : aucune réparation.' } }
         if (@($S.RepairJobs.Values | Where-Object { $_.state -eq 'running' }).Count) { return @{ ok = $false; error = 'Une réparation est déjà en cours : attendez qu''elle se termine.' } }
@@ -4443,7 +4467,7 @@ $handler = {
             } elseif ($id -in 'mic_allow', 'touchpad_on') {
                 # 1.11.0 : réglages de votre compte (HKCU), sans droits administrateur.
                 if ($id -eq 'mic_allow') { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone'; Set-ItemProperty -Path $k -Name Value -Value 'Allow' -ErrorAction Stop; if (Test-Path -LiteralPath (Join-Path $k 'NonPackaged')) { Set-ItemProperty -Path (Join-Path $k 'NonPackaged') -Name Value -Value 'Allow' -ErrorAction SilentlyContinue }; $nm = 'Micro'; $txt = 'Le micro est de nouveau autorisé pour vos applications.' }
-                else { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status'; New-Item -Path $k -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty -Path $k -Name Enabled -Value 1 -Type DWord -ErrorAction Stop; $nm = 'Pavé tactile'; $txt = 'Pavé tactile réactivé.' }
+                else { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status'; RegKeyMake $k; Set-ItemProperty -Path $k -Name Enabled -Value 1 -Type DWord -ErrorAction Stop; $nm = 'Pavé tactile'; $txt = 'Pavé tactile réactivé.' }
                 (@{ steps = @(@{ name = $nm; ok = $true; out = $txt }) } | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $out -Encoding UTF8
             } elseif ($RepIn13 -contains $id) {
                 $r13 = RepInProc13 $id
@@ -6568,6 +6592,7 @@ $handler = {
            note = (AdvT $lang "Conseil estimé d'après la mémoire, la carte graphique et la place libre. Le test de vitesse mesure la réalité sur ce PC. Les modèles viennent de la bibliothèque officielle d'Ollama ; rien n'est téléchargé sans votre clic." "Estimate based on memory, graphics card and free space. The speed test measures the real speed on this PC. Models come from Ollama's official library; nothing is downloaded without your click.") }
     }
     function AiPullStart([string]$model) {
+        $no = PolicyNo 'BlockDownloads'; if ($no) { return @{ ok = $false; error = $no } }
         if (-not $AiModels.Contains($model)) { return @{ ok = $false; error = 'Modèle hors de la liste proposée par STONY AI.' } }
         if ($S.AiPull -and $S.AiPull.state -eq 'running') { return @{ ok = $false; error = 'Un téléchargement est déjà en cours.' } }
         $ol = OllamaState; if (-not $ol.online) { return @{ ok = $false; error = 'Ollama ne répond pas : démarrez-le d''abord.' } }
@@ -6820,7 +6845,7 @@ $handler = {
     function TelState {
         $st = @{ consent = 'none'; asked = $false; chosenAt = $null; installId = $null; lastSend = $null; lastError = $null; sentEvents = 0; sentCrashes = 0; lang = 'fr' }
         try { if (StHas $TelF) { $j = (StRead $TelF) | ConvertFrom-Json; foreach ($pr in $j.PSObject.Properties) { $st[$pr.Name] = $pr.Value } } } catch { Oops 'TelState' $_ }
-        if ([string]$st.consent -notin 'none', 'stats', 'stats_crash') { $st.consent = 'none' }
+        if ([string]$st.consent -notin 'none', 'stats', 'stats_crash' -or (Policy).flags.BlockTelemetry) { $st.consent = 'none' }
         $st
     }
     function TelSave($st) { StWrite $TelF ($st | ConvertTo-Json -Depth 4) $true }
@@ -6927,6 +6952,7 @@ $handler = {
     }
     function TelSetConsent([string]$c) {
         if ($c -notin 'none', 'stats', 'stats_crash') { throw 'Choix inconnu.' }
+        if ($c -ne 'none') { $no = PolicyNo 'BlockTelemetry'; if ($no) { throw $no } }
         $st = TelState; $old = $st.consent; $st.consent = $c; $st.asked = $true; $st.chosenAt = (Get-Date).ToString('o'); TelSave $st
         if ($c -eq 'none') { [Threading.Monitor]::Enter($S.TelLock); try { TelWriteList $TelQF @(); TelWriteList $TelCF @() } finally { [Threading.Monitor]::Exit($S.TelLock) } }
         elseif ($c -eq 'stats') { [Threading.Monitor]::Enter($S.TelLock); try { TelWriteList $TelCF @() } finally { [Threading.Monitor]::Exit($S.TelLock) } }
@@ -7193,6 +7219,7 @@ $handler = {
     }
     function AuTick { $st = AuState; if ($S.Packaged -or -not $st.auto) { return @{ ok = $true; skipped = $true } }; if ($st.lastCheck -and ((Get-Date) - [datetime]$st.lastCheck).TotalHours -lt 24) { return @{ ok = $true; skipped = $true } }; AuCheck $true }
     function AuDownload {
+        $no = PolicyNo 'BlockDownloads'; if ($no) { return @{ ok = $false; text = $no } }
         $st = AuState
         if ($S.Packaged) { return @{ ok = $false; text = 'Édition Microsoft Store : rien à télécharger.' } }
         if (-not $st.found) { return @{ ok = $false; text = 'Aucune nouvelle version trouvée : cliquez d''abord sur « Vérifier maintenant ».' } }
@@ -7625,7 +7652,7 @@ $handler = {
     # le programme peut demander d'enregistrer). Jamais Windows, l'antivirus, STONY AI, ni un appel vidéo, une musique ou un enregistrement.
     $ReliefF = Join-Path $S.Data 'relief.json'
     $ReliefKeep = @('teams', 'ms-teams', 'zoom', 'discord', 'skype', 'webex', 'obs64', 'obs32', 'spotify', 'vlc', 'wmplayer', 'msmpeng', 'vmmem', 'vmmemwsl')
-    function ReliefLoad { $r = @{ on = $true; trusted = @(); active = $null; log = @(); boot = '' }; if (StHas $ReliefF) { try { $j = (StRead $ReliefF) | ConvertFrom-Json; foreach ($k in @($r.Keys)) { if ($null -ne $j.$k) { $r[$k] = $j.$k } } } catch { Oops 'ReliefLoad' $_ } }; $r.trusted = @($r.trusted | Where-Object { $_ }); $r.log = @($r.log | Where-Object { $_ }); $r }
+    function ReliefLoad { $r = @{ on = $true; trusted = @(); active = $null; log = @(); boot = ''; workLast = @() }; if (StHas $ReliefF) { try { $j = (StRead $ReliefF) | ConvertFrom-Json; foreach ($k in @($r.Keys)) { if ($null -ne $j.$k) { $r[$k] = $j.$k } } } catch { Oops 'ReliefLoad' $_ } }; $r.trusted = @($r.trusted | Where-Object { $_ }); $r.log = @($r.log | Where-Object { $_ }); if ((Policy).flags.ReliefLocked) { $r.on = $true }; $r }
     function ReliefSave($r) { $S.ReliefOn = [bool]$r.on; $S.ReliefActive = [bool]$r.active; SafeWrite $ReliefF ($r | ConvertTo-Json -Depth 8 -Compress) }
     function ReliefNote($r, [string]$kind, [string]$text, [string]$name = '', [int]$sec = 0) { $r.log = @(@(@{ at = (Get-Date).ToString('o'); kind = $kind; text = $text; name = $name; sec = $sec }) + @($r.log) | Select-Object -First 120); if ($kind -in 'action', 'ferme', 'retour') { Audit 'Secours automatique' $kind $text } }
     # Une notification par sujet toutes les 30 minutes au plus : l'action, elle, est faite à chaque fois.
@@ -7672,12 +7699,16 @@ $handler = {
             while ($S.ReliefIn.TryDequeue([ref]$x)) {
                 $dirty = $true
                 if ($x.k -eq 'gel') { $gel = $true; ReliefNote $r 'gel' "Le PC est resté figé environ $($x.sec) s (mémoire $($last.ram) %, processeur $($last.cpu) %)." '' $x.sec }
+                elseif ($x.k -eq 'gros') { if (-not $S.Panic -and $r.on -and [double]$last.ram -ge 65) { ReliefNote $r 'gros' "« $($x.name) » vient de s'ouvrir avec une mémoire déjà à $([math]::Round([double]$last.ram)) %." $x.name; ReliefTell ('gros-' + $x.name) "Gros travail : $($x.name)" "« $($x.name) » a besoin de mémoire et le PC est déjà à $([math]::Round([double]$last.ram)) %. Ouvrez STONY AI pour fermer en un clic ce qui ne sert pas." } }
                 else { ReliefNote $r 'fige' "« $($x.name) » n'a pas répondu pendant $($x.sec) s." $x.name $x.sec }
             }
             $act = -not $S.Panic -and [bool]$r.on -and [string](Cfg).autonomy -ne 'readonly'
             foreach ($h in @($S.Hung.Values)) { $sec = [int]((Get-Date) - [datetime]$h.since).TotalSeconds; if ($sec -ge 30 -and -not $h.told) { $h.told = $true; $dirty = $true; ReliefNote $r 'bloque' "« $($h.name) » ne répond plus depuis $sec s." $h.name $sec; ReliefTell ('bloque-' + $h.name) 'Un programme est bloqué' "« $($h.name) » ne répond plus depuis $sec s. Attendez encore un peu, ou ouvrez STONY AI pour le fermer en un clic." } }
             if (-not $act) { if ($r.active) { [void](ReliefBack $r 'demandé'); $dirty = $true }; if ($dirty) { ReliefSave $r }; return @{ ok = $true; acted = $false } }
             $fkA = FixFake 'RELIEFALERT'; $hc = $S.Hist.Count; $hot = @(foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($fkA -and $fkA.$a) -or ((-not $S.TestMode -or $env:STONY_GUARD) -and $hc -ge 2 -and [double]$S.Hist[$hc - 1].$a -ge 90 -and [double]$S.Hist[$hc - 2].$a -ge 90)) { $a } }); if ($gel -and [double]$last.ram -ge 85 -and 'ram' -notin $hot) { $hot += 'ram' }
+            # 1.28.0 : la mémoire monte vite. On agit avant la saturation, sans rien fermer.
+            $early = $false; $rise = $(if ($fkA -and $fkA.rise) { @{ from = [double]$fkA.rise.from; to = [double]$fkA.rise.to; at = Get-Date } } else { $S.RamRise })
+            if ('ram' -notin $hot -and $rise -and ((Get-Date) - [datetime]$rise.at).TotalSeconds -lt 60) { $hot += 'ram'; $early = $true }
             if ($r.active) {
                 # Le programme que l'utilisateur vient d'ouvrir devant lui retrouve tout de suite sa vitesse.
                 $fg = ReliefFront; if ($fg -and @($r.active.lowered | Where-Object { $_.name -eq $fg }).Count) { [void](ReliefBack $r 'au premier plan' $fg); $dirty = $true }
@@ -7686,16 +7717,16 @@ $handler = {
             }
             if ($hot.Count -and (-not $S.ReliefScan -or ((Get-Date) - [datetime]$S.ReliefScan).TotalSeconds -ge 30)) {
                 $S.ReliefScan = Get-Date; $top = @(ReliefTop); $fg = ReliefFront; $done = @(); $low = @(); $new = $false
-                if (-not $r.active) { $r.active = @{ since = (Get-Date).ToString('o'); why = ($hot -join '+'); lowered = @() }; $new = $true }
+                if (-not $r.active) { $r.active = @{ since = (Get-Date).ToString('o'); why = ($hot -join '+'); lowered = @() }; $new = $true; try { [void](ProcSample $true) } catch { StonySoft 'ReliefTick/mesure' $_ } }
                 $already = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name })
                 $ok = { param($n) $l = ([string]$n).ToLowerInvariant(); $l -notin $AppsProtected -and $l -notin $ReliefKeep -and $l -notin $HogSkip -and $n -ne $fg -and $n -notin $already }
                 $pick = @($top | Where-Object { (& $ok $_.name) -and (('cpu' -in $hot -and $_.pct -ge 8) -or ('ram' -in $hot -and $_.mb -ge 200)) } | Sort-Object { $_.pct * 20 + $_.mb } -Descending | Select-Object -First 6)
                 foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r } else { $low += $q.name } }
                 $dirty = $true
                 # Programmes que l'utilisateur a demandé de fermer tout seul quand la mémoire est pleine.
-                $shut = @(); if ('ram' -in $hot -and $r.trusted.Count) { foreach ($it in @((AppsList).items | Where-Object { $_.name -in $r.trusted -and -not $_.protected -and $_.responding -and $_.name -ne $fg })) { try { $m = AppsRun @{ pid = $it.id; name = $it.name; mode = 'close' }; if ($m.verified) { $shut += $it.name } } catch { StonySoft 'ReliefTick/fermer' $_ } } }
+                $shut = @(); if ('ram' -in $hot -and -not $early -and $r.trusted.Count -and -not (Policy).flags.BlockAutoClose) { foreach ($it in @((AppsList).items | Where-Object { $_.name -in $r.trusted -and -not $_.protected -and $_.responding -and $_.name -ne $fg })) { try { $m = AppsRun @{ pid = $it.id; name = $it.name; mode = 'close' }; if ($m.verified) { $shut += $it.name } } catch { StonySoft 'ReliefTick/fermer' $_ } } }
                 if ($shut.Count) { ReliefNote $r 'ferme' "Fermé comme vous l'aviez choisi : $($shut -join ', ')." }
-                $val = $(if ('ram' -in $hot) { "Mémoire pleine à $([math]::Round([double]$last.ram)) %" } else { "Processeur à $([math]::Round([double]$last.cpu)) %" })
+                $val = $(if ($early) { "La mémoire monte vite ($([math]::Round($rise.from)) % puis $([math]::Round($rise.to)) %)" } elseif ('ram' -in $hot) { "Mémoire pleine à $([math]::Round([double]$last.ram)) %" } else { "Processeur à $([math]::Round([double]$last.cpu)) %" })
                 $front = @($top | Where-Object { $_.name -eq $fg })[0]
                 if ($done.Count) { $txt = "$val : STONY AI fait passer « $($done -join ', ') » après le programme que vous utilisez. Rien n'a été fermé."; ReliefNote $r 'action' $txt; $did = $done }
                 elseif ($new -and $front -and 'cpu' -in $hot -and $front.pct -ge 40) { $txt = "$val : c'est « $fg », le programme que vous utilisez, qui travaille. STONY AI ne le ralentit pas."; ReliefNote $r 'info' $txt }
@@ -7712,10 +7743,14 @@ $handler = {
     function ReliefStatus([bool]$apps) {
         $r = ReliefLoad; $wk = (Get-Date).AddDays(-7); $rec = @($r.log | Where-Object { try { [datetime]$_.at -ge $wk } catch { $false } }); $cnt = { param($k) @($rec | Where-Object { $_.kind -in $k }).Count }
         $big = @(); if ($apps) { $big = @(ReliefBig (ReliefTop) '') }
-        @{ ok = $true; on = [bool]$r.on; watching = [bool]($S.GuardAt -and ((Get-Date) - [datetime]$S.GuardAt).TotalSeconds -lt 90); active = [bool]$r.active; lowered = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name }); trusted = @($r.trusted); hung = @($S.Hung.Values | ForEach-Object { @{ id = $_.id; name = $_.name; sec = [int]((Get-Date) - [datetime]$_.since).TotalSeconds } } | Where-Object { $_.sec -ge 10 }); big = $big
+        $bw = $S.BigWork; $lastRam = $(if ($S.Hist.Count) { $S.Hist[$S.Hist.Count - 1].ram } else { $null })
+        @{ ok = $true; locked = [bool](Policy).flags.ReliefLocked; work = $(if ($bw) { @{ name = $bw.name; ram = $lastRam } } else { $null }); workLast = @($r.workLast | Where-Object { $_ }); on = [bool]$r.on; watching = [bool]($S.GuardAt -and ((Get-Date) - [datetime]$S.GuardAt).TotalSeconds -lt 90); active = [bool]$r.active; lowered = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name }); trusted = @($r.trusted); hung = @($S.Hung.Values | ForEach-Object { @{ id = $_.id; name = $_.name; sec = [int]((Get-Date) - [datetime]$_.since).TotalSeconds } } | Where-Object { $_.sec -ge 10 }); big = $big
             week = @{ actions = (& $cnt @('action', 'ferme')); freezes = (& $cnt @('gel', 'fige')); cuts = (& $cnt @('coupure')) }; log = @($r.log | Select-Object -First 30) }
     }
     function ReliefSet($in) {
+        if ([string]$in.action -eq 'off') { $no = PolicyNo 'ReliefLocked'; if ($no) { return @{ ok = $false; error = $no } } }
+        if ([string]$in.action -eq 'trust') { $no = PolicyNo 'BlockAutoClose'; if ($no) { return @{ ok = $false; error = $no } } }
+        if ([string]$in.action -eq 'work') { return ReliefWork $in }
         [Threading.Monitor]::Enter($S.ReliefLock)
         try {
             $r = ReliefLoad; $n = ([string]$in.name).Trim()
@@ -7729,6 +7764,106 @@ $handler = {
         } finally { [Threading.Monitor]::Exit($S.ReliefLock) }
     }
 
+    # 1.28.0 : « Gros travail ». L'utilisateur coche, confirme, et STONY AI ferme poliment (chaque programme peut demander d'enregistrer).
+    function ReliefWork($in) {
+        if (-not $in.confirm) { return @{ ok = $false; error = 'Confirmation requise.' } }
+        if ($S.Panic -or [string](Cfg).autonomy -eq 'readonly') { return @{ ok = $false; error = 'Arrêt d''urgence ou mode lecture seule : rien n''est fermé.' } }
+        $shut = @(); $kept = @(); $names = @()
+        foreach ($x in @($in.items | Where-Object { $_ } | Select-Object -First 12)) {
+            $nm = [string]$x.name; $names += $nm; $m = $null
+            try { $m = AppsRun @{ pid = [int]$x.id; name = $nm; mode = 'close' } } catch { StonySoft 'ReliefWork' $_ }
+            if ($m -and $m.verified) { $shut += $nm } else { $kept += $nm }
+        }
+        if (-not $names.Count) { return @{ ok = $false; error = 'Rien n''est coché.' } }
+        [Threading.Monitor]::Enter($S.ReliefLock); try { $r = ReliefLoad; $r.workLast = @($names | Select-Object -Unique); ReliefNote $r 'ferme' "Fermé à votre demande : $(if ($shut.Count) { $shut -join ', ' } else { 'aucun' })."; ReliefSave $r } finally { [Threading.Monitor]::Exit($S.ReliefLock) }
+        @{ ok = $true; closed = $shut; kept = $kept; text = $(if ($kept.Count) { "$($shut.Count) programme(s) fermé(s). Encore ouvert(s) : $($kept -join ', '). Ils demandent peut-être d'enregistrer votre travail." } else { "$($shut.Count) programme(s) fermé(s)." }) }
+    }
+    # 1.28.0 : « Pourquoi mon PC rame ». Tout vient des mesures déjà faites sur ce PC (mémoire chaque minute, gros programmes toutes les
+    # 10 minutes). On compare les moments saturés et les moments calmes. C'est un lien constaté, jamais présenté comme une preuve.
+    $WhyLabel = @{ msedgewebview2 = 'Composant Web de Windows (utilisé par vos applications)'; msedge = 'Microsoft Edge'; chrome = 'Google Chrome'; powershell = 'PowerShell (dont STONY AI)'; code = 'Visual Studio Code' }
+    function WhyLines([string]$f, [int]$max) {
+        $q = [Collections.Generic.Queue[string]]::new(); if (-not (Test-Path -LiteralPath $f)) { return , $q }
+        $fs = [IO.FileStream]::new($f, 'Open', 'Read', 'ReadWrite'); $sr = [IO.StreamReader]::new($fs, [Text.Encoding]::UTF8)
+        try { while ($null -ne ($l = $sr.ReadLine())) { if ($l.Length -gt 5) { $q.Enqueue($l); if ($q.Count -gt $max) { [void]$q.Dequeue() } } } } finally { $sr.Dispose() }
+        , $q
+    }
+    function WhyGet([bool]$fresh = $false) {
+        $w = $S.WhyCache; if (-not $fresh -and $w -and ((Get-Date) - [datetime]$S.WhyAt).TotalMinutes -lt 30) { return $w }
+        $now = [DateTimeOffset]::Now.ToUnixTimeSeconds(); $d7 = $now - 7 * 86400; $d14 = $now - 14 * 86400
+        $at = @{}; $n = @(0, 0); $h = @(0, 0); $days = @{}; $rx = [regex]'"(t|ram)":\s*([\d.]+)'
+        foreach ($l in (WhyLines (Join-Path $S.Data 'history.jsonl') 20500)) {
+            $ts = [long]0; $ram = -1.0; foreach ($m in $rx.Matches($l)) { if ($m.Groups[1].Value -eq 't') { $ts = [long][double]::Parse($m.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture) } else { $ram = [double]::Parse($m.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture) } }
+            if ($ram -lt 0 -or $ts -lt $d14 -or $ts -gt $now + 300) { continue }
+            $k = $(if ($ts -ge $d7) { 0 } else { 1 }); $n[$k]++; $sat = $ram -ge 90; if ($sat) { $h[$k]++ }
+            $at[[long][math]::Floor($ts / 60)] = $ram; if ($k -eq 0) { $dk = [DateTimeOffset]::FromUnixTimeSeconds($ts).LocalDateTime.ToString('yyyy-MM-dd'); if (-not $days[$dk]) { $days[$dk] = @(0, 0) }; $days[$dk][0]++; if ($sat) { $days[$dk][1]++ } }
+        }
+        $g = @{}; $ns = 0; $nc = 0; $all = 0   # causes : 14 jours (il faut assez de moments saturés) ; « toujours ouverts » : 7 jours
+        foreach ($l in (WhyLines $PhF 2600)) {
+            try { $o = $l | ConvertFrom-Json } catch { StonySoft 'WhyGet' $_; continue }
+            $ts = [long]$o.t; if ($ts -lt $d14) { continue }; $rec = $ts -ge $d7; $mn = [long][math]::Floor($ts / 60); $ram = $null; foreach ($dl in 0, 1, -1, 2, -2) { if ($null -ne $at[$mn + $dl]) { $ram = $at[$mn + $dl]; break } }
+            if ($rec) { $all++ }; $z = $(if ($null -eq $ram) { '' } elseif ($ram -ge 88) { $ns++; 's' } elseif ($ram -lt 80) { $nc++; 'c' } else { '' })
+            foreach ($q in @($o.p)) { $nm = [string]$q.n; if (-not $nm) { continue }; if (-not $g[$nm]) { $g[$nm] = @{ all = 0.0; na = 0; s = 0.0; ps = 0; c = 0.0; pc = 0 } }; $e = $g[$nm]; $mb = [double]$q.mb; if ($rec) { $e.all += $mb; $e.na++ }; if ($z -eq 's') { $e.s += $mb; $e.ps++ } elseif ($z -eq 'c') { $e.c += $mb; $e.pc++ } }
+        }
+        $ok = { param($x) $l2 = $x.ToLowerInvariant(); $l2 -notin $HogSkip -and ($l2 -in 'msedgewebview2', 'powershell' -or $l2 -notin $AppsProtected) }
+        $lab = { param($x) $y = $WhyLabel[$x.ToLowerInvariant()]; if ($y) { $y } else { $x } }
+        $cul = @(); if ($ns -ge 5 -and $nc -ge 10) { $cul = @(foreach ($k in $g.Keys) { if (& $ok $k) { $e = $g[$k]; $a = $e.s / $ns; $b = $e.c / $nc; $sh = 100 * $e.ps / $ns; if ($a - $b -ge 250 -and $sh -ge 25) { @{ name = $k; label = (& $lab $k); satMb = [int]$a; calmMb = [int]$b; openMb = [int]($e.s / $e.ps); share = [int]$sh; calmShare = [int](100 * $e.pc / $nc) } } } }) | Sort-Object { $_.satMb - $_.calmMb } -Descending | Select-Object -First 3 }
+        $cul = @($cul); $big = @(foreach ($k in $g.Keys) { if ((& $ok $k) -and $all -ge 6 -and $g[$k].na) { $e = $g[$k]; $pr = 100 * $e.na / $all; $mb = $e.all / $all; if ($pr -ge 60 -and $mb -ge 150) { @{ name = $k; label = (& $lab $k); mb = [int]$mb; share = [int]$pr } } } }) | Sort-Object { $_.mb } -Descending | Select-Object -First 5; $big = @($big)
+        $pct = { param($i) if ($n[$i] -ge 120) { [math]::Round(100 * $h[$i] / $n[$i], 1) } else { $null } }
+        $r = ReliefLoad; $cnt = { param($kinds, $from, $to) @($r.log | Where-Object { $_.kind -in $kinds } | Where-Object { try { $u = ([DateTimeOffset][datetime]$_.at).ToUnixTimeSeconds(); $u -ge $from -and $u -lt $to } catch { $false } }).Count }
+        $txt = $(if ($cul.Count) { $c0 = $cul[0]; if ($c0.share -ge 1.5 * $c0.calmShare) { "Votre PC sature surtout quand « $($c0.label) » est ouvert : présent dans $($c0.share) % des moments saturés, contre $($c0.calmShare) % des moments calmes. Il prend alors environ $($c0.openMb) Mo." } else { "« $($c0.label) » grossit quand votre PC sature : $($c0.satMb) Mo en moyenne dans ces moments-là, contre $($c0.calmMb) Mo quand tout va bien." } }
+            elseif ($n[0] -lt 120) { 'Pas encore assez de mesures. Laissez STONY AI ouvert quelques heures, puis revenez.' }
+            elseif (-not $h[0]) { 'Aucune saturation de la mémoire mesurée ces 7 derniers jours.' }
+            elseif ($big.Count) { "Aucun programme ne se détache : c'est l'addition des programmes toujours ouverts qui remplit la mémoire." } else { 'La mémoire a saturé, mais il manque encore des mesures pour dire pourquoi.' })
+        $w = @{ ok = $true; at = (Get-Date).ToString('o'); text = $txt; culprits = $cul; always = $big; samples = @{ saturated = $ns; calm = $nc; minutes = $n[0] }
+            now = @{ pct = (& $pct 0); minutes = $h[0]; measured = $n[0]; freezes = (& $cnt @('gel', 'fige') $d7 ($now + 300)); cuts = (& $cnt @('coupure') $d7 ($now + 300)); helps = (& $cnt @('action', 'ferme') $d7 ($now + 300)) }
+            before = @{ pct = (& $pct 1); minutes = $h[1]; measured = $n[1] }
+            days = @($days.Keys | Sort-Object | Select-Object -Last 7 | ForEach-Object { @{ day = $_; pct = [math]::Round(100 * $days[$_][1] / [math]::Max(1, $days[$_][0]), 1); measured = $days[$_][0] } }) }
+        $S.WhyCulprits = @($cul | ForEach-Object { $_.name.ToLowerInvariant() }); $S.WhyCache = $w; $S.WhyAt = Get-Date; $S.WhyGroups = @{ g = $g; all = $all }; $w
+    }
+    # Programmes lancés avec Windows, classés par la mémoire qu'ils prennent VRAIMENT sur ce PC (moyenne mesurée), pas par une liste toute faite.
+    function WhyStartup {
+        [void](WhyGet); $g = $S.WhyGroups.g; $off = @{}
+        if (-not $S.TestMode -and $env:OS -eq 'Windows_NT') { try { $ak = Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction Stop; foreach ($v in $ak.GetValueNames()) { $b = $ak.GetValue($v); if ($b -is [byte[]] -and $b.Length -and ($b[0] -band 1)) { $off[$v] = $true } } } catch { StonySoft 'WhyStartup' $_ } }
+        $out = @(); $exes = @()
+        foreach ($x in @(AfRunGet)) {
+            if ($off[[string]$x.name]) { continue }; $exe = ''; if ([string]$x.command -match '([^\\/"]+)\.exe') { $exe = $Matches[1] }; if (-not $exe -or [string]$x.command -match 'STONY AI') { continue }
+            $k = @($g.Keys | Where-Object { $_ -eq $exe })[0]; $e = $(if ($k) { $g[$k] } else { $null }); $exes += $exe.ToLowerInvariant()
+            $out += @{ name = [string]$x.name; exe = $exe; mb = $(if ($e -and $e.na) { [int]($e.all / $e.na) } else { $null }) }
+        }
+        $out = @($out | Sort-Object { if ($null -ne $_.mb) { $_.mb } else { -1 } } -Descending)
+        $other = @(@($S.WhyCache.always) | Where-Object { $_.name.ToLowerInvariant() -notin $exes -and $_.name -notin 'msedgewebview2', 'powershell', 'explorer' } | ForEach-Object { @{ label = $_.label; mb = $_.mb } })
+        @{ ok = $true; items = $out; other = $other }
+    }
+    function WhyDisable($in) {
+        if (-not $in.confirm) { return @{ ok = $false; error = 'Confirmation requise.' } }
+        if ($S.Panic -or [string](Cfg).autonomy -eq 'readonly') { return @{ ok = $false; error = 'Arrêt d''urgence ou mode lecture seule : rien n''est modifié.' } }
+        if (PkgRegBlocked 'startup') { try { Start-Process $PkgRegOpen['startup'] } catch { StonySoft 'WhyDisable' $_ }; return @{ ok = $false; error = $PkgRegMsg } }
+        $undo = [bool]$in.undo; $done = @(); $bad = @(); foreach ($nm in @($in.names | Where-Object { $_ } | Select-Object -First 20)) { $y = $false; try { $y = [bool](AfRunMove ([string]$nm) (-not $undo)) } catch { StonySoft 'WhyDisable' $_ }; if ($y) { $done += [string]$nm } else { $bad += [string]$nm } }
+        Audit 'Démarrage de Windows' $(if ($undo) { 'Remis' } else { 'Désactivé' }) ($done -join ', ')
+        @{ ok = [bool]$done.Count; done = $done; failed = $bad; error = $(if (-not $done.Count) { 'Aucun programme n''a pu être modifié.' } else { '' }); text = $(if ($undo) { "$($done.Count) programme(s) remis au démarrage." } else { "$($done.Count) programme(s) ne se lanceront plus tout seuls au prochain démarrage. Vous pouvez toujours les ouvrir vous-même." }) }
+    }
+    # 1.28.0 : fichiers de STONY AI abîmés ou modifiés depuis la livraison ? (liste d'empreintes livrée dans le paquet ; ce n'est pas une signature)
+    function IntegrityCheck {
+        $f = Join-Path $S.Root 'integrite.json'; if (-not (Test-Path -LiteralPath $f)) { return @{ ok = $null; text = 'Liste d''empreintes absente : contrôle impossible.'; bad = @() } }
+        $j = [IO.File]::ReadAllText($f) | ConvertFrom-Json; $bad = @(); $k = 0; $sha = [Security.Cryptography.SHA256]::Create()
+        if ([string]$j.version -ne [string]$S.Version) { return @{ ok = $false; text = "La liste d'empreintes est celle de la version $($j.version) et non $($S.Version) : réinstallez STONY AI."; bad = @('integrite.json') } }
+        try { foreach ($pp in $j.files.PSObject.Properties) { $k++; $fp = Join-Path $S.Root ($pp.Name.Replace('/', [string][IO.Path]::DirectorySeparatorChar)); if (-not (Test-Path -LiteralPath $fp -PathType Leaf)) { $bad += $pp.Name; continue }; $st = [IO.File]::OpenRead($fp); try { $x = [BitConverter]::ToString($sha.ComputeHash($st)).Replace('-', '').ToLowerInvariant() } finally { $st.Dispose() }; if ($x -ne [string]$pp.Value) { $bad += $pp.Name } } } finally { $sha.Dispose() }
+        @{ ok = -not $bad.Count; count = $k; bad = $bad; text = $(if ($bad.Count) { "$($bad.Count) fichier(s) de STONY AI abîmé(s) ou modifié(s) : $((@($bad) | Select-Object -First 4) -join ', ')." } else { "$k fichiers de STONY AI intacts." }) }
+    }
+    # 1.28.0 : empreintes (SHA-256) du script de la page et du code de chaque bouton. Le navigateur n'exécute que ce qui a une empreinte connue :
+    # un code glissé dans un nom de fichier, une page web ou une réponse de l'IA est refusé. Remplace « unsafe-inline » (défaut des audits).
+    function PageCsp([string]$html) {
+        $sha = [Security.Cryptography.SHA256]::Create(); $u8 = [Text.Encoding]::UTF8; $h = [Collections.Generic.HashSet[string]]::new(); $html = $html.Replace("`r`n", "`n")
+        $add = { param($t) [void]$h.Add("'sha256-" + [Convert]::ToBase64String($sha.ComputeHash($u8.GetBytes([string]$t))) + "'") }
+        try {
+            $i = 0; while (($i = $html.IndexOf('<script>', $i)) -ge 0) { $e = $html.IndexOf('</script>', $i); if ($e -lt 0) { break }; & $add $html.Substring($i + 8, $e - $i - 8); $i = $e }
+            foreach ($m in [regex]::Matches($html, '(?<![\w-])on(?:click|change|input|keydown|submit|focus|blur|load|toggle|error)=(\\?["''])(.*?)\1', 'Singleline')) {
+                $t = $m.Groups[2].Value; if ($t.Contains('${')) { continue }
+                foreach ($q in @($t, $t.Replace("\'", "'").Replace('\"', '"').Replace('\\', '\')) | Select-Object -Unique) { & $add ([Net.WebUtility]::HtmlDecode($q)) }
+            }
+        } finally { $sha.Dispose() }
+        "'unsafe-hashes' " + (@($h) -join ' ')
+    }
     # 1.27.0 : « Faire de la place ». Un but chiffré (20 Go libres, ou 15 % d'un petit disque), un plan pour l'atteindre, un seul accord.
     # STONY AI fait lui-même ce qui est sans danger ou se retélécharge tout seul ; il montre le reste (vos fichiers, machines virtuelles,
     # modèles d'IA) avec sa taille, et n'y touche jamais.
@@ -8158,6 +8293,7 @@ $handler = {
     }
     $VendorPages = @{ 'Intel.IntelDriverAndSupportAssistant' = 'https://www.intel.com/content/www/us/en/support/detect.html'; 'Dell.CommandUpdate' = 'https://www.dell.com/support/home'; 'Lenovo.SystemUpdate' = 'https://support.lenovo.com/' }
     function VendorToolPlan($fa) {
+        $no = PolicyNo 'BlockDownloads'; if ($no) { throw $no }
         if ($S.Packaged) { $pg = $VendorPages[[string]$fa.id]; if ($pg) { try { Start-Process $pg } catch { if ($function:StonySoft) { StonySoft 'VendorToolPlan#1' $_ } } }; throw 'Édition Microsoft Store : STONY AI n''installe pas lui-même de logiciel d''un autre éditeur. La page officielle du fabricant est ouverte : téléchargez son outil là.' }
         $id = [string]$fa.id; $ok = @($VendorTools.Values | Where-Object { $_[0] -eq $id })[0]; if (-not $ok) { throw 'Outil non prévu.' }
         FixPlanSave 'vendor_tool' @{ id = $id } "Installer « $($ok[1]) »" "Installé par winget, l'outil officiel de Windows, depuis la source du fabricant. Une fenêtre Windows peut demander votre autorisation. Désinstallable dans Applications installées." 'low' $true
@@ -8496,12 +8632,12 @@ $handler = {
     function WebNeeded([string]$q) { $n = KbNorm $q; [bool]($n -match '\b(prix|combien coute|cout|actualite|recent|nouvelle version|derniere version|sortie|annonce|2025|2026|2027|aujourd hui|cette semaine|news|latest|price|release|cuanto cuesta|precio|ultima version|bei gani|habari)\b') }
     # Fuites de mémoire : toutes les 10 minutes, la mémoire des 20 plus gros programmes est notée (3 jours gardés).
     $PhF = Join-Path $S.Data 'proc-history.jsonl'
-    function ProcSample {
-        if ($S.ProcSampleAt -and ((Get-Date) - [datetime]$S.ProcSampleAt).TotalMinutes -lt 10) { return $false }
+    function ProcSample([bool]$now = $false) {
+        if ($S.ProcSampleAt -and ((Get-Date) - [datetime]$S.ProcSampleAt).TotalMinutes -lt $(if ($now) { 2 } else { 10 })) { return $false }
         $S.ProcSampleAt = Get-Date
         $g = @(Get-Process -ErrorAction SilentlyContinue | Group-Object ProcessName | ForEach-Object { @{ n = $_.Name; mb = [math]::Round((($_.Group | Measure-Object WorkingSet64 -Sum).Sum) / 1MB) } } | Sort-Object { $_.mb } -Descending | Select-Object -First 20)
         Add-Content -LiteralPath $PhF -Value (@{ t = [DateTimeOffset]::Now.ToUnixTimeSeconds(); p = @($g) } | ConvertTo-Json -Compress -Depth 4) -Encoding UTF8
-        if ((Get-Random -Maximum 50) -eq 0) { try { $keep = @(Get-Content -LiteralPath $PhF -Tail 450); Set-Content -LiteralPath $PhF -Value $keep -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'ProcSample#1' $_ } } }
+        if ((Get-Random -Maximum 50) -eq 0) { try { $keep = @(Get-Content -LiteralPath $PhF -Tail 2600); Set-Content -LiteralPath $PhF -Value $keep -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'ProcSample#1' $_ } } }
         $true
     }
     function LeakCheck {
@@ -9637,6 +9773,7 @@ $handler = {
         ModelComplete $messages (SelectedModel $cfg) $json $np 0.2
     }
     function Elevate($cmd, $wait) {
+        $no = PolicyNo 'BlockAdminRepairs'; if ($no) { throw $no }
         try { $a = @{ FilePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; Verb = 'RunAs'; WindowStyle = 'Hidden'; PassThru = $true; ArgumentList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd) }; if ($wait) { $a.Wait = $true }; $p = Start-Process @a }
         catch { throw 'Élévation refusée ou impossible (autorisation Windows annulée ?).' }
         if ($wait -and $p.ExitCode -ne 0) { throw "La commande administrateur a échoué (code $($p.ExitCode))." }
@@ -10381,7 +10518,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
         $c.Response.Headers['Referrer-Policy'] = 'no-referrer'
         $c.Response.Headers['Cache-Control'] = 'no-store'
         # 1.5.0 (audit, point 11) : la page ne peut charger ni envoyer quoi que ce soit vers un autre site (pas de script externe, pas de fuite par image ou requête).
-        $c.Response.Headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        $c.Response.Headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         if ($req.HttpMethod -eq 'HEAD') { $c.Response.StatusCode = 405 }
         elseif ($req.HttpMethod -notin 'GET', 'POST') { Send @{ error = 'méthode refusée' } 405 }
         elseif ($req.Url.Host -notin @('127.0.0.1', 'localhost')) { Send @{ error = 'host' } 403 }
@@ -10392,8 +10529,9 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
             $pk = [string]$ui.LastWriteTimeUtc.Ticks + '|' + $ui.Length + '|' + $tokPart + '|' + [string]$S.Version
             $pg = $S.PageCache
             if (-not $pg -or $pg.key -ne $pk) {
-                $pg = @{ key = $pk; raw = [Text.Encoding]::UTF8.GetBytes(([IO.File]::ReadAllText($ui.FullName, [Text.Encoding]::UTF8)).Replace('__TOKEN__', $tokPart).Replace('__APP_VERSION__', [string]$S.Version)) }; $S.PageCache = $pg
+                $pg = @{ key = $pk; raw = [Text.Encoding]::UTF8.GetBytes(([IO.File]::ReadAllText($ui.FullName, [Text.Encoding]::UTF8)).Replace('__TOKEN__', $tokPart).Replace('__APP_VERSION__', [string]$S.Version)) }; $pg.csp = PageCsp ([Text.Encoding]::UTF8.GetString($pg.raw)); $S.PageCache = $pg
             }
+            $c.Response.Headers['Content-Security-Policy'] = ([string]$c.Response.Headers['Content-Security-Policy']).Replace("script-src 'self'", "script-src 'self' " + $pg.csp)
             [byte[]]$b = $pg.raw   # jamais $( ) autour : il découperait le tableau en 2,5 millions d'objets
             $c.Response.ContentType = 'text/html; charset=utf-8'; $c.Response.ContentLength64 = $b.Length; $c.Response.OutputStream.Write($b, 0, $b.Length)
         }
@@ -10468,6 +10606,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         if ([string]$in.ollamaUrl -notmatch '^http://(127\.0\.0\.1|localhost):\d{2,5}$') { $e += 'Adresse Ollama : http://127.0.0.1:PORT uniquement (donnees locales).' }
                         if ([string]$in.model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$') { $e += 'Nom de modele invalide.' }
                         if ($cloudModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$') { $e += 'Nom de modèle xAI invalide.' }
+                        if ($provider -eq 'xai') { $no = PolicyNo 'BlockCloudAI'; if ($no) { $e += $no } }
                         if ($provider -eq 'xai' -and -not $cloudConsent) { $e += 'Confirmez le partage de vos demandes avec xAI avant activation.' }
                         if ($providerKey -and $provider -ne 'xai') { $e += 'Sélectionnez xAI pour enregistrer sa clé API.' }
                         if ($providerKey -and $providerKey -notmatch '^[\x21-\x7E]{20,512}$') { $e += 'La clé API doit contenir de 20 à 512 caractères imprimables sans espace.' }
@@ -10512,6 +10651,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         elseif (-not $hasKey) { Send @{ online = $false; models = $models; configuredInstalled = $false; provider = 'xai'; providerKeyConfigured = $false; error = 'Ajoutez une clé API xAI dans Paramètres pour utiliser Grok.' } }
                         else {
                             try {
+                                $no = PolicyNo 'BlockCloudAI'; if ($no) { throw $no }
                                 $key = ReadProviderKey
                                 $t = Invoke-RestMethod -Uri 'https://api.x.ai/v1/models' -Headers @{ Authorization = 'Bearer ' + $key } -TimeoutSec 12
                                 $models = @($t.data | ForEach-Object { [string]$_.id } | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$' } | Sort-Object -Unique)
@@ -10688,7 +10828,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                             Gate $pd.id; $ver = $false; $msg = ''
                             if ($pd.id -eq 'clean_temp') { $t = TempScan; $td = TempDelete $t.files; $d = $td.deleted; $fail = $td.skipped; $after = TempScan; $ver = ($after.count -le $fail); $msg = "$d supprimé(s), $fail ignoré(s) (utilisés). Restant éligible : $($after.count)." }
                             elseif ($pd.id -eq 'flush_dns') { $o = & "$env:SystemRoot\System32\ipconfig.exe" /flushdns 2>&1 | Out-String; $ver = ($LASTEXITCODE -eq 0); $msg = $o.Trim() }
-                            elseif ($pd.id -eq 'startup_disable') { $v = (Get-Item $RunKey).GetValue($pd.param); if ($null -eq $v) { throw 'Entrée disparue.' }; New-Item $OffKey -Force | Out-Null; Set-ItemProperty $OffKey -Name $pd.param -Value $v; Remove-ItemProperty $RunKey -Name $pd.param -ErrorAction Stop; $ver = ($null -eq (Get-Item $RunKey).GetValue($pd.param)) -and ($null -ne (Get-Item $OffKey).GetValue($pd.param)); $msg = "« $($pd.param) » désactivé au démarrage." }
+                            elseif ($pd.id -eq 'startup_disable') { $v = (Get-Item $RunKey).GetValue($pd.param); if ($null -eq $v) { throw 'Entrée disparue.' }; RegKeyMake $OffKey; Set-ItemProperty $OffKey -Name $pd.param -Value $v; Remove-ItemProperty $RunKey -Name $pd.param -ErrorAction Stop; $ver = ($null -eq (Get-Item $RunKey).GetValue($pd.param)) -and ($null -ne (Get-Item $OffKey).GetValue($pd.param)); $msg = "« $($pd.param) » désactivé au démarrage." }
                             elseif ($pd.id -eq 'fw_enable') { [void](Elevate 'Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True' $true); $bad = @(RdFirewall | Where-Object { -not $_.Enabled }); $ver = ($bad.Count -eq 0); $msg = if ($ver) { 'Pare-feu activé sur tous les profils.' } else { 'Commande exécutée mais un profil reste désactivé.' } }
                             elseif ($pd.id -eq 'defender_quickscan') { [void](Elevate 'Start-MpScan -ScanType QuickScan' $false); $msg = 'Analyse rapide lancée en arrière-plan (résultat dans Sécurité Windows).' }
                             elseif ($pd.id -eq 'security_audit') { $msg = [string](StepRun @{ tool = 'security_audit'; args = @{} }); $ver = $true }
@@ -11743,7 +11883,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                         Send @{ ok = $true; status = (MaintStatus); first = $first }
                     } else { Send (MaintStatus) }
                 }
-                '/api/policy' { $pl = Policy; Send @{ ok = $true; policy = $pl; reportLast = $S.PolicyReportLast } }
+                '/api/policy' { $pl = Policy; Send @{ ok = $true; policy = $pl; rules = @($PolicyFlags.Keys | Sort-Object | Where-Object { $pl.flags[$_] } | ForEach-Object { $PolicyFlags[$_] }); reportLast = $S.PolicyReportLast } }
                 '/api/policy/report' {
                     if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST attendu.' } 405; break }
                     $pl = Policy; if (-not $pl.reportFolder) { Send @{ ok = $false; error = 'Aucun dossier de rapports n''est réglé par votre entreprise.' }; break }
@@ -11813,6 +11953,9 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 }
                 '/api/relief' { if ($req.HttpMethod -eq 'POST') { $r = ReliefSet (Body); if ($r.ok) { $r.status = ReliefStatus $false }; Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (ReliefStatus ($req.QueryString['apps'] -eq '1')) } }
                 '/api/relief/tick' { Send (ReliefTick) }
+                '/api/why' { Send (WhyGet ($req.QueryString['fresh'] -eq '1')) }
+                '/api/why/startup' { if ($req.HttpMethod -eq 'POST') { $r = WhyDisable (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (WhyStartup) } }
+                '/api/integrity' { Send (IntegrityCheck) }
                 '/api/place' { if ($req.HttpMethod -eq 'POST') { $r = PlaceRun (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (PlacePlan) } }
                 '/api/priority' { Send (PrioStatus) }
                 '/api/priority/start' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { $r = PrioStart (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } }
@@ -11988,7 +12131,7 @@ if (-not $TestMode) {
         $S.WinCode = $StonyWinCode; $notifyPowerShell = [powershell]::Create(); $notifyPowerShell.Runspace = $notifyRunspace; [void]$notifyPowerShell.AddScript($notifier).AddArgument($S); $notifyAsync = $notifyPowerShell.BeginInvoke()
     } catch { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' Initialisation des notifications système impossible : ' + $_.Exception.Message) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#25' $_ } } }
 }
-$S.Hung = [hashtable]::Synchronized(@{}); $S.ReliefIn = [System.Collections.Concurrent.ConcurrentQueue[object]]::new(); $S.ReliefLock = [object]::new(); $S.ReliefActive = $false; $S.ReliefTold = [hashtable]::Synchronized(@{})
+$S.Hung = [hashtable]::Synchronized(@{}); $S.ReliefIn = [System.Collections.Concurrent.ConcurrentQueue[object]]::new(); $S.ReliefLock = [object]::new(); $S.ReliefActive = $false; $S.RamRise = $null; $S.BigWork = $null; $S.WhyCache = $null; $S.WhyAt = $null; $S.WhyGroups = $null; $S.WhyCulprits = @(); $S.ReliefTold = [hashtable]::Synchronized(@{})
 try { $rf = Join-Path $Data 'relief.json'; $S.ReliefOn = $true; if (Test-Path -LiteralPath $rf) { $S.ReliefOn = ((Get-Content -LiteralPath $rf -Raw -Encoding UTF8 | ConvertFrom-Json).on -ne $false) } } catch { StonySoft 'secours/réglage' $_ }
 $guardRunspace = [runspacefactory]::CreateRunspace($iss); $guardRunspace.Open(); $gd = [powershell]::Create(); $gd.Runspace = $guardRunspace; [void]$gd.AddScript($guard).AddArgument($S); [void]$gd.BeginInvoke()
 $runRunspace = [runspacefactory]::CreateRunspace($iss); $runRunspace.Open(); $rn = [powershell]::Create(); $rn.Runspace = $runRunspace; [void]$rn.AddScript($runner).AddArgument($S); [void]$rn.BeginInvoke()

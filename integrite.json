@@ -1,0 +1,33 @@
+{
+"version": "1.28.0",
+"files": {
+"Catalog/BackgroundTaskCatalog.ps1": "2003e971ad845868a6f5f1a14b9a4527faa088dca93b4118c797cbf19aaa8158",
+"Catalog/Generate-BackgroundTaskCatalog.ps1": "d18b061119a7bfbb586328edfa206e9ccd80505ac483be7043dc4217e68234c8",
+"Catalog/LISEZ-MOI.md": "6f09077ba6c9e611925bd61b9dacc162c60dcb286074b36f927ed8b5dbe4a7e6",
+"Catalog/background-tasks.json": "4c9eded7a99ea0fd5bb94705471d025bd32cfe5d29e94d80f880a518ae0901b0",
+"Install-STONY-AI.ps1": "086fb26377d6898dc8588c5e30fbe17c8a0d61c16744a97cfbd5b708bb5168c9",
+"Lancer-STONY-AI-silencieux.vbs": "ed10fa908d65e6907b7f006b2b4abdf49cba65060bd1f2c867a201946a1d8e9e",
+"Ouvrir-STONY-AI.vbs": "c2a068507f905030856e54bb844bed2bf5df4ac693a1d197f92c9db685e166b6",
+"Start-StonyAI.cmd": "40eccf1dddae9a919960367f0abe79bcae944e87158a0d2a422f3075c570abaf",
+"StonyAI.ps1": "c340d700187f59ed5cccca29e48b6d8982624f8412cdf4c016eb0ef5556f8018",
+"StonyRepair.ps1": "0f22f65f48d87c60f606923a608739cc32743410c75f750ae68e350fdd5fd932",
+"Uninstall-STONY-AI.ps1": "caa06c8f9440e794b17f941fd3611c7f889eeb41c981cdbef826ebaa4cb3a7fa",
+"assets/guide.mp4": "89b4de3e6ec449bebb4229938826cbde9754f95866d727c3c1cf26d54b673fd9",
+"assets/stony-app-256.png": "cec94646eb9fa170b1a1090e79917c1cdfe0d5908043689a5fa887961b978953",
+"assets/stony-app-32.png": "895be4a392ad1104091f0b7ec1adc1a951029ca866d43bdd0ce5c590d7d2fea0",
+"assets/stony-app-36.png": "5f8917b5b68c2ba5d31a7a7b7899c56f2c716699b5c306df13b05658caaf7d6e",
+"assets/stony-app-48.png": "0c766b237d4abeed94d8de4b310c769b34dd437d807216ba405f8dfdd0abedde",
+"assets/stony-app-512.png": "c0a2e497a65553f5641a8aa0d7e5a3f06d1f661e976059a95ceb8a9642c51c5d",
+"assets/stony-app-72.png": "4be86645ef090a40118a6873e7eb2d9808f0835ae8b308125e80504543ee16df",
+"assets/stony-favicon.ico": "b5c0760fb9e795d7bd48409f56e7d418da8e9c1c89c25b20617f2e4a09b962e0",
+"assets/stony-logo-ui.png": "bd4d59f34763a2999cd4f528fc103bcb3177c3b7cd43a15a7c87dff56da84d04",
+"assets/stony-logo.ico": "b6962cfc699d9c6864caaef0f3b3ce63d173643b0d8bd428c52c22c9203ae442",
+"assets/stony-logo.png": "4701bd3322d4ede93ef50ee9266965983ef94e04b7eb74613cf86c47fbd68665",
+"kb/LISEZ-MOI.md": "8d07c92d0e849658f29daa698f4da07db17528a0719ed4e45a65464f3b5be0a6",
+"kb/ai-eval.json": "a28b28a5244f6319ac988ddf34fd1cf4124367d012ee89fd19d60b209afea04e",
+"kb/outils-libelles.json": "4dd039e07b4694beca9e26cfdbb737b50b069994f8abc11b5b4ccdf1429e34bb",
+"kb/reponses-sures.json": "67be5df6795187a925de3a759ff12f73a86d89dcdd784f04b590368aa7752424",
+"kb/windows-kb.json": "8001a4c50d86367f089353844f5f269320b032cb013d4f28833d5c1f2deca294",
+"ui/index.html": "2473f4ac14f7a30fb9b581b548178d56559234b49ff2725a5dac2b5bfc9ba4f8"
+}
+}

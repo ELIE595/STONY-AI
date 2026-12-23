@@ -1,4 +1,5 @@
-﻿param([switch]$NoLaunch, [switch]$EnableAutoStart, [switch]$DisableAutoStart, [switch]$Silencieux, [switch]$EntretienAuto, [string]$PlageEntretien = '', [switch]$Verrouiller, [string]$DossierRapports = '', [string]$NomEntreprise = '', [switch]$ReglesSeulement)
+﻿param([switch]$NoLaunch, [switch]$EnableAutoStart, [switch]$DisableAutoStart, [switch]$Silencieux, [switch]$EntretienAuto, [string]$PlageEntretien = '', [switch]$Verrouiller, [string]$DossierRapports = '', [string]$NomEntreprise = '', [switch]$ReglesSeulement,
+    [switch]$ImposerSecours, [switch]$InterdireIAenLigne, [switch]$InterdireTelechargements, [switch]$InterdireStatistiques, [switch]$InterdireReparationsAdmin, [switch]$InterdireFermetureAuto, [string]$Journal = '')
 # 1.23.0 (entreprises) : installation pré-réglée, sans questions, pour l'informaticien.
 #   -Silencieux      : aucune question (réponses par défaut : oui), STONY AI n'est pas ouvert à la fin.
 #   -EntretienAuto   : l'entretien automatique est activé d'avance et l'écran de première utilisation n'est pas montré.
@@ -9,17 +10,27 @@
 #   -ReglesSeulement : (1.24.0, administrateur) pose les règles ci-dessus sans rien installer. À utiliser si l'employé a un compte normal :
 #                      les règles d'abord (administrateur), puis l'installation dans la session de l'employé.
 #   Ces trois réglages vont dans HKLM\SOFTWARE\Policies\STONY AI. On peut aussi les poser par stratégie de groupe : voir le dossier Entreprise.
+# 1.28.0 (administrateur) : autres règles, chacune bloquée dans le programme et pas seulement dans la page :
+#   -ImposerSecours, -InterdireIAenLigne, -InterdireTelechargements, -InterdireStatistiques, -InterdireReparationsAdmin, -InterdireFermetureAuto
+#   -Journal         : écrit tout le déroulé dans ce fichier texte (utile avec Intune ou un script).
+# Codes de fin : 0 = réussi ; 1 = échec ; 2 = PowerShell bridé par Windows ; 3 = règles demandées mais non posées (il faut être administrateur).
 # Exemple : powershell -NoProfile -File Install-STONY-AI.ps1 -Silencieux -EntretienAuto -PlageEntretien "12-14"
+$script:PolicyMissed = $false
+function Stop-StonyLog { if ($Journal) { try { [void](Stop-Transcript) } catch { Write-Verbose ('Journal : ' + $_.Exception.Message) } } }
+if ($Journal) { try { $jd = Split-Path $Journal -Parent; if ($jd -and -not (Test-Path -LiteralPath $jd)) { New-Item -ItemType Directory -Path $jd -Force | Out-Null }; [void](Start-Transcript -LiteralPath $Journal -Force) } catch { Write-Host ('Journal impossible à écrire : ' + $_.Exception.Message) -ForegroundColor Yellow; $Journal = '' } }
+trap { Write-Host ('ECHEC : ' + $_.Exception.Message) -ForegroundColor Red; Stop-StonyLog; exit 1 }
 if ($Silencieux) { $NoLaunch = $true; if (-not $DisableAutoStart) { $EnableAutoStart = $true } }
 $plage = $null
 if ($PlageEntretien) { if ($PlageEntretien -match '^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$' -and [int]$Matches[1] -le 23 -and [int]$Matches[2] -le 23 -and [int]$Matches[1] -ne [int]$Matches[2]) { $plage = @([int]$Matches[1], [int]$Matches[2]) } else { throw 'PlageEntretien : écrivez deux heures de 0 à 23, par exemple "12-14" ou "18-8".' } }
 # 1.24.0 : règles verrouillées (stratégie locale). Il faut lancer l'installation en administrateur : STONY AI ne demande jamais ces droits lui-même.
 function Set-StonyPolicy {
 $ErrorActionPreference = 'Stop'   # une écriture refusée arrête tout : jamais de faux « posées »
-if ($Verrouiller -or $DossierRapports -or $NomEntreprise) {
+$more = [ordered]@{ ReliefLocked = $ImposerSecours; BlockCloudAI = $InterdireIAenLigne; BlockDownloads = $InterdireTelechargements; BlockTelemetry = $InterdireStatistiques; BlockAdminRepairs = $InterdireReparationsAdmin; BlockAutoClose = $InterdireFermetureAuto }; $asked = @($more.Keys | Where-Object { $more[$_] })
+if ($Verrouiller -or $DossierRapports -or $NomEntreprise -or $asked.Count) {
     $isAdmin = $false
     if ($env:OS -eq 'Windows_NT') { $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) }
     if (-not $isAdmin) {
+        $script:PolicyMissed = $true
         Write-Host 'Règles d''entreprise NON posées : relancez l''installation dans un PowerShell ouvert « en tant qu''administrateur », ou utilisez la stratégie de groupe (dossier Entreprise).' -ForegroundColor Yellow
     } else {
         $pk = 'HKLM:\SOFTWARE\Policies\STONY AI'
@@ -28,18 +39,19 @@ if ($Verrouiller -or $DossierRapports -or $NomEntreprise) {
         if ($Verrouiller -and $plage) { New-ItemProperty -LiteralPath $pk -Name 'MaintenanceHoursFrom' -PropertyType DWord -Value $plage[0] -Force | Out-Null; New-ItemProperty -LiteralPath $pk -Name 'MaintenanceHoursTo' -PropertyType DWord -Value $plage[1] -Force | Out-Null }
         if ($DossierRapports) { New-ItemProperty -LiteralPath $pk -Name 'ReportFolder' -PropertyType String -Value $DossierRapports.Trim() -Force | Out-Null; if (-not (Test-Path -LiteralPath $DossierRapports)) { Write-Host "Attention : le dossier $DossierRapports est injoignable d'ici pour l'instant." -ForegroundColor Yellow } }
         if ($NomEntreprise) { New-ItemProperty -LiteralPath $pk -Name 'OrganizationName' -PropertyType String -Value $NomEntreprise.Trim() -Force | Out-Null }
-        Write-Host ('Règles d''entreprise posées pour tous les comptes de ce PC' + $(if ($Verrouiller) { ' : entretien verrouillé' } else { '' }) + $(if ($DossierRapports) { ', rapports copiés dans ' + $DossierRapports } else { '' }) + '.') -ForegroundColor Green
+        foreach ($k in $asked) { New-ItemProperty -LiteralPath $pk -Name $k -PropertyType DWord -Value 1 -Force | Out-Null }
+        Write-Host ('Règles d''entreprise posées pour tous les comptes de ce PC' + $(if ($Verrouiller) { ' : entretien verrouillé' } else { '' }) + $(if ($DossierRapports) { ', rapports copiés dans ' + $DossierRapports } else { '' }) + $(if ($asked.Count) { ', ' + ($asked -join ', ') } else { '' }) + '.') -ForegroundColor Green
     }
 }
 }
-if ($ReglesSeulement) { Set-StonyPolicy; return }
+if ($ReglesSeulement) { Set-StonyPolicy; Stop-StonyLog; exit $(if ($script:PolicyMissed) { 3 } else { 0 }) }
 $ErrorActionPreference = 'Stop'
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     Write-Host ''
     Write-Host 'Installation impossible : Windows a bride PowerShell (mode restreint).' -ForegroundColor Red
     # 1.23.0 : on explique sans demander de désactiver une protection de Windows (règle du projet).
     Write-Host 'Cause habituelle : Smart App Control ou une regle de l''entreprise. STONY AI ne peut pas fonctionner dans ce mode pour l''instant ; rien n''a ete modifie. Plus d''informations : README, section Smart App Control.' -ForegroundColor Yellow
-    exit 2
+    Stop-StonyLog; exit 2
 }
 if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA indisponible.' }
 if ($EnableAutoStart -and $DisableAutoStart) { throw 'Choisissez EnableAutoStart ou DisableAutoStart, pas les deux.' }
@@ -104,7 +116,7 @@ try {
     if ($stale.Count) { foreach ($sp in $stale) { try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction Stop } catch { Write-Verbose ('Install-STONY-AI 1 : ' + $_.Exception.Message) } }; Start-Sleep -Milliseconds 800; Write-Host "Anciennes copies de STONY AI arrêtées : $($stale.Count)." -ForegroundColor Green }
 } catch { Write-Verbose ('Install-STONY-AI 2 : ' + $_.Exception.Message) }
 New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
-$files = @('StonyAI.ps1','StonyRepair.ps1','Start-StonyAI.cmd','Lancer-STONY-AI-silencieux.vbs','Ouvrir-STONY-AI.vbs','README.md','AUDIT-STONY-AI-2.14.md','Install-STONY-AI.ps1','Uninstall-STONY-AI.ps1','assets','docs','ui','kb','Catalog')
+$files = @('StonyAI.ps1','StonyRepair.ps1','Start-StonyAI.cmd','Lancer-STONY-AI-silencieux.vbs','Ouvrir-STONY-AI.vbs','README.md','AUDIT-STONY-AI-2.14.md','Install-STONY-AI.ps1','Uninstall-STONY-AI.ps1','assets','docs','ui','kb','Catalog','integrite.json')
 foreach ($item in $files) {
     $from = Join-Path $source $item
     # Le paquet contient le logo officiel STONY AI (hexagone) : il est toujours installé, pour remplacer tout ancien logo.
@@ -276,7 +288,8 @@ if ($env:OS -eq 'Windows_NT') {
         $sizeKb = [int]((Get-ChildItem -LiteralPath $installRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum / 1KB)
         $verTxt = [regex]::Match([IO.File]::ReadAllText((Join-Path $installRoot 'StonyAI.ps1')), "\`$AppVersion = '([^']+)'").Groups[1].Value
         $vals = [ordered]@{ DisplayName = 'STONY AI'; DisplayVersion = $verTxt; Publisher = 'Elie Stone'; DisplayIcon = (Join-Path $installRoot 'assets\stony-logo.ico'); InstallLocation = $installRoot
-            UninstallString = ('"' + (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') + '" -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $installRoot 'Uninstall-STONY-AI.ps1') + '"') }
+            UninstallString = ('"' + (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') + '" -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $installRoot 'Uninstall-STONY-AI.ps1') + '"')
+            QuietUninstallString = ('"' + (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') + '" -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $installRoot 'Uninstall-STONY-AI.ps1') + '" -Silencieux') }
         foreach ($k in $vals.Keys) { New-ItemProperty -Path $uk -Name $k -Value $vals[$k] -PropertyType String -Force | Out-Null }
         foreach ($k in 'NoModify', 'NoRepair') { New-ItemProperty -Path $uk -Name $k -Value 1 -PropertyType DWord -Force | Out-Null }
         New-ItemProperty -Path $uk -Name 'EstimatedSize' -Value $sizeKb -PropertyType DWord -Force | Out-Null
@@ -316,3 +329,5 @@ if (-not $NoLaunch) {
         $ln = Get-StonyLauncher; Start-Process -FilePath $ln.exe -ArgumentList $ln.arg -WorkingDirectory $installRoot
     }
 }
+Stop-StonyLog
+exit $(if ($script:PolicyMissed) { 3 } else { 0 })

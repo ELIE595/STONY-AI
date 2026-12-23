@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>STONY AI</displayName>
   <description>Règles d'entreprise pour STONY AI.</description>
   <resources>
@@ -14,6 +14,19 @@
       <string id="ReportFolder_Help">Chaque mois, STONY AI copie le rapport du mois (sans nom d'utilisateur) et un résumé JSON dans ce dossier. Le nom du PC sert à nommer les fichiers. Les comptes des employés doivent pouvoir écrire dans ce dossier.</string>
       <string id="OrganizationName">Nom de l'entreprise</string>
       <string id="OrganizationName_Help">Nom affiché à l'employé à côté des réglages gérés.</string>
+      <string id="SUPPORTED_STONYAI_1_28">STONY AI 1.28.0 ou plus récent</string>
+      <string id="ReliefLocked">Imposer le Secours automatique</string>
+      <string id="ReliefLocked_Help">Le Secours automatique (PC saturé) reste allumé. L'employé ne peut pas le couper.</string>
+      <string id="BlockCloudAI">Interdire l'IA en ligne</string>
+      <string id="BlockCloudAI_Help">STONY AI ne peut envoyer aucune question à un service d'IA en ligne. L'IA installée sur le PC reste possible.</string>
+      <string id="BlockDownloads">Interdire les téléchargements et installations</string>
+      <string id="BlockDownloads_Help">STONY AI ne télécharge ni modèle d'IA, ni mise à jour de lui-même, ni outil de fabricant. Votre service informatique distribue les mises à jour.</string>
+      <string id="BlockTelemetry">Interdire les statistiques d'utilisation</string>
+      <string id="BlockTelemetry_Help">Aucune statistique n'est envoyée, même si l'employé avait accepté.</string>
+      <string id="BlockAdminRepairs">Interdire les réparations administrateur</string>
+      <string id="BlockAdminRepairs_Help">Les réparations qui demandent les droits administrateur sont refusées.</string>
+      <string id="BlockAutoClose">Interdire la fermeture automatique de programmes</string>
+      <string id="BlockAutoClose_Help">STONY AI ne ferme aucun programme tout seul, même si l'employé l'avait demandé.</string>
     </stringTable>
     <presentationTable>
       <presentation id="MaintenanceHours">

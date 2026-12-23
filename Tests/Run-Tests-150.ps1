@@ -69,7 +69,7 @@ T 'CSP : la page interdit scripts, images et requêtes vers un autre site' 'en-t
 T 'CSP : aussi sur les réponses de l''API' 'en-tête présent' { $r = Invoke-WebRequest -UseBasicParsing -Uri "$U/api/health" -Headers @{ 'X-Stony-Token' = $script:T } -TimeoutSec 10; @{ ok = ([string]$r.Headers['Content-Security-Policy'] -match "default-src 'self'"); actual = 'contrôle' } }
 T 'Échappement : esc() neutralise aussi l''apostrophe' '&#39;' { @{ ok = ($html.Contains("""'"":'&#39;'") -and $html.Contains('const jq=s=>esc(JSON.stringify(')); actual = 'contrôle' } }
 T 'Échappement : plus aucune valeur entre apostrophes dans un onclick' '0' { $n = ([regex]::Matches($html, "on(?:click|change|input)=""[^""]*'\$\{esc\(")).Count; @{ ok = ($n -eq 0); actual = $n } }
-T 'Échappement : valeurs des boutons passées par jq()' '≥ 30' { $n = ([regex]::Matches($html, '\$\{jq\(')).Count; @{ ok = ($n -ge 30); actual = $n } }
+T 'Échappement : valeurs des boutons passées par jq()' '≥ 30' { $n = ([regex]::Matches($html, 'data-c=(?:"\$\{|"''\+|\\"''\+)esc\(JSON\.stringify\(')).Count; @{ ok = ($n -ge 30); actual = $n } }
 
 # C. Module de réparation protégé
 T 'Réparations : sans copie protégée, installation demandée' 'needs-install' { $h = Helper; @{ ok = ($h.mode -eq 'needs-install'); actual = $h.mode } }

@@ -15,24 +15,37 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.27.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.28.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.27.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.27.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.28.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.28.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.27.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.28.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.28.0 — La cause des lenteurs, et un vrai volet entreprise
+
+- **Pourquoi mon PC rame** : STONY AI compare vos moments saturés et vos moments calmes, et nomme le programme qui fait la différence. C'est un lien constaté dans vos mesures, présenté comme tel.
+- **Agir plus tôt** : si la mémoire prend 10 points ou plus en 3 minutes et dépasse 78 %, le Secours agit sans attendre 90 %. Rien n'est fermé.
+- **Gros travail** : quand Unity, Blender, Photoshop ou un autre gros programme s'ouvre, la carte Secours propose de fermer ce qui ne sert pas. Vous cochez, vous confirmez.
+- **Alléger le démarrage** : programmes lancés avec Windows, classés par la mémoire réellement mesurée sur ce PC. Annulable.
+- **Preuve** : temps saturé des 7 derniers jours comparé aux 7 jours d'avant.
+- **Défaut grave corrigé** : remettre au démarrage un programme coupé par STONY AI effaçait les autres programmes de démarrage. D'autres réglages voisins (notifications, recherche, stockage) étaient touchés par le même défaut.
+- **Page protégée** : le navigateur refuse maintenant tout code qui ne vient pas de STONY AI.
+- **Fichiers contrôlés** : le contrôle complet signale un fichier de STONY AI abîmé ou modifié. Ce n'est pas une signature.
+- **Entreprises** : six nouvelles règles, installation et désinstallation silencieuses avec codes de fin et journal, script de détection pour Intune, dossier pour le service informatique (`Entreprise/DOSSIER-SECURITE.md`).
+- Tests : nouvelle suite `Run-Tests-1280.ps1`.
 
 ## 1.27.0 — STONY AI plus léger, « Faire de la place »
 
