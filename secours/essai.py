@@ -10,7 +10,7 @@ shutil.copy(sys.executable,exe); E2=dict(os.environ,PYTHONHOME=base)
 s=Srv(env={'STONY_GUARD':'1'}); print('SEC démarré',s.start); time.sleep(12)
 st=lambda:s.j('GET','/api/relief'); print('SEC au calme',{k:st().get(k) for k in('on','watching','active','lowered','log')})
 u0=ps("(Get-Process -Id %d).CPU"%s.p.pid); time.sleep(30); u1=ps("(Get-Process -Id %d).CPU"%s.p.pid); print('SEC coût de la garde et du serveur au repos (s de processeur en 30 s)',u0,u1)
-n=os.cpu_count(); hogs=[subprocess.Popen([exe,'-c','while 1: pass'],env=E2) for _ in range(n)]; t=time.time(); a=None
+n=os.cpu_count(); hogs=[subprocess.Popen([exe,'-c','while 1: pass'],env=E2,creationflags=0x20) for _ in range(n)]; t=time.time(); a=None
 while time.time()-t<150:
     x=st()
     if x.get('active') and x.get('lowered'): a=time.time()-t; break
@@ -23,9 +23,9 @@ while time.time()-t<240:
     if not x.get('active'): r=time.time()-t; break
     time.sleep(2)
 print('SEC calme -> remis en',r,'s',ps(q),[l['text'] for l in x.get('log',[])][:3]); hogs[0].kill()
-gel=subprocess.Popen(['powershell','-NoProfile','-Command','Add-Type -AssemblyName System.Windows.Forms;$f=New-Object Windows.Forms.Form;$f.Text="Fenetre bloquee";$f.Add_Shown({Start-Sleep 45});$f.Show();[Windows.Forms.Application]::DoEvents();Start-Sleep 45;$f.Close()'])
+gel=subprocess.Popen(['powershell','-NoProfile','-Command','Add-Type -AssemblyName System.Windows.Forms;$f=New-Object Windows.Forms.Form;$f.Text="Fenetre bloquee";$f.Show();1..60|%{[Windows.Forms.Application]::DoEvents();Start-Sleep -m 100};[Threading.Thread]::Sleep(45000);1..30|%{[Windows.Forms.Application]::DoEvents();Start-Sleep -m 100};$f.Close()'])
 t=time.time(); vu=None
-while time.time()-t<80:
+while time.time()-t<75:
     x=st()
     if x.get('hung') and vu is None: vu=(time.time()-t,x['hung'])
     time.sleep(1)

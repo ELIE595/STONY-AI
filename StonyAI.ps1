@@ -432,7 +432,8 @@ $guard = {
                     elseif ($sec -ge 30 -and -not $x.told) { $need = $true }
                 }
             }
-            foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if ($st -and $st.notified) { $need = $true } }
+            # Deux mesures de suite à 90 % ou plus suffisent (10 à 20 s) : on n'attend pas l'alerte.
+            $hc = $S.Hist.Count; foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($hc -ge 2 -and [double]$S.Hist[$hc - 1].$a -ge 90 -and [double]$S.Hist[$hc - 2].$a -ge 90)) { $need = $true } }
             if ($S.ReliefActive -or $S.ReliefIn.Count) { $need = $true }
             if ($need -and $S.Port -and (-not $S.TestMode -or $env:STONY_GUARD -eq '1')) { [void](Invoke-RestMethod -Uri "http://127.0.0.1:$($S.Port)/api/relief/tick" -Method Post -Headers @{ 'X-Stony-Token' = $S.Token } -Body '{}' -ContentType 'application/json' -TimeoutSec 60) }
         } catch { StonySoft 'garde' $_ }
@@ -7617,7 +7618,7 @@ $handler = {
             $act = -not $S.Panic -and [bool]$r.on -and [string](Cfg).autonomy -ne 'readonly'
             foreach ($h in @($S.Hung.Values)) { $sec = [int]((Get-Date) - [datetime]$h.since).TotalSeconds; if ($sec -ge 30 -and -not $h.told) { $h.told = $true; $dirty = $true; ReliefNote $r 'bloque' "« $($h.name) » ne répond plus depuis $sec s." $h.name $sec; ReliefTell ('bloque-' + $h.name) 'Un programme est bloqué' "« $($h.name) » ne répond plus depuis $sec s. Attendez encore un peu, ou ouvrez STONY AI pour le fermer en un clic." } }
             if (-not $act) { if ($r.active) { [void](ReliefBack $r 'demandé'); $dirty = $true }; if ($dirty) { ReliefSave $r }; return @{ ok = $true; acted = $false } }
-            $fkA = FixFake 'RELIEFALERT'; $hot = @(foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($fkA -and $fkA.$a)) { $a } }); if ($gel -and [double]$last.ram -ge 85 -and 'ram' -notin $hot) { $hot += 'ram' }
+            $fkA = FixFake 'RELIEFALERT'; $hc = $S.Hist.Count; $hot = @(foreach ($a in 'cpu', 'ram') { $st = $S.AlertState[$a]; if (($st -and $st.notified) -or ($fkA -and $fkA.$a) -or (-not $S.TestMode -or $env:STONY_GUARD) -and $hc -ge 2 -and [double]$S.Hist[$hc - 1].$a -ge 90 -and [double]$S.Hist[$hc - 2].$a -ge 90) { $a } }); if ($gel -and [double]$last.ram -ge 85 -and 'ram' -notin $hot) { $hot += 'ram' }
             if ($r.active) {
                 # Le programme que l'utilisateur vient d'ouvrir devant lui retrouve tout de suite sa vitesse.
                 $fg = ReliefFront; if ($fg -and @($r.active.lowered | Where-Object { $_.name -eq $fg }).Count) { [void](ReliefBack $r 'au premier plan' $fg); $dirty = $true }
@@ -7625,12 +7626,12 @@ $handler = {
                 if (-not $hot.Count -and $mins -ge 2) { [void](ReliefBack $r 'le PC respire'); $dirty = $true }
             }
             if ($hot.Count -and (-not $S.ReliefScan -or ((Get-Date) - [datetime]$S.ReliefScan).TotalSeconds -ge 30)) {
-                $S.ReliefScan = Get-Date; $top = @(ReliefTop); $fg = ReliefFront; $done = @(); $new = $false
+                $S.ReliefScan = Get-Date; $top = @(ReliefTop); $fg = ReliefFront; $done = @(); $low = @(); $new = $false
                 if (-not $r.active) { $r.active = @{ since = (Get-Date).ToString('o'); why = ($hot -join '+'); lowered = @() }; $new = $true }
                 $already = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name })
                 $ok = { param($n) $l = ([string]$n).ToLowerInvariant(); $l -notin $AppsProtected -and $l -notin $ReliefKeep -and $l -notin $HogSkip -and $n -ne $fg -and $n -notin $already }
                 $pick = @($top | Where-Object { (& $ok $_.name) -and (('cpu' -in $hot -and $_.pct -ge 8) -or ('ram' -in $hot -and $_.mb -ge 200)) } | Sort-Object { $_.pct * 20 + $_.mb } -Descending | Select-Object -First 6)
-                foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r } }
+                foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r } else { $low += $q.name } }
                 $dirty = $true
                 # Programmes que l'utilisateur a demandé de fermer tout seul quand la mémoire est pleine.
                 $shut = @(); if ('ram' -in $hot -and $r.trusted.Count) { foreach ($it in @((AppsList).items | Where-Object { $_.name -in $r.trusted -and -not $_.protected -and $_.responding -and $_.name -ne $fg })) { try { $m = AppsRun @{ pid = $it.id; name = $it.name; mode = 'close' }; if ($m.verified) { $shut += $it.name } } catch { StonySoft 'ReliefTick/fermer' $_ } } }
@@ -7639,6 +7640,7 @@ $handler = {
                 $front = @($top | Where-Object { $_.name -eq $fg })[0]
                 if ($done.Count) { $txt = "$val : STONY AI fait passer « $($done -join ', ') » après le programme que vous utilisez. Rien n'a été fermé."; ReliefNote $r 'action' $txt; $did = $done }
                 elseif ($new -and $front -and 'cpu' -in $hot -and $front.pct -ge 40) { $txt = "$val : c'est « $fg », le programme que vous utilisez, qui travaille. STONY AI ne le ralentit pas."; ReliefNote $r 'info' $txt }
+                elseif ($new -and $low.Count) { $txt = "$val : « $($low -join ', ') » travaille beaucoup mais passe déjà après les autres programmes."; ReliefNote $r 'info' $txt }
                 elseif ($new) { $txt = "$val : aucun programme lourd en arrière-plan. Le travail vient de Windows (mise à jour, antivirus) ou du programme ouvert ; STONY AI met son entretien en pause."; ReliefNote $r 'info' $txt } else { $txt = '' }
                 if ($txt) { if ('ram' -in $hot -and -not $shut.Count) { $big = @(ReliefBig $top $fg)[0]; if ($big) { $txt += " Pour libérer de la mémoire : ouvrez STONY AI et fermez « $($big.name) » ($($big.mb) Mo)." } }; ReliefTell $(if ('ram' -in $hot) { 'ram' } else { 'cpu' }) $(if ($done.Count -or $shut.Count) { 'STONY AI soulage votre PC' } else { 'PC très chargé' }) $txt }
             }
