@@ -1,38 +1,35 @@
-"""Vrai LM Studio : interface de programmation, JSON, modèles qui réfléchissent, puis STONY AI tel quel."""
+"""STONY AI avec le vrai LM Studio éteint au départ : démarrer, télécharger, choisir, discuter, tâche structurée, modèle qui réfléchit, relais automatique."""
 import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','attaques','15_AUTOMATION'))
 from nf import *
-import urllib.request,urllib.error
-L='http://127.0.0.1:1234'
-def h(m,p,b=None,to=300):
-    r=urllib.request.Request(L+p,method=m,data=None if b is None else json.dumps(b).encode(),headers={'Content-Type':'application/json'})
-    t=time.time()
-    try:
-        with urllib.request.urlopen(r,timeout=to) as x: c,d=x.status,x.read()
-    except urllib.error.HTTPError as e: c,d=e.code,e.read()
-    except Exception as e: c,d=0,str(e).encode()
-    try: d=json.loads(d)
-    except Exception: d=d.decode('utf8','replace')
-    return c,d,time.time()-t
+LMS=os.environ['LMS_EXE'].lstrip('\ufeff'); print('LM arrêt',subprocess.run([LMS,'server','stop'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60).returncode)
+s=Srv(env={'STONY_FAKE_LMS':LMS}); time.sleep(3)
+print('LM éteint',s.j('GET','/api/lmstudio/models')); print('LM bouton démarrer',s.j('POST','/api/lmstudio/start',{},to=90)); print('LM allumé',s.j('GET','/api/lmstudio/models'))
 def dl(m):
-    c,d,_=h('POST','/api/v1/models/download',{'model':m}); print('LM dl',m,c,str(d)[:300]); t=time.time(); j=isinstance(d,dict) and d.get('job_id')
-    while j and time.time()-t<900:
-        c,d,_=h('GET','/api/v1/models/download/status/'+j)
-        if not isinstance(d,dict) or d.get('status')!='downloading': break
-        time.sleep(3)
-    print('LM dl fin',c,str(d)[:300],'%.0fs'%(time.time()-t))
-print('LM v1/models',h('GET','/v1/models')[:2]); print('LM api/v1/models',str(h('GET','/api/v1/models')[:2])[:600])
-for m in ('google/gemma-3-1b','google/gemma-3-4b','meta/llama-3.2-1b','llama-3.2-1b-instruct','qwen/qwen3-1.7b','google/gemma-3-12b','nvidia/nemotron-3-nano-4b'):
-    if m in ('google/gemma-3-1b','qwen/qwen3-1.7b'): dl(m)
-    else:
-        c,d,_=h('POST','/api/v1/models/download',{'model':m}); print('LM existe ?',m,c,str(d)[:260])
-print('LM v1/models',h('GET','/v1/models')[:2]); c,d,_=h('GET','/api/v1/models'); print('LM liste',json.dumps(d)[:3000])
-q=[{'role':'system','content':'Réponds en JSON.'},{'role':'user','content':'Donne {"ville":"..."} pour la capitale de la France.'}]
-ids=[x['id'] for x in (h('GET','/v1/models')[1].get('data') or [])]
-for m in [i for i in ids if 'embed' not in i][:3]:
-    for rf in ({'type':'json_object'},{'type':'json_schema','json_schema':{'name':'r','schema':{'type':'object'}}},{'type':'text'}):
-        print('LM json',m,rf['type'],str(h('POST','/v1/chat/completions',{'model':m,'messages':q,'max_tokens':120,'response_format':rf}))[:500])
-    u=[{'role':'user','content':'Pourquoi mon PC est lent ? Deux phrases.'}]
-    for x in ({},{'reasoning_effort':'none'},{'chat_template_kwargs':{'enable_thinking':False}}): print('LM réflexion',m,x,str(h('POST','/v1/chat/completions',{'model':m,'messages':u,'max_tokens':200,**x}))[:900])
-    print('LM long',m,str(h('POST','/v1/chat/completions',{'model':m,'messages':[{'role':'user','content':'Le PC est lent. '*1600+' Résume.'}],'max_tokens':60}))[:500])
-c,d,_=h('GET','/api/v1/models'); print('LM chargés',[(x['key'],x.get('loaded_instances')) for x in d.get('models',[])])
-print('LM absent',h('POST','/v1/chat/completions',{'model':'nexiste/pas','messages':q}))
+    print('LM télécharger',m,s.j('POST','/api/lmstudio/pull',{'model':m,'confirm':True},to=90)); t=time.time()
+    while time.time()-t<600:
+        p=s.j('GET','/api/lmstudio/pull')
+        if p.get('state')!='downloading': break
+        time.sleep(1)
+    print('LM téléchargé',p,'%.0f s'%(time.time()-t))
+dl('google/gemma-3-1b'); print('LM hors liste',s.j('POST','/api/lmstudio/pull',{'model':'x/y','confirm':True})); print('LM modèles',s.j('GET','/api/lmstudio/models'))
+def chat(q,**k):
+    r=s.req('POST','/api/chat',dict({'messages':[{'role':'user','content':q}],'lang':'fr','useContext':False},**k),to=300); txt='';err='';pv=''
+    for l in r[1].splitlines():
+        try: o=json.loads(l); txt+=(o.get('message') or {}).get('content') or ''; err+=str(o.get('error') or o.get('warn') or ''); pv=pv or (o.get('context') or {}).get('provider','')
+        except Exception: pass
+    return r[0],'%.0f s'%(r[3]/1000),pv,txt[:300].replace('\n',' '),err
+Q='Explique en deux phrases ce qu’est un antivirus.'
+print('LM relais automatique (Ollama choisi mais absent)',chat(Q)); print('LM état affiché',s.j('GET','/api/models'))
+st=s.j('GET','/api/settings')['settings']; st.update(provider='lmstudio',lmModel='google/gemma-3-1b'); print('LM réglage',s.j('POST','/api/settings',st).get('ok')); print('LM discussion',chat(Q))
+def plan(): 
+    r=s.req('POST','/api/mission/plan',{'goal':'Trouver pourquoi mon PC est lent et me proposer quoi faire','text':'Trouver pourquoi mon PC est lent et me proposer quoi faire','request':'Trouver pourquoi mon PC est lent'},to=300); return r[0],'%.0f s'%(r[3]/1000),r[1][:500]
+print('LM plan structuré',plan())
+import urllib.request
+def h(p,b): return json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:1234'+p,json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=60).read())
+j=h('/api/v1/models/download',{'model':'qwen/qwen3-1.7b'}); t=time.time()
+while time.time()-t<400 and j.get('job_id'):
+    if json.loads(urllib.request.urlopen('http://127.0.0.1:1234/api/v1/models/download/status/'+j['job_id'],timeout=30).read())['status']!='downloading': break
+    time.sleep(2)
+st.update(lmModel='qwen/qwen3-1.7b'); s.j('POST','/api/settings',st); print('LM modèle qui réfléchit',chat(Q)); print('LM plan structuré (réfléchit)',plan())
+print('LM contrôle',[i for i in s.j('GET','/api/selftest',to=60).get('items',[]) if i.get('id')=='ia'])
+subprocess.run([LMS,'server','stop'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60); time.sleep(4); print('LM éteint en route',chat(Q)); print('LM vivant',s.alive()); s.kill(True)

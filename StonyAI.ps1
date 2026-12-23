@@ -395,7 +395,7 @@ $runner = {
 # par /api/relief/tick, seulement quand il y a quelque chose à faire.
 $guard = {
     param($S)
-    $N = $null
+    $api = $null
     if ($env:OS -eq 'Windows_NT') {
         try {
             $tb = [Reflection.Emit.AssemblyBuilder]::DefineDynamicAssembly((New-Object Reflection.AssemblyName 'StonyGuard'), [Reflection.Emit.AssemblyBuilderAccess]::Run).DefineDynamicModule('StonyGuard').DefineType('StonyGuard.W', 'Public, Class')
@@ -406,24 +406,24 @@ $guard = {
                 $pm = $tb.DefinePInvokeMethod($d[0], $d[1], [Reflection.MethodAttributes]'Public, Static, PinvokeImpl', [Reflection.CallingConventions]::Standard, $d[2], [Type[]]$d[3], [Runtime.InteropServices.CallingConvention]::Winapi, [Runtime.InteropServices.CharSet]::Unicode)
                 $pm.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
             }
-            $N = $tb.CreateType(); $S.Native = $N
+            $api = $tb.CreateType(); $S.Native = $api
         } catch { StonySoft 'garde/fonctions' $_ }
     }
-    $clock = { if ($N) { $u = [uint64]0; [void]$N::QueryUnbiasedInterruptTime([ref]$u); [double]$u / 1e7 } else { [Diagnostics.Stopwatch]::GetTimestamp() / [double][Diagnostics.Stopwatch]::Frequency } }   # ce temps ne compte pas la veille : un PC endormi n'est pas un PC figé
+    $clock = { if ($api) { $u = [uint64]0; [void]$api::QueryUnbiasedInterruptTime([ref]$u); [double]$u / 1e7 } else { [Diagnostics.Stopwatch]::GetTimestamp() / [double][Diagnostics.Stopwatch]::Frequency } }   # ce temps ne compte pas la veille : un PC endormi n'est pas un PC figé
     for ($w = 0; $w -lt $(if ($S.TestMode) { 2 } else { 45 }) -and -not $S.Stop; $w++) { Start-Sleep -Seconds 1 }
     $n = 0; $first = $true
     while (-not $S.Stop) {
         $S.GuardAt = Get-Date; $n++; $need = $first; $first = $false
         try {
-            if ($N -and $n % 2 -eq 0) {
-                $now = Get-Date; $alive = @{}; $h = $N::GetTopWindow([IntPtr]::Zero); $k = 0
+            if ($api -and $n % 2 -eq 0) {
+                $now = Get-Date; $alive = @{}; $h = $api::GetTopWindow([IntPtr]::Zero); $k = 0
                 while ($h -ne [IntPtr]::Zero -and $k -lt 3000) {
                     $k++
-                    if ($N::IsWindowVisible($h)) {
-                        $real = $N::HungWindowFromGhostWindow($h); if ($real -eq [IntPtr]::Zero) { $real = $h }
-                        if ($N::IsHungAppWindow($real)) { $id = [uint32]0; [void]$N::GetWindowThreadProcessId($real, [ref]$id); if ($id) { $alive[[string]$id] = $true } }
+                    if ($api::IsWindowVisible($h)) {
+                        $real = $api::HungWindowFromGhostWindow($h); if ($real -eq [IntPtr]::Zero) { $real = $h }
+                        if ($api::IsHungAppWindow($real)) { $id = [uint32]0; [void]$api::GetWindowThreadProcessId($real, [ref]$id); if ($id) { $alive[[string]$id] = $true } }
                     }
-                    $h = $N::GetWindow($h, 2)
+                    $h = $api::GetWindow($h, 2)
                 }
                 foreach ($id in $alive.Keys) { if (-not $S.Hung[$id]) { $nm = ''; try { $nm = [Diagnostics.Process]::GetProcessById([int]$id).ProcessName } catch { StonySoft 'garde/nom' $_ }; if ($nm) { $S.Hung[$id] = @{ id = [int]$id; name = $nm; since = $now; told = $false } } } }
                 foreach ($id in @($S.Hung.Keys)) {
@@ -828,11 +828,48 @@ $handler = {
         if (-not $up) { $S.AiDown[$k] = [DateTime]::UtcNow; throw 'STONY-IA:eteinte' }; $S.AiDown.Remove($k)
     }
     # 2.26 : LM Studio (serveur local compatible OpenAI, http://127.0.0.1:1234 par défaut). Aucune donnée ne quitte le PC.
-    function LmError($exception) { if ($exception.Exception.Message -match '(?i)timeout|timed out|dépassé') { return 'LM Studio ne répond pas dans le délai prévu.' }; "LM Studio ne répond pas sur $($cfg.lmstudioUrl) : ouvrez LM Studio, chargez un modèle et démarrez le serveur local (onglet Developer)." }
+    # Modèles qui savent discuter (les modèles « embedding » servent à la recherche, pas à répondre). LM Studio 0.4 et plus dit le type ; sinon, le nom.
+    function LmList([string]$base, [int]$sec = 4) {
+        AiUp $base; $ids = $null
+        try { $n = Invoke-RestMethod -Uri ($base + '/api/v1/models') -TimeoutSec $sec; if ($null -ne $n.models) { $ids = @($n.models | Where-Object { [string]$_.type -eq 'llm' } | Sort-Object @{ e = { if (@($_.loaded_instances).Count) { 0 } else { 1 } } }, @{ e = { [double]$_.size_bytes } } | ForEach-Object { [string]$_.key }) } } catch { StonySoft 'LmList' $_ }
+        if ($null -eq $ids) { $ids = @((Invoke-RestMethod -Uri ($base + '/v1/models') -TimeoutSec $sec).data | ForEach-Object { [string]$_.id } | Where-Object { $_ -notmatch '(?i)embed' }) }
+        @($ids | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$' })
+    }
+    # 1.26.0 : si l'IA choisie est éteinte et que l'autre IA locale du PC est prête, STONY AI prend l'autre. Les deux restent sur ce PC ; jamais vers Internet.
+    function AiLocalPick($c0) {
+        if ($c0.provider -notin 'ollama', 'lmstudio' -or ($S.TestMode -and $env:STONY_FAKE_LLM)) { return $c0 }
+        try { AiUp $(if ($c0.provider -eq 'ollama') { $c0.ollamaUrl } else { $c0.lmstudioUrl }); return $c0 } catch { $alt = @{} + $c0 }
+        try {
+            if ($c0.provider -eq 'ollama') { $l = @(LmList $c0.lmstudioUrl 3); if (-not $l.Count) { return $c0 }; $alt.provider = 'lmstudio'; if ([string]$c0.lmModel -notin $l) { $alt.lmModel = $l[0] } }
+            else { AiUp $c0.ollamaUrl; $l = @((Invoke-RestMethod -Uri ($c0.ollamaUrl + '/api/tags') -TimeoutSec 3).models | ForEach-Object { [string]$_.name }); if ([string]$c0.model -notin $l) { return $c0 }; $alt.provider = 'ollama' }
+            $alt.switched = $true; return $alt
+        } catch { return $c0 }
+    }
+    # Programme « lms » livré avec LM Studio (dossier du compte). Sa signature est vérifiée avant de le lancer.
+    function LmExe { if ($S.TestMode -and $env:STONY_FAKE_LMS) { return $env:STONY_FAKE_LMS }; foreach ($d in '.lmstudio\bin\lms.exe', '.cache\lm-studio\bin\lms.exe') { $f = Join-Path $env:USERPROFILE $d; if (Test-Path -LiteralPath $f -PathType Leaf) { return $f } }; '' }
+    function LmStart {
+        try { AiUp $cfg.lmstudioUrl; return @{ ok = $true; text = 'LM Studio répond déjà.' } } catch { $f = LmExe }
+        if (-not $f) { return @{ ok = $false; error = 'LM Studio n''est pas installé sur ce PC (ou n''a jamais été ouvert). Installez-le depuis lmstudio.ai, ouvrez-le une fois, puis revenez ici.' } }
+        if (-not $S.TestMode) { $sg = Get-AuthenticodeSignature -LiteralPath $f; if ([string]$sg.Status -ne 'Valid' -or [string]$sg.SignerCertificate.Subject -notmatch 'Element Labs') { return @{ ok = $false; error = 'Le programme de LM Studio n''a pas la signature attendue : STONY AI ne le lance pas.' } } }
+        Audit 'LM Studio' 'Démarrage demandé' $f; $port = ([Uri]$cfg.lmstudioUrl).Port
+        [void](Start-Process -FilePath $f -ArgumentList 'server', 'start', '--port', $port -WindowStyle Hidden -PassThru)
+        for ($i = 0; $i -lt 45; $i++) { Start-Sleep -Seconds 1; $S.AiDown.Clear(); try { AiUp $cfg.lmstudioUrl; return @{ ok = $true; text = 'LM Studio est démarré.' } } catch { if ($i -eq 44) { StonySoft 'LmStart' $_ } } }
+        @{ ok = $false; error = 'LM Studio n''a pas démarré en 45 secondes. Ouvrez LM Studio une fois à la main, puis réessayez.' }
+    }
+    function LmPull([string]$m) {
+        if ($m -notin 'google/gemma-3-1b', 'google/gemma-3-4b') { return @{ ok = $false; error = 'Modèle hors de la liste proposée par STONY AI.' } }
+        try { AiUp $cfg.lmstudioUrl; $r = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/api/v1/models/download') -Method Post -Body (@{ model = $m } | ConvertTo-Json) -ContentType 'application/json' -TimeoutSec 60 } catch { return @{ ok = $false; error = 'LM Studio a refusé le téléchargement. Vérifiez Internet et la version de LM Studio (0.4 ou plus récente).' } }
+        $S.LmJob = @{ id = [string]$r.job_id; model = $m; state = [string]$r.status }; Audit 'LM Studio' 'Téléchargement demandé' $m; @{ ok = $true; state = [string]$r.status }
+    }
+    function LmPullState { $jb = $S.LmJob; if (-not $jb) { return @{ ok = $true; state = 'none' } }; if (-not $jb.id -or $jb.state -in 'completed', 'failed', 'already_downloaded') { return @{ ok = $true; state = $jb.state; model = $jb.model; pct = 100 } }
+        try { $r = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/api/v1/models/download/status/' + $jb.id) -TimeoutSec 10; $jb.state = [string]$r.status; @{ ok = $true; state = $jb.state; model = $jb.model; pct = $(if ($r.total_size_bytes) { [int](100 * [double]$r.downloaded_bytes / [double]$r.total_size_bytes) } else { 0 }) } } catch { @{ ok = $false; error = (LmError $_) } } }
+    function LmError($exception) { $cd = 0; try { $cd = [int]$exception.Exception.Response.StatusCode } catch { $cd = 0 }; if ($cd) { return "LM Studio répond mais a refusé la demande (HTTP $cd). Choisissez un autre modèle, ou mettez LM Studio à jour." }; if ($exception.Exception.Message -match '(?i)timeout|timed out|dépassé') { return 'LM Studio ne répond pas dans le délai prévu.' }; "LM Studio ne répond pas sur $($cfg.lmstudioUrl) : ouvrez LM Studio, chargez un modèle et démarrez le serveur local (onglet Developer)." }
     function LmComplete($messages, [string]$model, [bool]$json, [int]$maxTokens, [double]$temperature) {
         if (-not $model) { throw 'Choisissez un modèle LM Studio dans Paramètres.' }
         $payload = @{ model = $model; messages = @($messages); stream = $false; max_tokens = $maxTokens; temperature = [math]::Min(1.0, [math]::Max(0.0, $temperature)) }
-        if ($json) { $payload.response_format = @{ type = 'json_object' } }
+        # 1.26.0 (mesuré sur le vrai LM Studio) : il refuse « json_object » (erreur 400) ; un modèle qui réfléchit doit recevoir l'ordre de ne pas le faire.
+        if ($json) { $payload.response_format = @{ type = 'json_schema'; json_schema = @{ name = 'reponse'; schema = @{ type = 'object' } } } }
+        if (AiThinks $model) { $payload.reasoning_effort = 'none' }
         try { AiUp $cfg.lmstudioUrl; $result = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/chat/completions') -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 12 -Compress))) -ContentType 'application/json' -TimeoutSec 240 } catch { throw (LmError $_) }
         $content = [string]$result.choices[0].message.content
         if (-not $content) { throw 'LM Studio a retourné une réponse vide.' }
@@ -1718,9 +1755,9 @@ $handler = {
         try { $probe = Join-Path $S.Data ('.selftest-' + [guid]::NewGuid().ToString('N').Substring(0, 6)); [IO.File]::WriteAllText($probe, 'ok'); Remove-Item -LiteralPath $probe -Force; $items += StItem 'donnees' 'Dossier des données' 'ok' "Lecture et écriture possibles : $($S.Data)" }
         catch { $items += StItem 'donnees' 'Dossier des données' 'crit' "Écriture impossible dans $($S.Data) : $($_.Exception.Message)" 'Vérifiez l''espace disque et que le dossier n''est pas en lecture seule.' }
         if ($c2.provider -eq 'lmstudio') {
-            $lt = $null; try { AiUp $c2.lmstudioUrl; $lt = Invoke-RestMethod -Uri ($c2.lmstudioUrl + '/v1/models') -TimeoutSec 3 } catch { if ($function:StonySoft) { StonySoft 'SelfTest#6' $_ } }
+            $lt = $null; try { $lt = @{ ids = @(LmList $c2.lmstudioUrl 3) } } catch { if ($function:StonySoft) { StonySoft 'SelfTest#6' $_ } }
             if (-not $lt) { $items += StItem 'ia' 'IA locale (LM Studio)' 'crit' "LM Studio ne répond pas à $($c2.lmstudioUrl)." 'Ouvrez LM Studio, chargez un modèle, puis démarrez le serveur local (onglet Developer > Start Server).' }
-            else { $ln = @($lt.data | ForEach-Object { [string]$_.id }); if ($c2.lmModel -and $ln -contains [string]$c2.lmModel) { $items += StItem 'ia' 'IA locale (LM Studio)' 'ok' "LM Studio répond ; modèle « $($c2.lmModel) » disponible." } else { $items += StItem 'ia' 'IA locale (LM Studio)' 'warn' "LM Studio répond mais le modèle choisi n'est pas chargé. Modèles : $(if ($ln.Count) { $ln -join ', ' } else { 'aucun' })." 'Chargez le modèle dans LM Studio ou choisissez-en un autre dans Paramètres.' } }
+            else { $ln = @($lt.ids); if ($c2.lmModel -and $ln -contains [string]$c2.lmModel) { $items += StItem 'ia' 'IA locale (LM Studio)' 'ok' "LM Studio répond ; modèle « $($c2.lmModel) » disponible." } else { $items += StItem 'ia' 'IA locale (LM Studio)' 'warn' "LM Studio répond mais le modèle choisi n'est pas chargé. Modèles : $(if ($ln.Count) { $ln -join ', ' } else { 'aucun' })." 'Chargez le modèle dans LM Studio ou choisissez-en un autre dans Paramètres.' } }
         } elseif ($c2.provider -eq 'xai') {
             $hasKey = $false; try { $hasKey = [IO.File]::Exists((ProviderKeyPath)) } catch { if ($function:StonySoft) { StonySoft 'SelfTest#7' $_ } }
             if ($hasKey -and $c2.cloudConsent) { $items += StItem 'ia' 'Fournisseur IA' 'ok' "Grok via xAI ($($c2.cloudModel)) : clé enregistrée, partage accepté." }
@@ -10359,12 +10396,15 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/lmstudio/models' {
                     $u = ([string]$req.QueryString['url']).TrimEnd('/'); if (-not $u) { $u = [string]$cfg.lmstudioUrl }
                     if ($u -notmatch '^http://(127\.0\.0\.1|localhost):\d{2,5}$') { Send @{ online = $false; models = @(); error = 'Adresse locale uniquement.' } 400 }
-                    else { try { AiUp $u; $t = Invoke-RestMethod -Uri ($u + '/v1/models') -TimeoutSec 4; Send @{ online = $true; models = @($t.data | ForEach-Object { [string]$_.id } | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$' } | Sort-Object -Unique) } } catch { Send @{ online = $false; models = @(); error = "LM Studio ne répond pas sur $u : démarrez son serveur local." } } }
+                    else { try { Send @{ online = $true; installed = [bool](LmExe); suggest = $(if ((AiRamGb) -ge 12) { 'google/gemma-3-4b' } else { 'google/gemma-3-1b' }); models = @(LmList $u | Select-Object -Unique) } } catch { Send @{ online = $false; installed = [bool](LmExe); models = @(); error = "LM Studio ne répond pas sur $u : démarrez son serveur local." } } }
                 }
+                '/api/lmstudio/start' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { $r = LmStart; Send $r $(if ($r.ok) { 200 } else { 400 }) } }
+                '/api/lmstudio/pull' { if ($req.HttpMethod -eq 'POST') { $in = Body; if (-not $in.confirm) { Send @{ ok = $false; error = 'Confirmation requise.' } 400; break }; $r = LmPull ([string]$in.model); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (LmPullState) } }
                 '/api/models' {
                     if ($S.TestMode -and $env:STONY_FAKE_OLLAMA -and $env:STONY_FAKE_LLM) { $ol = OllamaState; Send @{ online = [bool]$ol.online; models = @($ol.models); configuredInstalled = (@($ol.models) -contains [string]$cfg.model); provider = 'ollama'; providerKeyConfigured = $false }; break }
+                    $cfg = AiLocalPick $cfg
                     if ($cfg.provider -eq 'lmstudio') {
-                        try { AiUp $cfg.lmstudioUrl; $t = Invoke-RestMethod -Uri ($cfg.lmstudioUrl + '/v1/models') -TimeoutSec 4; $n = @($t.data | ForEach-Object { [string]$_.id }); Send @{ online = $true; models = $n; configuredInstalled = ([string]$cfg.lmModel -and $n -contains [string]$cfg.lmModel); provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
+                        try { $n = @(LmList $cfg.lmstudioUrl); Send @{ online = $true; model = [string]$cfg.lmModel; switched = [bool]$cfg.switched; models = $n; configuredInstalled = ([string]$cfg.lmModel -and $n -contains [string]$cfg.lmModel); provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
                         catch { Send @{ online = $false; models = @(); configuredInstalled = $false; provider = 'lmstudio'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)); error = 'LM Studio ne répond pas sur ' + $cfg.lmstudioUrl } }
                     }
                     elseif ($cfg.provider -eq 'xai') {
@@ -10382,7 +10422,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                             } catch { Send @{ online = $false; models = $models; configuredInstalled = $false; provider = 'xai'; providerKeyConfigured = $true; error = (XaiError $_) } }
                         }
                     } else {
-                        try { AiUp $cfg.ollamaUrl; $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $n = @($t.models | ForEach-Object { $_.name }); Send @{ online = $true; models = $n; configuredInstalled = ($n -contains $cfg.model); provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
+                        try { AiUp $cfg.ollamaUrl; $t = Invoke-RestMethod -Uri ($cfg.ollamaUrl + '/api/tags') -TimeoutSec 3; $n = @($t.models | ForEach-Object { $_.name }); Send @{ online = $true; model = [string]$cfg.model; switched = [bool]$cfg.switched; models = $n; configuredInstalled = ($n -contains $cfg.model); provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)) } }
                         catch { Send @{ online = $false; models = @(); configuredInstalled = $false; provider = 'ollama'; providerKeyConfigured = [IO.File]::Exists((ProviderKeyPath)); error = 'Ollama ne repond pas sur ' + $cfg.ollamaUrl } }
                     }
                 }
@@ -10412,8 +10452,9 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                     $prefs = AsPrefs; $lastQ = [string]$in.messages[-1].content; $allMsgs = @($in.messages)
                     # 1.3.1 : flux d'état immédiat, texte long, IA en ligne optionnelle pour les très longs textes
                     $script:ChatStreamOn = $false; $lenQ = $lastQ.Length; $ctxInfo.longText = $null
+                    $cfg = AiLocalPick $cfg; $ctxInfo.provider = [string]$cfg.provider
                     if ($prefs.longCloud -and $lenQ -gt 4000 -and $cfg.provider -notin 'xai', 'lmstudio' -and -not $in.doctor) { if ($cfg.cloudConsent -and [IO.File]::Exists((ProviderKeyPath)) -and [string]$cfg.cloudModel) { $cfg = @{} + $cfg; $cfg.provider = 'xai'; $ctxInfo.provider = 'xai'; $ctxInfo.longCloud = 'grok' } else { $ctxInfo.longCloud = 'local' } }
-                    $model = if ($ctxInfo.longCloud -eq 'grok') { [string]$cfg.cloudModel } elseif ($in.model) { [string]$in.model } elseif ($in.doctor) { Tier3Model } else { SelectedModel $cfg }
+                    $model = if ($ctxInfo.longCloud -eq 'grok') { [string]$cfg.cloudModel } elseif ($cfg.switched) { SelectedModel $cfg } elseif ($in.model) { [string]$in.model } elseif ($in.doctor) { Tier3Model } else { SelectedModel $cfg }
                     if (-not $lastQ.Trim()) { Send @{ error = 'Écrivez d''abord votre question.' } 400; break }
                     if ($cfg.provider -eq 'lmstudio' -and -not $model) { Send @{ error = 'Choisissez un modèle LM Studio dans Paramètres.' } 400; break }
                     if ($model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$') { Send @{ error = 'Nom de modèle invalide.' } 400; break }
@@ -10473,6 +10514,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                                 if (-not $key) { throw 'Clé API xAI manquante. Configurez-la dans Paramètres.' }
                             }
                             $payload = $(if ($isLm) { @{ model = $model; messages = $msgs; stream = $true; max_tokens = $maxTokens; temperature = [math]::Min(1.0, [math]::Max(0.0, $temperature)) } } else { @{ model = $model; messages = $msgs; stream = $true; max_completion_tokens = $maxTokens; temperature = [math]::Min(1.0, [math]::Max(0.0, $temperature)) } }) | ConvertTo-Json -Depth 12 -Compress
+                            if ($isLm -and (AiThinks $model)) { $payload = $payload.Substring(0, $payload.Length - 1) + ',"reasoning_effort":"none"}' }
                                             $w = [Net.HttpWebRequest]([Net.WebRequest]::Create($(if ($isLm) { $cfg.lmstudioUrl + '/v1/chat/completions' } else { 'https://api.x.ai/v1/chat/completions' })))
                                             $w.Method = 'POST'; $w.Proxy = $null; $w.ContentType = 'application/json'; $w.Accept = 'text/event-stream'; if ($key) { $w.Headers.Add('Authorization', 'Bearer ' + $key) }; $w.Timeout = 300000; $w.ReadWriteTimeout = 300000
                             $bb = [Text.Encoding]::UTF8.GetBytes($payload); $requestStream = $w.GetRequestStream(); $requestStream.Write($bb, 0, $bb.Length); $requestStream.Dispose()
