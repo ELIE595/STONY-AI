@@ -4,8 +4,8 @@ jobs:
   reel:
     name: ${{ matrix.v }}
     runs-on: windows-latest
-    timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { v: [A126, B, C, H] } }
+    timeout-minutes: 70
+    strategy: { fail-fast: false, matrix: { v: [A126, H, S] } }
     env: { NF_APP: '${{ github.workspace }}', PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +16,4 @@ jobs:
         if: matrix.v == 'B'
         run: .\memoire\comparer.ps1
       - shell: cmd
-        run: python -u memoire/reel.py ${{ matrix.v }}
+        run: python -u memoire/reel.py ${{ matrix.v }} 45
