@@ -462,7 +462,7 @@ $notifier = {
                 $tb.CreateType()
             }
             $dSet = & $mkDlg 'StonyWinProps.SetValue' ([Type[]]@([IntPtr], [IntPtr], [IntPtr])); $dOne = & $mkDlg 'StonyWinProps.One' ([Type[]]@([IntPtr]))
-            $relaunch = $(if (Test-Path -LiteralPath (Join-Path $State.Root 'StonyLauncher.exe')) { '"' + (Join-Path $State.Root 'StonyLauncher.exe') + '"' } else { '"' + (Join-Path $env:SystemRoot 'System32\wscript.exe') + '" "' + (Join-Path $State.Root 'Ouvrir-STONY-AI.vbs') + '"' })
+            $relaunch = $(if (Test-Path -LiteralPath (Join-Path $State.Root 'StonyLauncher.exe')) { '"' + (Join-Path $State.Root 'StonyLauncher.exe') + '"' } elseif (-not (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\vbscript.dll'))) { 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $State.Root 'StonyAI.ps1') + '" -Gui' } else { '"' + (Join-Path $env:SystemRoot 'System32\wscript.exe') + '" "' + (Join-Path $State.Root 'Ouvrir-STONY-AI.vbs') + '"' })
             $setAumid = {
                 param([IntPtr]$hw)
                 $store = [IntPtr]::Zero; $iid = [Guid]'886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99'

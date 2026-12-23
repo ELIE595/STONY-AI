@@ -219,10 +219,17 @@ $shell = New-Object -ComObject WScript.Shell
 $shortcutPath = Join-Path $menuDir 'STONY AI.lnk'
 $shortcut = $shell.CreateShortcut($shortcutPath)
 # Raccourcis « comme une application » : un clic ouvre l'interface STONY AI dans sa propre fenêtre, sans console PowerShell.
+# 1.25.0 : Microsoft retire peu à peu VBScript de Windows. S'il est absent, PowerShell ouvre STONY AI directement (fenêtre cachée).
+$hasVbs = Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\vbscript.dll')
+function Get-StonyLauncher([switch]$Quiet) {
+    if ($hasVbs) { return @{ exe = (Join-Path $env:SystemRoot 'System32\wscript.exe'); arg = '"' + (Join-Path $installRoot $(if ($Quiet) { 'Lancer-STONY-AI-silencieux.vbs' } else { 'Ouvrir-STONY-AI.vbs' })) + '"' } }
+    @{ exe = (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'); arg = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $installRoot 'StonyAI.ps1') + '" ' + $(if ($Quiet) { '-NoBrowser' } else { '-Gui' }) }
+}
 function New-StonyShortcut($path) {
     $sc = $shell.CreateShortcut($path)
-    $sc.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
-    $sc.Arguments = '"' + (Join-Path $installRoot 'Ouvrir-STONY-AI.vbs') + '"'
+    $ln = Get-StonyLauncher
+    $sc.TargetPath = $ln.exe
+    $sc.Arguments = $ln.arg
     $sc.WorkingDirectory = $installRoot
     $sc.IconLocation = (Join-Path $installRoot 'assets\stony-logo.ico') + ',0'
     $sc.Description = 'STONY AI : santé et assistance du PC'
@@ -242,8 +249,9 @@ if ($EnableAutoStart -or $DisableAutoStart -or -not (Test-Path -LiteralPath $sta
     if ($EnableAutoStart) {
         New-Item -ItemType Directory -Path $startupDir -Force | Out-Null
         $startup = $shell.CreateShortcut($startupShortcutPath)
-        $startup.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
-        $startup.Arguments = '"' + (Join-Path $installRoot 'Lancer-STONY-AI-silencieux.vbs') + '"'
+        $ln = Get-StonyLauncher -Quiet
+        $startup.TargetPath = $ln.exe
+        $startup.Arguments = $ln.arg
         $startup.WorkingDirectory = $installRoot
         $startup.Save()
         Write-Host 'Démarrage automatique activé.'
@@ -305,6 +313,6 @@ if (-not $NoLaunch) {
     $launch = Read-Host 'Lancer STONY AI maintenant pour son premier bilan en lecture seule ? (tapez O pour oui, N pour non ; Entrée = oui)'
     if ($launch -notmatch '^(n|non|no)$') {
         $scriptPath = Join-Path $installRoot 'StonyAI.ps1'
-        Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $installRoot 'Ouvrir-STONY-AI.vbs') + '"') -WorkingDirectory $installRoot
+        $ln = Get-StonyLauncher; Start-Process -FilePath $ln.exe -ArgumentList $ln.arg -WorkingDirectory $installRoot
     }
 }

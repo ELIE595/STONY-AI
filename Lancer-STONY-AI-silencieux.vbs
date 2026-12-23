@@ -1,4 +1,4 @@
-' STONY AI — lancement sans fenetre PowerShell visible.
+' STONY AI - lancement sans fenetre PowerShell visible.
 ' Lance le service en arriere-plan sans ouvrir le navigateur.
 ' Les mesures de demarrage sont en lecture seule; les reparations demandent une approbation.
 Set objShell = CreateObject("WScript.Shell")

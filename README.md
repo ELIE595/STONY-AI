@@ -36,6 +36,7 @@ STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et rése
 
 ## 1.25.0 — Pilote automatique, données protégées, jamais figé
 
+- **L'icône ouvre STONY AI sur tous les PC** : le petit fichier qui l'ouvre contenait une marque invisible que Windows refusait (« Caractère incorrect » ou « Invalid character »). Si Windows n'a plus VBScript, STONY AI s'ouvre autrement.
 - **Nouveau : Pilote automatique.** Une seule question au premier lancement. Ensuite STONY AI entretient le PC, range ce que vous avez accepté et montre en une phrase ce qu'il a fait cette semaine. Il vous demande une seule chose à la fois, la plus grave. Un bouton l'arrête.
 - **Données protégées** : tous les réglages s'enregistrent l'un après l'autre. Avant, des souvenirs ou des compétences ajoutés en même temps pouvaient s'effacer.
 - **Jamais figé** : l'IA a ses propres fils. Une IA lente ne bloque plus le reste, et l'arrêt d'urgence répond tout de suite ; il coupe aussi les questions en attente.

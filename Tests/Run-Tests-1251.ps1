@@ -164,6 +164,7 @@ T 'OMEGA : les 11 nouvelles fiches existent en 5 langues, outils connus' '11' { 
 
 T 'OMEGA : test de vitesse limité à 12 s (il échouait toujours sous 4 Mbit/s)' 'durée limitée' { $k = $srvTxt.Contains('$sw.Elapsed.TotalSeconds -lt 12 -and -not $S.Panic') -and -not $srvTxt.Contains('GetByteArrayAsync($base + $bytes)'); @{ ok = $k; actual = "$k" } }
 
+T 'Icône : les lanceurs .vbs sont en ASCII sans BOM (sinon Windows les refuse)' '2 fichiers propres' { $bad = @(foreach ($f in 'Ouvrir-STONY-AI.vbs', 'Lancer-STONY-AI-silencieux.vbs') { if (@([IO.File]::ReadAllBytes((Join-Path $root $f)) | Where-Object { $_ -gt 127 }).Count) { $f } }); @{ ok = ($bad.Count -eq 0); actual = "refusés : $($bad -join ', ')" } }
 # --- NF-006, NF-022, moteur ---
 T 'NF-006 : l''écran annonce un moteur arrêté et vérifie l''arrêt d''urgence' 'bandeau + confirmation' { $k = $ui.Contains('id="dead"') -and $ui.Contains("fetchT('/api/panic/now'") -and $ui.Contains('function enginePing') -and $ui.Contains('function aiRetryBtn'); @{ ok = $k; actual = "$k" } }
 T 'NF-022 : « Ox80070643 » lu à l''écran est corrigé en « 0x80070643 »' '0x' { $k = 'Erreur Ox80070643' -replace '[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'; @{ ok = ($k -eq 'Erreur 0x80070643' -and $srvTxt.Contains("'[oO](?=[xX][0-9A-Fa-f]{8}(?![0-9A-Fa-f]))', '0'")); actual = $k } }
