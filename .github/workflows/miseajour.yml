@@ -1,0 +1,13 @@
+name: OMEGA — mise à jour 1.24.1 vers 1.25.0
+on: { push: { branches: [tests-windows], paths: ['miseajour/**'] } }
+jobs:
+  maj:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: neuf }
+      - uses: actions/checkout@v4
+        with: { path: vieux, ref: 556da002e508a2d9bf92cabe357fd102ad34175b }
+      - shell: powershell
+        run: .\neuf\miseajour\miseajour.ps1 -Vieux "$env:GITHUB_WORKSPACE\vieux" -Neuf "$env:GITHUB_WORKSPACE\neuf"
