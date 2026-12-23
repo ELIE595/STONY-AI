@@ -7670,7 +7670,7 @@ $handler = {
     function ReliefBack($r, [string]$why, [string]$only = '') {
         if (-not $r.active) { return 0 }
         $left = @(); $n = 0
-        foreach ($g in @($r.active.lowered | Where-Object { $_ })) { if ($only -and $g.name -ne $only) { $left += $g; continue }; $n++; ReliefMem $g.procs 5; foreach ($x in @($g.procs)) { [void](PrioSwap $x 'BelowNormal' 'Normal') } }
+        foreach ($g in @($r.active.lowered | Where-Object { $_ })) { if ($only -and $g.name -ne $only) { $left += $g; continue }; $n++; ReliefMem $g.procs 5; if ($g.mem) { continue }; foreach ($x in @($g.procs)) { [void](PrioSwap $x 'BelowNormal' 'Normal') } }
         if ($only) { $r.active.lowered = $left } else { $r.active = $null; if ($n) { ReliefNote $r 'retour' "$n programme(s) remis comme avant ($why)." } }
         $n
     }
@@ -7721,7 +7721,9 @@ $handler = {
                 $already = @($r.active.lowered | Where-Object { $_ } | ForEach-Object { $_.name })
                 $ok = { param($n) $l = ([string]$n).ToLowerInvariant(); $l -notin $AppsProtected -and $l -notin $ReliefKeep -and $l -notin $HogSkip -and $n -ne $fg -and $n -notin $already }
                 $pick = @($top | Where-Object { (& $ok $_.name) -and (('cpu' -in $hot -and $_.pct -ge 8) -or ('ram' -in $hot -and $_.mb -ge 200)) } | Sort-Object { $_.pct * 20 + $_.mb } -Descending | Select-Object -First 6)
-                foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r } else { $low += $q.name } }
+                foreach ($q in $pick) { $dn = @(PrioApply $q.name 'BelowNormal'); if ($dn.Count) { if ('ram' -in $hot) { ReliefMem $dn 2 }; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $dn })); $done += $q.name; ReliefSave $r }
+                    elseif ('ram' -in $hot -and $S.Native -and -not (FixFake 'RELIEF')) { $mp = @(PrioProcs $q.name); if ($mp.Count) { ReliefMem $mp 2; $r.active.lowered = @(@($r.active.lowered | Where-Object { $_ }) + @(@{ name = $q.name; procs = $mp; mem = $true })); $done += $q.name; ReliefSave $r } }   # 1.28.0 : déjà après les autres pour le processeur, sa mémoire passe aussi après
+                    else { $low += $q.name } }
                 $dirty = $true
                 # Programmes que l'utilisateur a demandé de fermer tout seul quand la mémoire est pleine.
                 $shut = @(); if ('ram' -in $hot -and -not $early -and $r.trusted.Count -and -not (Policy).flags.BlockAutoClose) { foreach ($it in @((AppsList).items | Where-Object { $_.name -in $r.trusted -and -not $_.protected -and $_.responding -and $_.name -ne $fg })) { try { $m = AppsRun @{ pid = $it.id; name = $it.name; mode = 'close' }; if ($m.verified) { $shut += $it.name } } catch { StonySoft 'ReliefTick/fermer' $_ } } }

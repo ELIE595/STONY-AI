@@ -41,3 +41,4 @@ $pr = Start-Process $ps -Credential $cred -LoadUserProfile -WorkingDirectory $d 
 for ($i = 0; $i -lt 420; $i++) { Start-Sleep 1; if ((Test-Path "$d\sortie.txt") -and (Get-Content "$d\sortie.txt" -Raw -Encoding UTF8) -match 'FIN\s*$') { break } }
 if (Test-Path "$d\sortie.txt") { Get-Content "$d\sortie.txt" -Encoding UTF8 | ForEach-Object { M $_ } } else { M "aucune sortie, code=$($pr.ExitCode)" }
 Remove-Item $k -Recurse -Force; Remove-LocalUser $u
+# finale

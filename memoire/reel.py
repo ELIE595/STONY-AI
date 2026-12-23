@@ -23,3 +23,4 @@ e=subprocess.Popen([edge,'--app=http://127.0.0.1:%d/#t=%s'%(s.port,s.tok),'--use
 for k in range(int(sys.argv[2]) if len(sys.argv)>2 else 13):
     time.sleep(60); print('REEL',v,'%2d min'%(k+1),subprocess.run(['powershell','-NoProfile','-Command','$p=Get-Process -Id %d;"prive=$([int]($p.PrivateMemorySize64/1MB)) occupe=$([int]($p.WorkingSet64/1MB)) fils=$($p.Threads.Count) handles=$($p.HandleCount) cpu=$([math]::Round($p.CPU,1))"'%s.p.pid],capture_output=True,text=True).stdout.strip(),flush=True)
 t=time.time(); s.req('GET','/api/repairs'); print('REEL',v,'réveil %.0f ms'%((time.time()-t)*1000)); print('REEL',v,'journal',open(env['STONY_MEMLOG']).read()); s.kill(True)
+# 1.28.0

@@ -70,3 +70,4 @@ for f in ('errors.log','soft-errors.log'):
 print('SEC alertes',open(s.sd+'/alerts.jsonl',encoding='utf-8-sig').read()[-1500:] if os.path.exists(s.sd+'/alerts.jsonl') else 'aucune'); s.kill(True)
 # Wed Dec 23 12:15:01 EAT 2026
 # 1.27.0
+# 1.28.0 finale

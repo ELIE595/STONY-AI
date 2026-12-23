@@ -121,7 +121,7 @@ T 'Journal : téléchargement, choix et test notés' 'audit' { $au = [string](Ap
 # 5. Anglais, paquet et version
 T 'Anglais : conseil traduit côté service' 'why en anglais' { $e = (Api 'GET' '/api/ai/advisor?lang=en&fakeRam=4' $null).json; @{ ok = ([string]$e.why -match 'knowledge base' -and [string]$e.why -notmatch 'mémoire'); actual = [string]$e.why } }
 T 'Anglais : messages du service et de la carte traduits' 'dictionnaires' { @{ ok = ($html.Contains('"Modèle hors de la liste proposée par STONY AI.":"Model outside the list offered by STONY AI."') -and $html.Contains(':"Choose this PC') ); actual = 'contrôle' } }
-T 'Installation et paquet Store : la base de connaissances est incluse' 'kb copié' { $bm = [IO.File]::ReadAllText((Join-Path $root 'Store\Build-MSIX.ps1')); $ins = [IO.File]::ReadAllText((Join-Path $root 'Install-STONY-AI.ps1')); @{ ok = ($bm -match "'(docs|assets)', 'kb'(, 'Catalog')?\)" -and $ins -match "'ui','kb'(,'Catalog')?\)" -and $ins.Contains('kb\windows-kb.json')); actual = 'contrôle' } }
+T 'Installation et paquet Store : la base de connaissances est incluse' 'kb copié' { $bm = [IO.File]::ReadAllText((Join-Path $root 'Store\Build-MSIX.ps1')); $ins = [IO.File]::ReadAllText((Join-Path $root 'Install-STONY-AI.ps1')); @{ ok = ($bm -match "'(docs|assets)', 'kb'(, 'Catalog')?\)" -and $ins -match "'ui','kb'(,'Catalog')?(,'integrite\.json')?\)" -and $ins.Contains('kb\windows-kb.json')); actual = 'contrôle' } }
 T 'Version 1.2.0 ou plus récente annoncée par le service' '>= 1.2.0' { $r = (Api 'GET' '/api/health' $null).json; @{ ok = ([version]$r.version -ge [version]'1.2.0'); actual = "version=$($r.version)" } }
 
 Api 'GET' '/api/quit' $null | Out-Null; Start-Sleep -Seconds 1; try { $srv.Kill() } catch {}

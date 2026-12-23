@@ -13,7 +13,7 @@ r=s.req('POST','/api/settings','{}',tok=False,h={'Origin':'https://evil.com','Co
 r=s.req('OPTIONS','/api/settings',tok=False,h={'Origin':'https://evil.com','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'x-stony-token'}); cors=[k for k in r[2] if k.lower().startswith('access-control')]; ck('SEC-021',D,'Préflight CORS : aucune autorisation donnée à un autre site',not cors,'aucun en-tête CORS',f'{r[0]} {cors}','P0')
 r=s.req('GET','/api/health',h={'Origin':'https://evil.com'}); ck('SEC-022',D,'Origin étrangère AVEC bon jeton (défense en profondeur)',r[0]==403,'403',f'{r[0]} (le jeton seul protège ; Origin non vérifiée)','P4')
 H=s.req('GET','/',tok=False)[2]; need=['Content-Security-Policy','X-Frame-Options','X-Content-Type-Options','Referrer-Policy']; ck('SEC-023',D,'En-têtes de protection de la page',all(k in H for k in need),need,[k for k in need if k not in H] or 'tous présents')
-note('SEC-024',D,"CSP : 'unsafe-inline' autorisé pour les scripts",'FAIL','scripts sans unsafe-inline',"script-src 'self' 'unsafe-inline' : une injection de texte non échappé pourrait s'exécuter",'P3')
+_c={k.lower():v for k,v in H.items()}['content-security-policy'].split('script-src')[1].split(';')[0]; ck('SEC-024',D,"CSP : seuls les scripts livrés s'exécutent (empreintes, ni unsafe-inline ni unsafe-eval)",'unsafe-inline' not in _c and 'unsafe-eval' not in _c and 'sha256-' in _c,'empreintes seulement',_c[:120],'P3')
 trav=['/../StonyAI.ps1','/..%2f..%2fetc/passwd','/%2e%2e/StonyAI.ps1','/assets/../StonyAI.ps1','/ui/../../etc/passwd','/logo.png/../../StonyAI.ps1','/StonyAI.ps1','/session.token','/assets/stony-logo.ico','/....//StonyAI.ps1']
 bad=[]
 for t in trav:

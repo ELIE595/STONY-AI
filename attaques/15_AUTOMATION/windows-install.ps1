@@ -23,3 +23,4 @@ Say 'APRES' "programme=$(Test-Path $inst) données=$(Test-Path $data) menu=$(@(G
 # 1.27.0
 # usage prolongé, version finale
 # 1.27.0 finale
+# 1.28.0 finale
