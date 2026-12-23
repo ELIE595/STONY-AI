@@ -10043,7 +10043,7 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
     }
     function WriteOfficeFile([string]$path, [string]$extension, [string]$content) {
         if ($content.Length -gt 200000) { throw 'Contenu limite a 200 Ko.' }
-        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem -ErrorAction Stop
         $temp = $path + '.stony-tmp-' + [guid]::NewGuid().ToString('N')
         $zip = [IO.Compression.ZipFile]::Open($temp, [IO.Compression.ZipArchiveMode]::Create)
         try {

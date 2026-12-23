@@ -9,5 +9,6 @@ jobs:
       - shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($i in 1..6) { foreach ($t in '340', '341') { $o = powershell -NoProfile -ExecutionPolicy Bypass -File ".\Tests\Run-Tests-$t.ps1" 2>&1 | Out-String -Width 400; $j = [IO.File]::ReadAllText("$PWD\Tests\resultats-$t.json") | ConvertFrom-Json; $k = @($j | ForEach-Object { $_ } | Where-Object { $_.statut -ne 'reussi' }); Write-Host "MINI $t essai $i echecs=$($k.Count)"; $k | ForEach-Object { Write-Host "MINI    $($_.test) | $($_.reel)" } } }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\Tests\Verifier-Types.ps1
+          foreach ($i in 1..2) { foreach ($t in '340', '341') { $o = powershell -NoProfile -ExecutionPolicy Bypass -File ".\Tests\Run-Tests-$t.ps1" 2>&1 | Out-String -Width 400; $j = [IO.File]::ReadAllText("$PWD\Tests\resultats-$t.json") | ConvertFrom-Json; $k = @($j | ForEach-Object { $_ } | Where-Object { $_.statut -ne 'reussi' }); Write-Host "MINI $t essai $i echecs=$($k.Count)"; $k | ForEach-Object { Write-Host "MINI    $($_.test) | $($_.reel)" } } }
           exit 0
