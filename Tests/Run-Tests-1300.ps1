@@ -43,7 +43,7 @@ function T([string]$name, [string]$expect, [scriptblock]$act) {
 }
 function Remplit([string]$dir, [int]$n, [string]$ext = '.tmp', [int]$days = 40, [int]$len = 1) {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null; $w = [DateTime]::Now.AddDays(-$days); $b = New-Object byte[] $len
-    for ($i = 0; $i -lt $n; $i++) { $f = [IO.Path]::Combine($dir, "f$i$ext"); [IO.File]::WriteAllBytes($f, $b); [IO.File]::SetLastWriteTime($f, $w) }
+    for ($i = 0; $i -lt $n; $i++) { $f = [IO.Path]::Combine($dir, "f$i$ext"); [IO.File]::WriteAllBytes($f, $b); [IO.File]::SetCreationTime($f, $w); [IO.File]::SetLastWriteTime($f, $w) }
 }
 function Compte([string]$dir) { if (-not [IO.Directory]::Exists($dir)) { return 0 }; $n = 0; foreach ($x in [IO.Directory]::EnumerateFiles($dir)) { $z = [IO.Path]::GetFileName($x); if ($z -cmatch '^f\d+\.|^\$') { $n++ } }; $n }   # seulement les fichiers créés par ce test
 function Arret([bool]$on) { if ($on) { Api 'POST' '/api/panic/now' @{} } else { Api 'POST' '/api/panic' @{ on = $false } } }
@@ -51,10 +51,10 @@ function Arret([bool]$on) { if ($on) { Api 'POST' '/api/panic/now' @{} } else { 
 function Coupe([string]$dir, [string]$route, $body, [bool]$monte = $false) {
     $n0 = Compte $dir; $j0 = Envoi 'POST' $route $body; $sw = [Diagnostics.Stopwatch]::StartNew(); $n = $n0
     while ($sw.Elapsed.TotalSeconds -lt 90 -and -not $j0.IsCompleted) { $n = Compte $dir; if ([math]::Abs($n0 - $n) -ge 15) { break }; [Threading.Thread]::Sleep(5) }
-    $s2 = [Diagnostics.Stopwatch]::StartNew(); $a = Arret $true; $ms = [int]$s2.Elapsed.TotalMilliseconds; $n1 = Compte $dir; $done = $j0.IsCompleted; $r = Recu $j0; $n2 = Compte $dir; Start-Sleep -Milliseconds 1500; $n3 = Compte $dir
+    $done = $j0.IsCompleted; $s2 = [Diagnostics.Stopwatch]::StartNew(); $a = Arret $true; $ms = [int]$s2.Elapsed.TotalMilliseconds; $n1 = Compte $dir; $r = Recu $j0; $n2 = Compte $dir; Start-Sleep -Milliseconds 1500; $n3 = Compte $dir
     [void](Arret $false)
     $reste = $(if ($monte) { 1 } else { $n3 })
-    @{ ok = ($a.json.panic -and -not $done -and [math]::Abs($n0 - $n3) -ge 1 -and $reste -gt 0 -and [math]::Abs($n1 - $n3) -le 40 -and $n2 -eq $n3 -and $(if ($monte) { $n3 -lt $script:Cible } else { $true })); actual = "avant=$n0, à l'appui=$n, à la réponse ($ms ms)=$n1, à la fin=$n3$(if ($done) { ', NON CONCLUANT : tâche déjà finie' }) ; code $($r.code)$(if ($r.code -ne 200) { ' ' + $r.text.Substring(0, [math]::Min(160, $r.text.Length)) })" }
+    @{ ok = ($a.json.panic -and -not $done -and [math]::Abs($n0 - $n3) -ge 1 -and $reste -gt 0 -and [math]::Abs($n1 - $n3) -le 40 -and $n2 -eq $n3 -and $(if ($monte) { $n3 -lt $script:Cible } else { $true })); actual = "avant=$n0, à l'appui=$n, à la réponse ($ms ms)=$n1, à la fin=$n3$(if ($done) { ', NON CONCLUANT : tâche finie avant l'arrêt' }) ; code $($r.code)$(if ($r.code -ne 200) { ' ' + $r.text.Substring(0, [math]::Min(160, $r.text.Length)) })" }
 }
 function Plan([string]$t) { (Api 'POST' '/api/mission/plan' @{ task = $t }).json }
 $CT = 'nettoie les fichiers temporaires'
@@ -142,7 +142,7 @@ Falsifie 'journal réécrit en entier avec des empreintes recalculées' {
     [IO.File]::WriteAllText($J, ($o -join $crlf) + $crlf) }
 Falsifie 'ligne ajoutée à la main' { [IO.File]::AppendAllText($J, '{"at":"2026-01-01","action":"Faux","status":"ok","detail":""}' + $crlf) }
 T 'A5 fin effacée pendant que STONY AI est fermé' 'détecté après le démarrage, et la rupture reste visible' { Tue; [IO.File]::WriteAllText($J, (@($lg[0..($lg.Count - 6)]) -join $crlf) + $crlf); Demarre; $v = Verif; $r = @([IO.File]::ReadAllLines($J) | Where-Object { $_ -match 'Rupture détectée' }).Count; @{ ok = (-not $v.ok -and $r -ge 1); actual = "ok=$($v.ok), lignes « Rupture détectée »=$r ; $($v.line) $($v.note)" } }
-Tue; [IO.File]::WriteAllBytes($J, $bon); foreach ($x in 'journal.sceau') { [IO.File]::Delete((Join-Path $sd $x)) }; Demarre; [void](Api 'POST' '/api/privacy/purge' @{ confirm = $true; confirmation = 'SUPPRIMER' })
+Tue; [IO.File]::WriteAllBytes($J, $bon); [IO.File]::Delete((Join-Path $sd 'journal.sceau')); Demarre; [void](Api 'POST' '/api/privacy/purge' @{ confirm = $true; confirmation = 'SUPPRIMER' })
 for ($i = 0; $i -lt 5; $i++) { [void](Api 'POST' '/api/memory' @{ text = "après remise à zéro $i" }) }
 T 'A5 écriture coupée par une panne' 'réparée et dite, sans fausse alarme' { $v0 = Verif; Tue; [IO.File]::AppendAllText($J, '{"at":"2026-12-25T10:00:00","action":"Mémoire","sta'); Demarre; $v = Verif; [void](Api 'POST' '/api/memory' @{ text = 'après la panne' }); $v2 = Verif; $c = Test-Path -LiteralPath (Join-Path $sd 'journal-coupures.jsonl'); @{ ok = ($v.ok -and $v2.ok -and $c -and [int]$v2.cuts -ge 1); actual = "avant=$($v0.ok) ; ensuite=$($v.ok) ; après une action=$($v2.ok) ; coupures=$($v2.cuts), morceau gardé=$c $($v2.line) $($v.line)" } }
 T 'A5 dernière ligne déjà enregistrée, puis tronquée à la main' 'détecté' { $b = [IO.File]::ReadAllBytes($J); $s = New-Object byte[] ($b.Length - 45); [Array]::Copy($b, $s, $s.Length); [IO.File]::WriteAllBytes($J, $s); $v = Verif; [IO.File]::WriteAllBytes($J, $b); @{ ok = (-not $v.ok); actual = "ok=$($v.ok) ; $($v.line) $($v.note)" } }

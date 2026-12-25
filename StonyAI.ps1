@@ -3048,8 +3048,8 @@ $handler = {
     }
     function AfRunGet { if ($S.TestMode -and $env:STONY_FAKE_RUNFILE) { $j = Get-Content -LiteralPath $env:STONY_FAKE_RUNFILE -Raw | ConvertFrom-Json; $o = @(); foreach ($pp in $j.run.PSObject.Properties) { $o += @{ name = $pp.Name; command = [string]$pp.Value; sig = $(if ($j.signed.($pp.Name)) { [string]$j.signed.($pp.Name) } else { 'NotSigned' }); publisher = $null } }; return $o }; @(RegList $RunKey | ForEach-Object { @{ name = $_.name; command = $_.command; sig = [string]$_.sigStatus; publisher = $_.publisher } }) }
     function AfRunMove([string]$name, [bool]$disable) {
-        Barriere "Démarrage de Windows : $(if ($disable) { 'désactiver' } else { 'remettre' }) « $name »"
         if (PkgRegBlocked 'startup') { return $false }   # 1.20.0 : copie privée du paquet, sans effet réel
+        if ($function:Barriere) { Barriere "Démarrage de Windows : $(if ($disable) { 'désactiver' } else { 'remettre' }) « $name »" }
         if ($S.TestMode -and $env:STONY_FAKE_RUNFILE) { $j = Get-Content -LiteralPath $env:STONY_FAKE_RUNFILE -Raw | ConvertFrom-Json; $from = $(if ($disable) { 'run' } else { 'off' }); $to = $(if ($disable) { 'off' } else { 'run' }); $v = $j.$from.$name; if ($null -eq $v) { return $false }; if (-not $j.$to) { $j | Add-Member -NotePropertyName $to -NotePropertyValue ([pscustomobject]@{}) -Force }; $j.$to | Add-Member -NotePropertyName $name -NotePropertyValue $v -Force; $j.$from.PSObject.Properties.Remove($name); [IO.File]::WriteAllText($env:STONY_FAKE_RUNFILE, ($j | ConvertTo-Json -Depth 5)); return $true }
         $src = $(if ($disable) { $RunKey } else { $OffKey }); $dst = $(if ($disable) { $OffKey } else { $RunKey })
         $v = (Get-Item $src -ErrorAction Stop).GetValue($name); if ($null -eq $v) { return $false }
