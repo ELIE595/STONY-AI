@@ -8074,7 +8074,7 @@ $handler = {
             if ($env:SystemRoot) { $w = PlaceWalk (Join-Path ([string]$env:SystemRoot) 'SoftwareDistribution\Download') 6; $bytes += $w.bytes; if ($w.bytes -ge 100MB) { $it += StoreItem 'show' 'see' 'Restes de mises à jour de Windows' '' $w.bytes 'Réparation avec votre accord. Windows demande votre autorisation.' @{ repair = 'cleanup_updates' } } }
         } else {
             $roots = @(StoreRoots $key); $others = @(foreach ($k in 'downloads', 'documents', 'desktop', 'pictures', 'videos', 'music') { if ($k -ne $key) { StoreRoots $k } })
-            $w = StoreWalk $roots $maxSec $others; $bytes = $w.bytes; $partial = $w.partial
+            $w = StoreWalk $roots $(if ($key -eq 'apps') { 80 } else { $maxSec }) $others; $bytes = $w.bytes; $partial = $w.partial
             if ($key -eq 'apps') {
                 foreach ($t in @($w.tops.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8)) { if ($t.Value -ge 200MB) { $it += StoreItem 'show' 'keep' (Split-Path $t.Key -Leaf) $t.Key $t.Value 'Programme installé. Pour l''enlever, passez par la liste des applications de Windows.' @{ apps = $true } } }
                 try { foreach ($u in @(@((UnusedApps 90).items) | Where-Object { $_.seen -and [double]$_.mb -ge 200 } | Select-Object -First 6)) { $it += StoreItem 'show' 'see' ([string]$u.name) '' ([double]$u.mb * 1MB) "Pas ouvert depuis $($u.lastDays) jours. Désinstallez-le s'il ne sert plus." @{ apps = $true } } } catch { Oops 'StoreScan/apps' $_ }

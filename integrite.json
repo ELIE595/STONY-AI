@@ -9,7 +9,7 @@
 "Lancer-STONY-AI-silencieux.vbs": "ed10fa908d65e6907b7f006b2b4abdf49cba65060bd1f2c867a201946a1d8e9e",
 "Ouvrir-STONY-AI.vbs": "c2a068507f905030856e54bb844bed2bf5df4ac693a1d197f92c9db685e166b6",
 "Start-StonyAI.cmd": "40eccf1dddae9a919960367f0abe79bcae944e87158a0d2a422f3075c570abaf",
-"StonyAI.ps1": "72a006ff16817c79c5d0f4c5f24029e07dadb103be73e0f8b4a79d632ac40e49",
+"StonyAI.ps1": "27b7dce327759b54d89a2e79cc54228afe1fceea162c9135f17a4b2eb9efeb31",
 "StonyRepair.ps1": "0f22f65f48d87c60f606923a608739cc32743410c75f750ae68e350fdd5fd932",
 "Uninstall-STONY-AI.ps1": "caa06c8f9440e794b17f941fd3611c7f889eeb41c981cdbef826ebaa4cb3a7fa",
 "assets/guide.mp4": "89b4de3e6ec449bebb4229938826cbde9754f95866d727c3c1cf26d54b673fd9",
@@ -28,6 +28,6 @@
 "kb/outils-libelles.json": "4dd039e07b4694beca9e26cfdbb737b50b069994f8abc11b5b4ccdf1429e34bb",
 "kb/reponses-sures.json": "67be5df6795187a925de3a759ff12f73a86d89dcdd784f04b590368aa7752424",
 "kb/windows-kb.json": "8001a4c50d86367f089353844f5f269320b032cb013d4f28833d5c1f2deca294",
-"ui/index.html": "efc8b1db074c95c69d57edb36be2c4ab677176e86eae9efc8db5bb8354fa6fc8"
+"ui/index.html": "eec99707f4b269e3d4a03b5d653f775438fb781f39d5e1574ceb1221031bd393"
 }
 }
