@@ -22,7 +22,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     exit 2
 }
 trap { $detail = 'ERREUR : ' + $_.Exception.Message + ' (ligne ' + $_.InvocationInfo.ScriptLineNumber + ')'; Write-Host $detail -ForegroundColor Red; if ($Data) { try { Add-Content -LiteralPath (Join-Path $Data 'startup-error.log') -Value ((Get-Date).ToString('o') + ' ' + $detail) -Encoding UTF8 } catch { if ($function:StonySoft) { StonySoft 'main#1' $_ } } }; if ($Gui) { try { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show("STONY AI n'a pas pu démarrer.`n`n$detail`n`nDétail enregistré dans $(Join-Path $Data 'startup-error.log')", 'STONY AI', 'OK', 'Error') } catch { if ($function:StonySoft) { StonySoft 'main#2' $_ } } } elseif (-not $NoBrowser) { Read-Host 'Appuyez sur Entree pour fermer' }; exit 1 }
-$AppVersion = '1.28.0'   # 1.28.0 : programme coupable nommé, gros travail, démarrage allégé, bilan 7 jours, volet entreprise ; 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé (historique complet : README, « Nouveautés »).
+$AppVersion = '1.29.0'   # 1.29.0 : stockage intelligent (jugement vérifié, un seul accord, apprentissage des choix, prévision) ; 1.28.0 : programme coupable nommé, gros travail, démarrage allégé, bilan 7 jours, volet entreprise ; 1.27.0 : STONY AI plus léger en mémoire, plan « 20 Go libres » pour un disque plein ; 1.26.0 : Secours automatique (PC saturé : STONY AI agit tout de suite au lieu de seulement prévenir ; blocages vus et notés), LM Studio renforcé (historique complet : README, « Nouveautés »).
 # 1.6.0 : adresse du serveur STONY. Vide tant que le serveur n'est pas en service : rien n'est envoyé, même avec l'accord de l'utilisateur.
 $StonyServerUrl = ''
 $StonyReleaseKey = ''   # 1.8.0 : clé PUBLIQUE de publication de l'éditeur (64 octets X||Y en base64). Vide = mises à jour en ligne désactivées.
@@ -1391,6 +1391,7 @@ $handler = {
     function MaintLog($m, [string]$kind, [string]$text, [double]$mb = 0, [int]$files = 0) {
         $m.log = @(@(@{ at = (Get-Date).ToString('o'); kind = $kind; text = $text; mb = $mb; files = $files }) + @($m.log) | Select-Object -First 200)
         Audit 'Entretien automatique' $kind $text
+        if ($mb -lt 50 -and -not $files -and $kind -ne 'Réseau') { return }   # 1.29.0 : un petit nettoyage est noté dans le journal, il ne dérange plus personne
         try { $S.AlertIn.Enqueue([pscustomobject]@{ id = 'maint-' + $kind; title = "STONY AI a fait l'entretien"; detail = $text; action = 'overview' }) } catch { if ($function:StonySoft) { StonySoft 'MaintLog#1' $_ } }
     }
     function DownloadsDir {
@@ -1607,7 +1608,7 @@ $handler = {
             try {
             if ($m.installers -and ($force -or (MaintHoursSince $m.lastInstallers) -ge 24)) {
                 $m.lastInstallers = (Get-Date).ToString('o'); $r = InstallerRecycle @(InstallerScan 60 | ForEach-Object { $_.path }) $true
-                if ($r.n) { $m.freedMb = [math]::Round([double]$m.freedMb + $r.mb, 1); $txt = "$($r.n) vieil(s) installateur(s) des Téléchargements mis à la corbeille, $(FrMb $r.mb) Mo (récupérables)."; MaintLog $m 'Installateurs' $txt $r.mb; $done += $txt }
+                if ($r.n) { $txt = "$($r.n) vieil(s) installateur(s) des Téléchargements mis à la corbeille, $(FrMb $r.mb) Mo (récupérables)."; MaintLog $m 'Installateurs' $txt $r.mb; $done += $txt }
             }
             } catch { Oops 'MaintTick/Vieux' $_ }
             # 5 ter. Bureau (option) : fichiers posés sur le Bureau depuis plus de 7 jours rangés par type, une fois par semaine. Annulable.
@@ -3234,6 +3235,8 @@ $handler = {
         if ($a.on.sysfiles -and (& $since 'sysNag') -ge 168 -and (AfDue 'sysfiles' 60 $force)) { try { $v = AfFake 'CRASHCOUNT'; $n = $(if ($null -ne $v) { [int]$v } else { $c = CrashSignals 7; [int]$c.kernelPower + [int]$c.bugcheck }); if ($n -ge 2) { $st.sysNag = $now.ToString('o'); [void](AfLog $a 'sysfiles' "$n plantage(s) ou arrêt(s) brutal(aux) en 7 jours. Réparation conseillée : « Réparer les fichiers de Windows » (de préférence le soir, elle peut durer 30 minutes)." 'warn' $null $true 'system_files') } } catch { if ($function:StonySoft) { StonySoft 'AfTick#15' $_ } } }
         # 16. Erreurs du système de fichiers signalées par Windows (Ntfs 55 et 98) : proposer « Vérifier le disque ».
         if ($a.on.ntfs -and (& $since 'ntfsNag') -ge 72 -and (AfDue 'ntfs' 60 $force)) { try { $v = AfFake 'NTFSERR'; $n = $(if ($null -ne $v) { [int]$v } else { AfEvCount 'Ntfs' @(55, 98) 7 }); if ($n -ge 1) { $st.ntfsNag = $now.ToString('o'); [void](AfLog $a 'ntfs' "Windows a signalé $n erreur(s) sur le disque cette semaine. Faites une sauvegarde, puis : « Vérifier le disque »." 'warn' $null $true 'disk_check') } } catch { if ($function:StonySoft) { StonySoft 'AfTick#16' $_ } } }
+        # 16 bis. 1.29.0 : moins de 10 % libres, ou disque plein dans la semaine à ce rythme : STONY AI cherche lui-même l'inutile (deux fois par jour au plus).
+        if ($a.on.lowdisk -and (& $since 'smartNag') -ge 12 -and (AfDue 'smartdisk' 10 $force)) { try { $v = AfFake 'SYSFREEPCT'; $fp = $(if ($null -ne $v) { [double]$v } else { $f0 = BoostFree; if ($f0.total) { 100 * [double]$f0.free / [double]$f0.total } else { 100 } }); $dy = $(if ($fp -ge 10 -and $fp -lt 25) { StoreForecast (100 - $fp) }); if ($fp -lt 10 -or ($null -ne $dy -and $dy -le 7)) { $st.smartNag = $now.ToString('o'); $tx = StoreWatch $fp; if ($tx) { $st.lowNag = $now.ToString('o'); Audit 'Stockage intelligent' 'Disque presque plein' $tx; $S.AlertIn.Enqueue([pscustomobject]@{ id = 'smart-space'; title = 'STONY AI : faire de la place'; detail = $tx; action = 'large-files' }) } } } catch { Oops 'AfTick/stockage' $_ } }
         # 17. Disque système à moins de 5 % libres malgré l'entretien : proposer de libérer l'espace des mises à jour.
         if ($a.on.lowdisk -and (& $since 'lowNag') -ge 24 -and (AfDue 'lowdisk' 10 $force)) { try { $v = AfFake 'SYSFREEPCT'; $pct = $(if ($null -ne $v) { [double]$v } else { $di = [IO.DriveInfo]::new($env:SystemDrive); 100 * $di.AvailableFreeSpace / $di.TotalSize }); if ($pct -lt 5) { $st.lowNag = $now.ToString('o'); [void](AfLog $a 'lowdisk' "Le disque système n'a plus que $(([math]::Round($pct, 1)).ToString('0.#', [Globalization.CultureInfo]::GetCultureInfo('fr-FR'))) % de place libre. Réparation proposée : « Libérer l'espace des mises à jour »." 'warn' $null $true 'cleanup_updates') } } catch { if ($function:StonySoft) { StonySoft 'AfTick#17' $_ } } }
         # 18. Fichier d'échange réglé à la main sous 1 Go : proposer la gestion automatique (une fois par mois).
@@ -7942,6 +7945,255 @@ $handler = {
         @{ ok = $true; before = $before.free; after = $after.free; gain = $gain; results = @($res); summary = $txt }
     }
 
+    # 1.29.0 : « Stockage intelligent ». Même principe que Paramètres > Stockage de Windows (une barre, des catégories, le détail au clic),
+    # mais STONY AI juge chaque gros élément à la place de l'utilisateur et supprime lui-même après UN accord. Un élément n'est dit « inutile »
+    # que si une preuve a été vérifiée sur ce PC (logiciel déjà installé, copie identique, archive déjà ouverte, copie de travail recréée toute seule).
+    # Tout le reste est montré, jamais coché d'avance. Chaque élément est revérifié juste avant d'être enlevé.
+    # Apprentissage, sur ce PC seulement (storage.json) : ce que l'utilisateur garde n'est plus proposé, ce qu'il accepte souvent est coché d'avance,
+    # et les tailles notées chaque jour montrent ce qui grossit. Le code, lui, ne se modifie jamais tout seul.
+    $StoreF = Join-Path $S.Data 'storage.json'
+    $StoreCats = [ordered]@{ apps = 'Applications installées'; temp = 'Fichiers temporaires'; downloads = 'Téléchargements'; documents = 'Documents'; desktop = 'Bureau'; pictures = 'Images'; videos = 'Vidéos'; music = 'Musique'; work = 'Copies de travail et modèles d''IA'; bin = 'Corbeille'; windows = 'Fichiers de Windows' }
+    $StoreGone = 'installer', 'dup', 'zipdone'   # enlevés pour de bon ; les autres fichiers personnels passent par la Corbeille
+    function StoreMem {
+        $m = @{ auto = $false; keep = @(); yes = @{}; no = @{}; snaps = @(); freed = [double]0; runs = 0 }
+        try { if (StHas $StoreF) { $j = (StRead $StoreF) | ConvertFrom-Json; $m.auto = [bool]$j.auto; $m.keep = @($j.keep | Where-Object { $_ -and $_.k }); $m.snaps = @($j.snaps | Where-Object { $_ -and $_.d }); $m.freed = [double]$j.freed; $m.runs = [int]$j.runs; foreach ($x in 'yes', 'no') { if ($j.$x) { foreach ($p in $j.$x.PSObject.Properties) { $m[$x][$p.Name] = [int]$p.Value } } } } } catch { Oops 'StoreMem' $_ }
+        $m
+    }
+    function StoreSave($m) { $m.keep = @($m.keep | Select-Object -Last 300); $m.snaps = @($m.snaps | Select-Object -Last 60); SafeWrite $StoreF ($m | ConvertTo-Json -Depth 6 -Compress) }
+    # Un chemin n'est jamais écrit en clair dans la mémoire des choix : seulement son empreinte.
+    function StoreKey([string]$p) { $h = [Security.Cryptography.SHA256]::Create(); try { -join ($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($p.ToLowerInvariant()))[0..11] | ForEach-Object { $_.ToString('x2') }) } finally { $h.Dispose() } }
+    function StoreRoots([string]$key) {
+        if ($S.TestMode -and $env:STONY_STORE_DIRS) { $j = $env:STONY_STORE_DIRS | ConvertFrom-Json; return @($j.$key | Where-Object { $_ }) }
+        $l = @(switch ($key) {
+            'apps' { $env:ProgramFiles; ${env:ProgramFiles(x86)}; $la = MaintLocalAppData; if ($la) { Join-Path $la 'Programs' } }
+            'downloads' { DownloadsDir }
+            'documents' { [Environment]::GetFolderPath('MyDocuments') }
+            'desktop' { DesktopDir }
+            'pictures' { [Environment]::GetFolderPath('MyPictures') }
+            'videos' { [Environment]::GetFolderPath('MyVideos') }
+            'music' { [Environment]::GetFolderPath('MyMusic') }
+        })
+        @($l | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique)
+    }
+    function StoreItem([string]$kind, [string]$verdict, [string]$label, [string]$path, [double]$bytes, [string]$why, $more = $null) {
+        $x = @{ id = [guid]::NewGuid().ToString('N').Substring(0, 12); kind = $kind; verdict = $verdict; label = $label; path = $path; bytes = [long]$bytes; size = (GoTxt $bytes); why = $why; checked = ($verdict -eq 'drop'); at = [DateTime]::UtcNow.Ticks }
+        if ($more) { foreach ($k in $more.Keys) { $x[$k] = $more[$k] } }; $x
+    }
+    # Nom réduit à ses mots utiles : « UnitySetup-WebGL-6000.3.30f1 » donne « unity », « webgl ».
+    function StoreWords([string]$n) { @((($n -creplace '([a-z])([A-Z])', '$1 $2').ToLowerInvariant() -replace '(setup|installer|installation|install|offline|online|windows|win64|win32|amd64|x86|x64|64bit|32bit|\d+)', ' ') -split '[^a-z0-9]+' | Where-Object { $_.Length -ge 4 -and $_ -notin 'full', 'latest', 'release', 'stable', 'version', 'update', 'copy', 'copie', 'french', 'user', 'bundle', 'desktop', 'free' }) }
+    # Logiciel déjà installé ? Le premier mot utile du fichier doit être un mot entier d'un nom de logiciel installé.
+    function StoreInstalled([IO.FileInfo]$f, $names) {
+        $w = @(StoreWords ([IO.Path]::GetFileNameWithoutExtension($f.Name))); $prod = ''
+        if ($env:OS -eq 'Windows_NT' -and $f.Extension -eq '.exe') { try { $prod = [string][Diagnostics.FileVersionInfo]::GetVersionInfo($f.FullName).ProductName } catch { StonySoft 'StoreInstalled' $_ } }
+        foreach ($t in @(@(StoreWords $prod | Select-Object -First 1) + @($w | Select-Object -First 1) | Where-Object { $_ } | Select-Object -Unique)) { foreach ($n in $names) { if ($n -match ('(^|[^a-z0-9])' + [regex]::Escape($t) + '([^a-z]|$)')) { return [regex]::Replace($n, '(^|\s)[a-z]', { param($q) $q.Value.ToUpperInvariant() }) } } }
+        ''
+    }
+    function StoreIsInstaller([IO.FileInfo]$f) {
+        if ($f.Extension -in '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle') { return $true }; if ($f.Extension -ne '.exe') { return $false }
+        if ($f.Name -match '(?i)setup|install') { return $true }
+        if ($env:OS -eq 'Windows_NT') { try { $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($f.FullName); return ("$($v.FileDescription) $($v.ProductName) $($v.OriginalFilename)" -match '(?i)setup|install') } catch { StonySoft 'StoreIsInstaller' $_ } }
+        $false
+    }
+    # Archive .zip déjà ouverte : chaque fichier qu'elle contient existe à côté, avec exactement la même taille. Sinon, rien n'est affirmé.
+    function StoreZipDone([string]$zip) {
+        $base = Join-Path (Split-Path $zip) ([IO.Path]::GetFileNameWithoutExtension($zip)); if (-not (Test-Path -LiteralPath $base -PathType Container)) { return $false }
+        $z = $null
+        try {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop; $z = [IO.Compression.ZipFile]::OpenRead($zip); $n = 0
+            foreach ($e in $z.Entries) {
+                if (-not $e.Name) { continue }; $n++; if ($n -gt 20000 -or $e.FullName -match '(^|[\\/])\.\.([\\/]|$)') { return $false }
+                $i = [IO.FileInfo]::new([IO.Path]::Combine($base, $e.FullName.Replace('/', [string][IO.Path]::DirectorySeparatorChar))); if (-not $i.Exists -or $i.Length -ne $e.Length) { return $false }
+            }
+            return ($n -gt 0)
+        } catch { StonySoft 'StoreZipDone' $_; return $false } finally { if ($z) { $z.Dispose() } }
+    }
+    # Copie faite par le navigateur : « nom (1).ext » avec le même contenu que « nom.ext » à côté (taille puis empreinte).
+    function StoreTwin([IO.FileInfo]$f) {
+        $b = [IO.Path]::GetFileNameWithoutExtension($f.Name); if ($b -notmatch '^(.+?) ?\((\d{1,3})\)$') { return '' }
+        $o = [IO.FileInfo]::new((Join-Path $f.DirectoryName ($Matches[1] + $f.Extension))); if (-not $o.Exists -or $o.Length -ne $f.Length) { return '' }
+        try { if ((FileSha $o.FullName) -eq (FileSha $f.FullName)) { return $o.FullName } } catch { StonySoft 'StoreTwin' $_ }; ''
+    }
+    function StoreCloud([string]$p) { foreach ($c in $env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial) { if ($c -and $p.StartsWith($c.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true } }; $false }
+    # Copie de travail que le logiciel recrée tout seul : le dossier « Library » d'un projet Unity, « node_modules » d'un site.
+    function StoreRebuild([string]$dir) {
+        $leaf = Split-Path $dir -Leaf; $up = Split-Path $dir
+        if ($leaf -eq 'Library' -and (Test-Path -LiteralPath (Join-Path $up 'Assets') -PathType Container) -and (Test-Path -LiteralPath (Join-Path (Join-Path $up 'ProjectSettings') 'ProjectVersion.txt') -PathType Leaf)) { return 'unity' }
+        if ($leaf -eq 'node_modules' -and (Test-Path -LiteralPath (Join-Path $up 'package.json') -PathType Leaf)) { foreach ($k in 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml') { if (Test-Path -LiteralPath (Join-Path $up $k) -PathType Leaf) { return 'node' } } }
+        ''
+    }
+    function StoreRebuildBusy([string]$kind) { PlaceBusy @{ busy = $(if ($kind -eq 'unity') { @('Unity') } else { @('node', 'npm') }) } }
+    # Parcourt une catégorie : taille totale, sous-dossiers les plus lourds, gros fichiers, copies de travail. Aucun lien n'est suivi ; un fichier resté dans le nuage compte pour zéro.
+    function StoreWalk($roots, [double]$maxSec, $skip = @()) {
+        $r = @{ bytes = [long]0; files = 0; partial = $false; tops = @{}; big = [Collections.Generic.List[object]]::new(); re = [Collections.Generic.List[object]]::new() }; $sw = [Diagnostics.Stopwatch]::StartNew(); $link = [IO.FileAttributes]::ReparsePoint
+        $st = [Collections.Generic.Stack[object]]::new(); foreach ($x in @($roots)) { try { $d = [IO.DirectoryInfo]::new($x); if ($d.Exists) { $st.Push(@($d, '', $null)) } } catch { StonySoft 'StoreWalk' $_ } }
+        while ($st.Count) {
+            if ($sw.Elapsed.TotalSeconds -gt $maxSec) { $r.partial = $true; break }
+            $f = $st.Pop(); $d = $f[0]; $top = $f[1]; $bk = $f[2]; $here = [long]0
+            try {
+                foreach ($x in $d.EnumerateFileSystemInfos()) {
+                    $at = [int]$x.Attributes; if ($at -band [int]$link) { continue }
+                    if ($x -is [IO.DirectoryInfo]) {
+                        if ($skip -contains $x.FullName) { continue }; $b2 = $bk
+                        if (-not $bk -and $x.Name -in 'Library', 'node_modules') { $k = StoreRebuild $x.FullName; if ($k) { $b2 = @{ kind = $k; path = $x.FullName; bytes = [long]0; last = $x.LastWriteTime }; $r.re.Add($b2) } }
+                        $st.Push(@($x, $(if ($top) { $top } else { $x.FullName }), $b2)); continue
+                    }
+                    if ($at -band 0x401000) { $r.files++; continue }
+                    $len = $x.Length; $here += $len; $r.files++
+                    if ($bk) { $bk.bytes += $len; if ($x.LastWriteTime -gt $bk.last) { $bk.last = $x.LastWriteTime } } elseif ($len -ge 5MB) { $r.big.Add($x) }
+                }
+            } catch { $r.denied = 1 + [int]$r.denied }
+            $r.bytes += $here; if ($top) { $r.tops[$top] = [long]$r.tops[$top] + $here }
+        }
+        $r
+    }
+    function StoreScan([string]$key, [double]$maxSec = 45) {
+        if (-not $StoreCats.Contains($key)) { return @{ ok = $false; error = 'Catégorie inconnue.' } }
+        $it = @(); $bytes = [long]0; $partial = $false; $mem = StoreMem; $fr = BoostFree; $goal = [long][math]::Min([double]20GB, 0.15 * [double]$fr.total); $short = ($null -ne $fr.free -and [double]$fr.free -lt $goal)
+        if ($key -eq 'temp') {
+            $t = TempScan; if ($t.mb -ge 1) { $it += StoreItem 'temp' 'drop' 'Fichiers temporaires inutilisés' '' ($t.mb * 1MB) 'Les fichiers encore utilisés restent en place.' }
+            $bc = MaintBrowserCaches $true $true; if ($bc.mb -ge 20) { $it += StoreItem 'caches' 'drop' 'Caches des navigateurs fermés' '' ($bc.mb * 1MB) 'Mots de passe, connexions et historique conservés.' }
+            $er = MaintErrorReports $true; if ($er.mb -ge 1) { $it += StoreItem 'reports' 'drop' 'Vieux rapports d''erreurs' '' ($er.mb * 1MB) 'Plus de 14 jours.' }
+            foreach ($x in $it) { $bytes += $x.bytes }
+        } elseif ($key -eq 'bin') {
+            $w = StoreWalk @(MaintRecycleBins) 15; $bytes = $w.bytes; $partial = $w.partial; $rb = BoostRecycleScan 30
+            if ($rb.count -gt 0) { $it += StoreItem 'recycle' 'drop' 'Corbeille : éléments de plus de 30 jours' '' $rb.bytes 'Les plus récents restent dans la Corbeille.' }
+            if ($bytes -ge 1MB) { $it += StoreItem 'binall' 'see' 'Vider toute la Corbeille' '' $bytes 'Tout ce qu''elle contient sera effacé pour de bon, même le plus récent.' }
+        } elseif ($key -eq 'work') {
+            foreach ($d in $PlaceDirs) {
+                $p = PlacePath $d; if (-not $p -or -not (Test-Path -LiteralPath $p -PathType Container)) { continue }; $w = PlaceWalk $p 8; $bytes += $w.bytes; if ($w.partial) { $partial = $true }; if ($w.bytes -lt 50MB) { continue }
+                if ($d.safe) { $bz = PlaceBusy $d; $it += StoreItem 'dev' $(if ($bz) { 'see' } else { 'drop' }) $d.label $p $w.bytes $(if ($bz) { "Fermez d'abord « $bz »." } elseif ($d.key -eq 'dumps') { 'Utiles seulement pour un technicien.' } else { 'Se retélécharge tout seul au prochain projet (il faudra Internet).' }) @{ dev = $d.key; checked = (-not $bz -and $short); locked = [bool]$bz } }
+                else { $it += StoreItem 'show' 'keep' $d.label $p $w.bytes $d.how }
+            }
+        } elseif ($key -eq 'windows') {
+            $sd = ([string]$env:SystemDrive).TrimEnd('\')
+            if ($sd) {
+                foreach ($n in 'pagefile.sys', 'swapfile.sys') { try { $l = [IO.FileInfo]::new("$sd\$n"); if ($l.Exists) { $bytes += $l.Length; if ($l.Length -ge 500MB) { $it += StoreItem 'show' 'keep' 'Mémoire virtuelle de Windows' '' $l.Length 'Windows en a besoin : ne pas toucher.' } } } catch { StonySoft 'StoreScan/windows' $_ } }
+                if (Test-Path -LiteralPath "$sd\Windows.old") { $w = PlaceWalk "$sd\Windows.old" 8; $bytes += $w.bytes; $it += StoreItem 'show' 'see' 'Ancienne version de Windows' '' $w.bytes 'Paramètres > Stockage > Fichiers temporaires. Après, retour en arrière impossible.' @{ settings = $true } }
+            }
+            $hg = AfHiberGb; if ($hg -gt 0) { $bytes += [long]($hg * 1GB); if ($hg -ge 4) { $it += StoreItem 'show' 'see' 'Fichier de veille prolongée de Windows' '' ($hg * 1GB / 2) 'Le réduire de moitié : le démarrage rapide reste. Windows demande votre autorisation.' @{ repair = 'hiber_reduce' } } }
+            if ($env:SystemRoot) { $w = PlaceWalk (Join-Path ([string]$env:SystemRoot) 'SoftwareDistribution\Download') 6; $bytes += $w.bytes; if ($w.bytes -ge 100MB) { $it += StoreItem 'show' 'see' 'Restes de mises à jour de Windows' '' $w.bytes 'Réparation avec votre accord. Windows demande votre autorisation.' @{ repair = 'cleanup_updates' } } }
+        } else {
+            $roots = @(StoreRoots $key); $others = @(foreach ($k in 'downloads', 'documents', 'desktop', 'pictures', 'videos', 'music') { if ($k -ne $key) { StoreRoots $k } })
+            $w = StoreWalk $roots $maxSec $others; $bytes = $w.bytes; $partial = $w.partial
+            if ($key -eq 'apps') {
+                foreach ($t in @($w.tops.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8)) { if ($t.Value -ge 200MB) { $it += StoreItem 'show' 'keep' (Split-Path $t.Key -Leaf) $t.Key $t.Value 'Programme installé. Pour l''enlever, passez par la liste des applications de Windows.' @{ apps = $true } } }
+                try { foreach ($u in @(@((UnusedApps 90).items) | Where-Object { $_.seen -and [double]$_.mb -ge 200 } | Select-Object -First 6)) { $it += StoreItem 'show' 'see' ([string]$u.name) '' ([double]$u.mb * 1MB) "Pas ouvert depuis $($u.lastDays) jours. Désinstallez-le s'il ne sert plus." @{ apps = $true } } } catch { Oops 'StoreScan/apps' $_ }
+            } else {
+                $names = @(); try { $names = @(InstalledNames) } catch { Oops 'StoreScan/noms' $_ }; $now = Get-Date; $sw = [Diagnostics.Stopwatch]::StartNew(); $done = @{}
+                $list = @($w.big | Sort-Object Length -Descending); $instDirs = @{}
+                foreach ($f in $list) {
+                    if ($sw.Elapsed.TotalSeconds -gt $maxSec) { $partial = $true; break }
+                    $age = ($now - $f.LastWriteTime).TotalDays; $cl = StoreCloud $f.FullName; $k = ''; $why = ''; $mo = @{ len = $f.Length; mt = $f.LastWriteTimeUtc.Ticks }
+                    if (StoreIsInstaller $f) {
+                        $on = StoreInstalled $f $names
+                        if ($on -and $age -ge 0.5) { $k = 'installer'; $why = "Installateur : « $on » est déjà installé. Retéléchargeable." ; $instDirs[$f.DirectoryName] = $on }
+                        elseif ($age -ge 30 -and $f.Length -ge 20MB) { $k = 'file'; $why = "Installateur de $([int]$age) jours. Le logiciel ne semble pas installé." }
+                    } elseif ($f.Length -ge 5MB) {
+                        $tw = StoreTwin $f; if ($tw) { $k = 'dup'; $why = "Copie identique de « $(Split-Path $tw -Leaf) », contenu vérifié."; $mo.twin = $tw }
+                        elseif ($f.Extension -eq '.zip' -and (StoreZipDone $f.FullName)) { $k = 'zipdone'; $why = 'Archive déjà ouverte : tout son contenu est dans le dossier du même nom, vérifié.' }
+                    }
+                    if (-not $k -and $f.Length -ge 300MB) { $k = 'file'; $why = $(if ($f.Extension -in '.iso', '.img') { "Image de disque de $([int]$age) jours. Souvent inutile une fois utilisée." } elseif ($age -ge 180) { "Pas modifié depuis $([int]$age) jours. Gardez-le si vous en avez besoin." } else { 'Gros fichier à vous. Gardez-le si vous en avez besoin.' }) }
+                    if ($k) { $v = $(if ($StoreGone -contains $k -and -not $cl) { 'drop' } else { 'see' }); if ($cl) { $k = 'file'; $why += ' Dans OneDrive : il serait aussi supprimé en ligne.' }; $done[$f.FullName] = 1; $it += StoreItem $k $v $f.Name $f.FullName $f.Length $why $mo }
+                }
+                # Les pièces rangées avec un installateur déjà utilisé (archives du même dossier) : très probablement inutiles, mais non prouvé, donc jamais coché.
+                foreach ($f in $list) { if ($done[$f.FullName] -or $f.Extension -notin '.zip', '.cab', '.7z') { continue }; foreach ($d in @($instDirs.Keys)) { if ($roots -notcontains $d -and $f.FullName.StartsWith($d + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { $it += StoreItem 'file' 'see' $f.Name $f.FullName $f.Length "Rangé avec l'installateur de « $($instDirs[$d]) » : sans doute une de ses pièces." @{ len = $f.Length; mt = $f.LastWriteTimeUtc.Ticks }; break } } }
+                foreach ($b in $w.re) {
+                    if ($b.bytes -lt 100MB) { continue }; $days = ($now - $b.last).TotalDays; $bz = StoreRebuildBusy $b.kind; $pn = Split-Path (Split-Path $b.path) -Leaf
+                    $why = $(if ($bz) { "Fermez d'abord « $bz »." } elseif ($b.kind -eq 'unity') { "Copie de travail du projet Unity « $pn ». Votre projet n'est pas touché ; Unity la recrée à la prochaine ouverture (quelques minutes)." } else { "Modules du projet « $pn ». Votre projet n'est pas touché ; « npm install » les remet (il faudra Internet)." })
+                    $it += StoreItem $b.kind $(if ($bz -or $days -lt 3) { 'see' } else { 'drop' }) "$pn › $(Split-Path $b.path -Leaf)" $b.path $b.bytes $why @{ checked = (-not $bz -and $days -ge 3 -and $short); locked = [bool]$bz }
+                }
+            }
+        }
+        # Ce que l'utilisateur a déjà choisi de garder n'est plus proposé ; un type accepté 3 fois sans refus est coché d'avance (jamais pour ses fichiers).
+        $kept = @{}; foreach ($x in $mem.keep) { $kept[[string]$x.k] = 1 }
+        foreach ($x in $it) {
+            if ($x.path -and $kept[(StoreKey $x.path)]) { $x.verdict = 'keep'; $x.checked = $false; $x.kept = $true; $x.why = 'Vous avez choisi de le garder.' }
+            elseif ($x.verdict -eq 'drop' -and -not $x.locked) { if ([int]$mem.no[$x.kind] -ge 3 -and [int]$mem.no[$x.kind] -gt [int]$mem.yes[$x.kind]) { $x.checked = $false } elseif ([int]$mem.yes[$x.kind] -ge 3 -and -not [int]$mem.no[$x.kind]) { $x.checked = $true; $x.learned = $true } }
+            if ($x.verdict -eq 'keep' -or $x.kind -eq 'show') { $x.checked = $false }
+        }
+        if (-not $S.StoreItems) { $S.StoreItems = [hashtable]::Synchronized(@{}) }; $cut = [DateTime]::UtcNow.AddHours(-1).Ticks
+        foreach ($o in @($S.StoreItems.Values)) { if ($o -and ($o.cat -eq $key -or $o.at -lt $cut)) { $S.StoreItems.Remove($o.id) } }
+        $ord = @{ drop = 0; see = 1; keep = 2 }; $it = @($it | Sort-Object @{ e = { $ord[$_.verdict] } }, @{ e = { -[double]$_.bytes } } | Select-Object -First 60); foreach ($x in $it) { $x.cat = $key; $S.StoreItems[$x.id] = $x }
+        $S.SpacePaths = @(@($S.SpacePaths) + @($it | ForEach-Object { $_.path }) | Where-Object { $_ } | Select-Object -Unique -Last 400)
+        if (-not $partial) { StoreSnap $key $bytes }
+        @{ ok = $true; key = $key; label = $StoreCats[$key]; bytes = $bytes; size = $(if ($bytes -ge 1MB) { $(if ($partial) { 'au moins ' } else { '' }) + (GoTxt $bytes) } else { '0 Mo' }); partial = $partial; items = @($it | ForEach-Object { $y = @{}; foreach ($k in 'id', 'kind', 'verdict', 'label', 'path', 'bytes', 'size', 'why', 'checked', 'locked', 'learned', 'kept', 'repair', 'settings', 'apps') { if ($null -ne $_[$k]) { $y[$k] = $_[$k] } }; $y }) }
+    }
+    # Une mesure par catégorie et par jour : sert à dire ce qui grossit.
+    function StoreSnap([string]$key, [long]$bytes) {
+        if (-not $S.StoreLock) { $S.StoreLock = [object]::new() }; $got = $false
+        try { [Threading.Monitor]::Enter($S.StoreLock); $got = $true; $m = StoreMem; $d = (Get-Date).ToString('yyyy-MM-dd'); $l = @($m.snaps | Where-Object { $_.d -eq $d })[0]; $c = @{}; if ($l -and $l.c) { foreach ($p in $l.c.PSObject.Properties) { $c[$p.Name] = [long]$p.Value } }; $c[$key] = $bytes; $m.snaps = @(@($m.snaps | Where-Object { $_.d -ne $d }) + @(@{ d = $d; c = $c })); StoreSave $m } catch { Oops 'StoreSnap' $_ } finally { if ($got) { [Threading.Monitor]::Exit($S.StoreLock) } }
+    }
+    function StoreGrow($m) {
+        $o = @($m.snaps | Where-Object { $_.d -le (Get-Date).AddDays(-3).ToString('yyyy-MM-dd') })[-1]; $n = @($m.snaps)[-1]; if (-not $o -or -not $n -or $o.d -eq $n.d) { return @() }
+        @(foreach ($p in $n.c.PSObject.Properties) { $was = $o.c.($p.Name); if ($null -ne $was -and $StoreCats.Contains($p.Name)) { $df = [double]$p.Value - [double]$was; if ($df -ge 1GB) { @{ key = $p.Name; label = $StoreCats[$p.Name]; bytes = [long]$df; size = (GoTxt $df); since = $o.d } } } }) | Sort-Object { -[double]$_.bytes }
+    }
+    # Prévision : droite des 14 derniers jours (au moins 5 jours mesurés). Rien n'est annoncé si le disque ne se remplit pas ou si les mesures manquent.
+    function StoreForecast([double]$pctNow) {
+        try {
+            $f = Join-Path $S.Data 'daily-metrics.jsonl'; if (-not (StHas $f)) { return $null }; $cut = (Get-Date).AddDays(-14).ToString('yyyy-MM-dd'); $xs = @(); $ys = @()
+            foreach ($l in @((StRead $f) -split "`n" | Select-Object -Last 30)) { if (-not $l.Trim()) { continue }; $j = $l | ConvertFrom-Json; if ([string]$j.d -ge $cut -and $null -ne $j.diskLast) { $xs += [double]([datetime]$j.d - [datetime]'2020-01-01').TotalDays; $ys += [double]$j.diskLast } }
+            if ($xs.Count -lt 5) { return $null }; $mx = ($xs | Measure-Object -Average).Average; $my = ($ys | Measure-Object -Average).Average; $a = 0.0; $b = 0.0; for ($i = 0; $i -lt $xs.Count; $i++) { $a += ($xs[$i] - $mx) * ($ys[$i] - $my); $b += ($xs[$i] - $mx) * ($xs[$i] - $mx) }
+            if ($b -le 0) { return $null }; $s = $a / $b; if ($s -lt 0.15) { return $null }; $d = [int][math]::Floor((100 - $pctNow) / $s); if ($d -gt 60) { return $null }; return [math]::Max(0, $d)
+        } catch { Oops 'StoreForecast' $_; $null }
+    }
+    function StoreHome {
+        $f = BoostFree; if ($null -eq $f.free -or -not $f.total) { return @{ ok = $false; error = 'Disque système illisible.' } }
+        $m = StoreMem; $used = [double]$f.total - [double]$f.free; $pct = 100 * $used / [double]$f.total
+        @{ ok = $true; drive = $f.drive; total = $f.total; free = $f.free; used = [long]$used; pct = [math]::Round($pct, 1); totalTxt = (GoTxt $f.total); freeTxt = (GoTxt $f.free); usedTxt = (GoTxt $used); auto = $m.auto; days = (StoreForecast $pct); grow = @(StoreGrow $m | Select-Object -First 3); freed = $(if ($m.freed -ge 1MB) { GoTxt $m.freed } else { '' }); learned = @($m.keep).Count; cats = @($StoreCats.Keys | ForEach-Object { @{ key = $_; label = $StoreCats[$_] } }) }
+    }
+    # Revérifie un élément juste avant de l'enlever : le fichier doit être exactement celui qui a été montré et la preuve doit toujours tenir.
+    function StoreDrop($x) {
+        if ($x.kind -in 'temp', 'caches', 'reports', 'recycle') { $S.BoostPlanAt = Get-Date; $S.BoostOrderKeys = @(); $b = BoostRun @{ keys = @($x.kind); confirm = $true }; $q = @($b.results)[0]; return @{ ok = [bool]$q.ok; text = [string]$q.text } }
+        if ($x.kind -eq 'binall') { $n = [long]0; $sk = 0; foreach ($b in @(MaintRecycleBins)) { $w = PlaceWalk $b 180 $true; $n += $w.bytes; $sk += $w.skipped }; return @{ ok = $true; text = "Corbeille vidée : $(GoTxt $n) enlevé(s).$(if ($sk) { " $sk élément(s) ignoré(s)." })" } }
+        if ($x.kind -eq 'dev') { $d = @($PlaceDirs | Where-Object { $_.key -eq $x.dev -and $_.safe })[0]; if (-not $d) { return @{ ok = $false; text = 'Élément inconnu : ignoré.' } }; $bz = PlaceBusy $d; if ($bz) { return @{ ok = $false; text = "$($d.label) : « $bz » est ouvert, rien n'a été enlevé." } }; $w = PlaceWalk (PlacePath $d) 180 $true; return @{ ok = $true; text = "$($d.label) : $(GoTxt $w.bytes) enlevé(s)." } }
+        if ($x.kind -in 'unity', 'node') {
+            if ((StoreRebuild $x.path) -ne $x.kind) { return @{ ok = $false; text = "$($x.label) : le dossier a changé, rien n'a été enlevé." } }; $bz = StoreRebuildBusy $x.kind; if ($bz) { return @{ ok = $false; text = "$($x.label) : « $bz » est ouvert, rien n'a été enlevé." } }
+            $w = PlaceWalk $x.path 300 $true; return @{ ok = ($w.files -gt 0); text = "$($x.label) : $(GoTxt $w.bytes) enlevé(s)." }
+        }
+        if ($x.kind -ne 'file' -and $StoreGone -notcontains $x.kind) { return @{ ok = $false; text = 'Élément inconnu : ignoré.' } }
+        $f = [IO.FileInfo]::new($x.path); if (-not $f.Exists) { return @{ ok = $false; text = "$($x.label) : déjà parti." } }
+        if ($f.Length -ne $x.len -or $f.LastWriteTimeUtc.Ticks -ne $x.mt -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return @{ ok = $false; text = "$($x.label) : le fichier a changé depuis l'analyse, il est gardé." } }
+        if ($x.kind -eq 'dup' -and (StoreTwin $f) -ne $x.twin) { return @{ ok = $false; text = "$($x.label) : l'original n'est plus identique, la copie est gardée." } }
+        if ($x.kind -eq 'zipdone' -and -not (StoreZipDone $x.path)) { return @{ ok = $false; text = "$($x.label) : le dossier a changé, l'archive est gardée." } }
+        if ($x.kind -eq 'file') { RecycleFile $x.path | Out-Null; if (Test-Path -LiteralPath $x.path) { return @{ ok = $false; text = "$($x.label) : fichier ouvert, il est gardé." } }; return @{ ok = $true; bin = $true; text = "$($x.label) : mis à la Corbeille ($(GoTxt $x.bytes))." } }
+        if ($f.IsReadOnly) { $f.IsReadOnly = $false }; $f.Delete(); @{ ok = $true; text = "$($x.label) : $(GoTxt $x.bytes) enlevé(s)." }
+    }
+    function StoreRun($in, [bool]$auto = $false) {
+        if ($S.Panic) { return @{ ok = $false; error = 'Arrêt d''urgence actif : rien n''est fait.' } }
+        if ([string](Cfg).autonomy -eq 'readonly') { return @{ ok = $false; error = 'Mode lecture seule : STONY AI ne modifie rien. Changez le mode dans les Réglages pour agir.' } }
+        if (-not $auto -and -not [bool]$in.confirm) { return @{ ok = $false; error = 'Confirmation manquante : rien n''a été fait.' } }
+        $cut = [DateTime]::UtcNow.AddMinutes(-30).Ticks; $sel = @(); foreach ($i in @(@($in.ids) | ForEach-Object { [string]$_ } | Select-Object -Unique)) { $x = $(if ($S.StoreItems -and $i) { $S.StoreItems[$i] }); if ($x -and $x.at -ge $cut -and $x.kind -ne 'show' -and -not $x.locked) { $sel += $x } }
+        if (-not $sel.Count) { return @{ ok = $false; error = 'Analyse trop ancienne : relancez « Analyser » puis confirmez.' } }
+        if (@($sel | Where-Object { $_.kind -eq 'binall' }).Count) { $sel = @($sel | Where-Object { $_.kind -ne 'recycle' }) }
+        $sel = @(@($sel | Where-Object { $_.kind -ne 'file' }) + @($sel | Where-Object { $_.kind -eq 'file' })); $before = BoostFree; $res = @(); $m0 = @{}; $bin = [double]0; $got = [double]0
+        foreach ($x in $sel) {
+            if ($S.Panic) { $res += @{ ok = $false; text = 'Arrêt d''urgence : le reste n''a pas été touché.' }; break }
+            try { $r = StoreDrop $x } catch { Oops 'StoreRun' $_; $r = @{ ok = $false; text = "$($x.label) : impossible à enlever, il est gardé." } }
+            if ($r.ok) { $m0[$x.kind] = 1; $S.StoreItems.Remove($x.id); if ($r.bin) { $bin += $x.bytes } else { $got += $x.bytes } }; $res += $r
+        }
+        $after = BoostFree; $gain = [double]$after.free - [double]$before.free
+        if (-not $auto) {
+            if (-not $S.StoreLock) { $S.StoreLock = [object]::new() }; $lk = $false
+            try {
+                [Threading.Monitor]::Enter($S.StoreLock); $lk = $true; $m = StoreMem; foreach ($k in $m0.Keys) { $m.yes[$k] = 1 + [int]$m.yes[$k] }; $no = @{}
+                foreach ($i in @(@($in.kept) | ForEach-Object { [string]$_ } | Select-Object -First 200)) { $x = $S.StoreItems[$i]; if ($x -and $x.verdict -eq 'drop' -and $x.checked) { $no[$x.kind] = 1; if ($x.path -and $x.kind -ne 'dev') { $k = StoreKey $x.path; $m.keep = @(@($m.keep | Where-Object { $_.k -ne $k }) + @(@{ k = $k; at = (Get-Date).ToString('yyyy-MM-dd') })) } } }
+                foreach ($k in $no.Keys) { $m.no[$k] = 1 + [int]$m.no[$k] }; $m.freed = [double]$m.freed + $got; $m.runs = 1 + [int]$m.runs; StoreSave $m
+            } catch { Oops 'StoreRun/mémoire' $_ } finally { if ($lk) { [Threading.Monitor]::Exit($S.StoreLock) } }
+        }
+        $txt = "Place libre : $(GoTxt $before.free) → $(GoTxt $after.free)."; Audit 'Stockage intelligent' $(if ($auto) { 'Automatique' } else { 'Terminé' }) ($txt + ' ' + (@($res | ForEach-Object { $_.text }) -join ' '))
+        @{ ok = $true; before = $before.free; after = $after.free; gain = [long]$gain; done = @($res | Where-Object { $_.ok }).Count; bytes = [long]$got; bytesTxt = (GoTxt $got); bin = [long]$bin; binTxt = (GoTxt $bin); results = @($res); summary = $txt }
+    }
+    function StoreForget { $m = StoreMem; $m.keep = @(); $m.yes = @{}; $m.no = @{}; StoreSave $m; @{ ok = $true } }
+    function StoreAuto([bool]$on) { $m = StoreMem; $m.auto = $on; StoreSave $m; Audit 'Stockage intelligent' 'Réglage' $(if ($on) { 'Nettoyage automatique des éléments prouvés inutiles : activé.' } else { 'Nettoyage automatique : arrêté.' }); @{ ok = $true; auto = $on } }
+    # Disque presque plein, ou plein dans moins d'une semaine à ce rythme : STONY AI cherche tout seul et prévient avec le chiffre trouvé.
+    # Si l'utilisateur l'a autorisé une fois, il enlève lui-même ce qui est prouvé inutile (jamais ses fichiers, jamais une copie de travail).
+    function StoreWatch([double]$freePct) {
+        $items = @(); foreach ($k in 'temp', 'bin', 'downloads') { $c = StoreScan $k 25; if ($c.ok) { $items += @($c.items | Where-Object { $_.verdict -eq 'drop' -and $_.checked }) } }
+        $sum = [double]0; foreach ($x in $items) { $sum += [double]$x.bytes }; if ($sum -lt 500MB) { return '' }
+        if ((StoreMem).auto) { $r = StoreRun @{ ids = @($items | Where-Object { $_.kind -in 'temp', 'caches', 'reports', 'recycle', 'installer', 'dup' } | ForEach-Object { $_.id }) } $true; if ($r.ok -and $r.bytes -ge 50MB) { return "Disque presque plein : STONY AI a enlevé $($r.bytesTxt) d'éléments inutiles, comme vous l'avez autorisé." } }
+        "Disque presque plein : STONY AI a trouvé $(GoTxt $sum) d'éléments inutiles. Ouvrez « Faire de la place » et cliquez une fois pour les enlever."
+    }
+
     # 1.23.0 : « Accélérer mon PC ». Un seul écran : STONY AI mesure, propose une liste précise (taille ou mémoire de chaque point),
     # l'utilisateur coche puis confirme, STONY AI agit et montre l'avant/après mesuré. Rien ne se fait sans confirmation ;
     # rien n'est supprimé en dehors des fichiers temporaires inutilisés et des éléments de la Corbeille de plus de 30 jours ;
@@ -11958,6 +12210,10 @@ if (Test-Path -LiteralPath $f) { "Capture enregistrée : $f (vérifié)." } else
                 '/api/why' { Send (WhyGet ($req.QueryString['fresh'] -eq '1')) }
                 '/api/why/startup' { if ($req.HttpMethod -eq 'POST') { $r = WhyDisable (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (WhyStartup) } }
                 '/api/integrity' { Send (IntegrityCheck) }
+                '/api/storage' {
+                    if ($req.HttpMethod -eq 'POST') { $in = Body; if ($null -ne $in.auto) { Send (StoreAuto ([bool]$in.auto)) } elseif ($in.forget) { Send (StoreForget) } else { $r = StoreRun $in; Send $r $(if ($r.ok) { 200 } else { 400 }) } }
+                    else { $k = [string]$req.QueryString['cat']; if ($k) { $r = StoreScan $k; Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (StoreHome) } }
+                }
                 '/api/place' { if ($req.HttpMethod -eq 'POST') { $r = PlaceRun (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } else { Send (PlacePlan) } }
                 '/api/priority' { Send (PrioStatus) }
                 '/api/priority/start' { if ($req.HttpMethod -ne 'POST') { Send @{ ok = $false; error = 'POST requis.' } 405 } else { $r = PrioStart (Body); Send $r $(if ($r.ok) { 200 } else { 400 }) } }

@@ -1,5 +1,5 @@
 ﻿# Détection pour Intune ou un script (contexte : utilisateur). Code 0 + texte = installé, à la bonne version et intact ; code 1 = à (ré)installer.
-param([string]$VersionMinimum = '1.28.0')
+param([string]$VersionMinimum = '1.29.0')
 $d = Join-Path $env:LOCALAPPDATA 'Programs\STONY AI'; $f = Join-Path $d 'StonyAI.ps1'
 if (-not (Test-Path -LiteralPath $f)) { exit 1 }
 $v = [regex]::Match([IO.File]::ReadAllText($f), "\`$AppVersion = '([^']+)'").Groups[1].Value

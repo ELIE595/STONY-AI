@@ -1,4 +1,4 @@
-# STONY AI pour les entreprises (1.28.0)
+# STONY AI pour les entreprises (1.29.0)
 
 Ce dossier sert au service informatique. L'employé n'a rien à faire.
 

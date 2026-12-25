@@ -1,0 +1,13 @@
+name: Stockage intelligent sur Windows
+on: { push: { branches: [tests-windows], paths: ['stockage/**', 'StonyAI.ps1'] } }
+jobs:
+  stockage:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          powershell -NoProfile -ExecutionPolicy Bypass -File stockage\vrai.ps1
+          exit $LASTEXITCODE

@@ -15,24 +15,34 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.28.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.29.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.28.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.28.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.29.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.29.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.28.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.29.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.29.0 — STONY AI fait la place à votre place
+
+- **Page Stockage comme dans Windows** : la barre du disque, les catégories (applications, téléchargements, vidéos…), le détail au clic.
+- **STONY AI juge lui-même** : installateurs d'un logiciel déjà installé (même récents), copies identiques, archives déjà ouvertes, copies de travail des projets Unity et des sites web. Chaque « Inutile » repose sur une vérification faite sur le PC.
+- **Un seul accord** : la liste, la taille, un bouton « Libérer ». Chaque élément est revérifié juste avant d'être enlevé. Vos fichiers personnels ne sont jamais cochés à votre place, et passent par la Corbeille.
+- **Il apprend de vos choix**, sur ce PC seulement : ce que vous gardez n'est plus proposé, ce que vous acceptez souvent est coché d'avance. Vous pouvez tout lui faire oublier. Il ne modifie jamais son propre code.
+- **Il prévoit** : à partir de 5 jours de mesures, il dit dans combien de jours le disque sera plein et ce qui grossit. Il cherche tout seul avant qu'il soit trop tard.
+- **Option** : enlever tout seul ce qui est prouvé inutile quand le disque est presque plein. Désactivée au départ.
+- **Moins de bruit** : plus de message « 0 Mo libérés ». Un fichier mis à la Corbeille n'est plus compté comme de la place rendue.
 
 ## 1.28.0 — La cause des lenteurs, et un vrai volet entreprise
 
