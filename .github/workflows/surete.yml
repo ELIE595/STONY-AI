@@ -7,11 +7,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - shell: powershell
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $o = Get-CimInstance Win32_OperatingSystem; Write-Host "$($o.Caption) $($o.Version) $($o.OSArchitecture) ; PowerShell $($PSVersionTable.PSVersion)"
           powershell -NoProfile -ExecutionPolicy Bypass -File Tests\Run-Tests-1300.ps1
+          exit $LASTEXITCODE
+      - if: always()
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          git worktree add ..\v129 141fac0 | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File surete\retour.ps1 -V129 (Resolve-Path ..\v129) -V130 $PWD
           exit $LASTEXITCODE
       - if: always()
         uses: actions/upload-artifact@v4

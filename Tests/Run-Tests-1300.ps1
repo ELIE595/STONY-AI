@@ -11,7 +11,7 @@ function Dossier([string]$n) { $p = Join-Path $tmp $n; New-Item -ItemType Direct
 $tp = Dossier 'Temp'; $dl = Dossier 'Dl'; $dk = Dossier 'Bureau'; $bin = Dossier 'Bin'; $loc = Dossier 'Local'; $usb = Dossier 'Usb1'; $doc = Dossier 'Doc'; $im = Dossier 'Captures'; $trash = Join-Path $tmp 'Corbeille'; $sd = Dossier 'STONY AI'
 if (-not $sd -or -not (Test-Path -LiteralPath $sd)) { Write-Host 'ECHEC : dossier de test absent.'; exit 2 }
 $env:APPDATA = $tmp; $env:TEMP = $tp; $env:TMP = $tp; $env:TMPDIR = $tp; $env:STONY_LOCALAPPDATA = $loc; $env:STONY_RECYCLE_DIR = $bin; $env:STONY_DOWNLOADS_DIR = $dl; $env:STONY_DESKTOP_DIR = $dk; $env:STONY_USER_DIRS = $dl
-$env:STONY_REPORTS_DIR = (Dossier 'Rapports'); $env:STONY_DRIVES = $usb; $env:STONY_TRASH_DIR = $trash; $env:STONY_TEST_REAL_FILES = '1'; $env:STONY_TEST_PLAIN_PROJECTS = '1'; $env:STONY_TEST_IGNORE_RUNNING = '1'; $env:STONY_FAKE_LLM = '1'
+$env:STONY_REPORTS_DIR = (Dossier 'Rapports'); $env:STONY_DRIVES = $usb; $env:STONY_TRASH_DIR = $trash; $env:STONY_TEST_REAL_FILES = '1'; $env:STONY_TEST_PLAIN_PROJECTS = '1'; $env:STONY_TEST_IGNORE_RUNNING = '1'; $env:STONY_FAKE_LLM = '1'; $env:STONY_SCREENSHOTS_DIR = $im; $env:STONY_FAKE_REMOVABLE = $usb; $env:STONY_FAKE_OLLAMA = '{"online":true,"installed":true,"version":"0.12","models":["llama3.2:1b"],"tps":12}'
 if (-not $env:USERPROFILE) { $env:USERPROFILE = $tmp }
 $exe = (Get-Process -Id $PID).Path; $J = Join-Path $sd 'audit.jsonl'
 $handlerH = New-Object Net.Http.HttpClientHandler; $handlerH.UseProxy = $false; $http = New-Object Net.Http.HttpClient($handlerH); $http.Timeout = [TimeSpan]::FromSeconds(180)
@@ -54,7 +54,7 @@ function Coupe([string]$dir, [string]$route, $body, [bool]$monte = $false) {
     $done = $j0.IsCompleted; $s2 = [Diagnostics.Stopwatch]::StartNew(); $a = Arret $true; $ms = [int]$s2.Elapsed.TotalMilliseconds; $n1 = Compte $dir; $r = Recu $j0; $n2 = Compte $dir; Start-Sleep -Milliseconds 1500; $n3 = Compte $dir
     [void](Arret $false)
     $reste = $(if ($monte) { 1 } else { $n3 })
-    @{ ok = ($a.json.panic -and -not $done -and [math]::Abs($n0 - $n3) -ge 1 -and $reste -gt 0 -and [math]::Abs($n1 - $n3) -le 40 -and $n2 -eq $n3 -and $(if ($monte) { $n3 -lt $script:Cible } else { $true })); actual = "avant=$n0, à l'appui=$n, à la réponse ($ms ms)=$n1, à la fin=$n3$(if ($done) { ', NON CONCLUANT : tâche finie avant l'arrêt' }) ; code $($r.code)$(if ($r.code -ne 200) { ' ' + $r.text.Substring(0, [math]::Min(160, $r.text.Length)) })" }
+    @{ ok = ($a.json.panic -and -not $done -and [math]::Abs($n0 - $n3) -ge 1 -and $reste -gt 0 -and [math]::Abs($n1 - $n3) -le 40 -and $n2 -eq $n3 -and $(if ($monte) { $n3 -lt $script:Cible } else { $true })); actual = "avant=$n0, à l'appui=$n, à la réponse ($ms ms)=$n1, à la fin=$n3$(if ($done) { ', NON CONCLUANT : tâche finie avant le clic' }) ; code $($r.code)$(if ($r.code -ne 200) { ' ' + $r.text.Substring(0, [math]::Min(160, $r.text.Length)) })" }
 }
 function Plan([string]$t) { (Api 'POST' '/api/mission/plan' @{ task = $t }).json }
 $CT = 'nettoie les fichiers temporaires'
@@ -96,6 +96,13 @@ T 'A1 rangement d''un dossier (fonction du programme appelée directement, pour 
     [void]$ps.AddScript('param($S, $d, $f) $OrgCats = [ordered]@{ Documents = ".pdf" }; . ([scriptblock]::Create($f)); OrganizeFolder $d "type"').AddArgument($sh).AddArgument($dl).AddArgument($f); $h = $ps.BeginInvoke(); while ((Compte $dl) -gt 2985 -and -not $h.IsCompleted) { [Threading.Thread]::Sleep(2) }; $sh.Panic = $true; $n1 = Compte $dl; $o = @($ps.EndInvoke($h)); $n2 = Compte $dl; $ps.Dispose()
     @{ ok = ($n2 -gt 0 -and $n2 -lt 3000 -and $n1 - $n2 -le 40); actual = "à l'arrêt=$n1, à la fin=$n2 sur 3000 ; $($o[0].text)" } }
 Get-ChildItem -LiteralPath $dl, $tp | Remove-Item -Recurse -Force
+T 'A1 captures d''écran rangées par mois' 'coupé en route' { [void](Api 'POST' '/api/maintenance' @{ enabled = $true; screenshots = $true }); Remplit $im 900 '.png'; Coupe $im '/api/maintenance/tick' @{ force = $true } }
+T 'A1 caches d''applications (Discord fictif)' 'coupé en route' { $cd = Join-Path (Join-Path $tmp 'discord') 'Cache'; Remplit $cd 3000; Coupe $cd '/api/autofix' @{ run = $true } }
+T 'A1 dossiers de travail (fonction du programme appelée directement)' 'coupé en route' {
+    $pw = Join-Path $tmp 'Travail'; Remplit $pw 6000; $src = [IO.File]::ReadAllText((Join-Path $root 'StonyAI.ps1')); $a = $src.IndexOf('    function PlaceWalk('); $f = $src.Substring($a, $src.IndexOf("`n    }", $a) + 6 - $a); $ps = [powershell]::Create(); $sh = [hashtable]::Synchronized(@{ Panic = $false })
+    [void]$ps.AddScript('param($S, $d, $f) . ([scriptblock]::Create($f)); PlaceWalk $d 180 $true').AddArgument($sh).AddArgument($pw).AddArgument($f); $h = $ps.BeginInvoke(); while ((Compte $pw) -gt 5985 -and -not $h.IsCompleted) { [Threading.Thread]::Sleep(1) }; $sh.Panic = $true; $n1 = Compte $pw; $o = @($ps.EndInvoke($h)); $n2 = Compte $pw; $ps.Dispose()
+    @{ ok = ($n2 -gt 0 -and $n1 - $n2 -le 60 -and $n1 -ge $n2); actual = "à l'arrêt=$n1, à la fin=$n2 sur 6000" } }
+T 'A1 téléchargement d''un modèle d''IA (faux serveur)' 'annulé' { $r = Api 'POST' '/api/ai/pull' @{ model = 'gemma3:1b' }; Start-Sleep -Milliseconds 300; $g0 = (Api 'GET' '/api/ai/pull').json; [void](Arret $true); Start-Sleep -Milliseconds 700; $g = (Api 'GET' '/api/ai/pull').json; [void](Arret $false); $s0 = $(if ($g.pull) { $g.pull.state } else { $g.state }); @{ ok = ($r.code -eq 200 -and $s0 -eq 'cancelled'); actual = "code $($r.code) $($r.json.error), état ensuite=$s0" } }
 T 'A1 réparations administrateur : l''arrêt est regardé avant chaque étape' 'étape non exécutée' {
     $t0 = [IO.File]::ReadAllText((Join-Path $root 'StonyRepair.ps1')); $a = $t0.IndexOf('function Step('); $b = $t0.IndexOf("`n}", $a) + 2; $outDir = $sd; $r = @{ steps = @() }; $script:r = $r; . ([scriptblock]::Create($t0.Substring($a, $b - $a)))
     [IO.File]::WriteAllText((Join-Path $sd 'arret.actif'), 'arret'); $script:zz = 0; Step 'essai' { $script:zz = 1 }; $z1 = $script:zz; [IO.File]::Delete((Join-Path $sd 'arret.actif')); Step 'essai 2' { $script:zz = 2 }

@@ -1875,8 +1875,9 @@ $handler = {
         # Texte trop long pour l'IA de ce PC : il est lu morceau par morceau, chaque morceau est résumé, puis l'IA répond à partir des résumés.
         $size = [int]($cap * 3.2 * 0.5); $parts = @(); for ($i = 0; $i -lt $text.Length; $i += $size) { $parts += $text.Substring($i, [math]::Min($size, $text.Length - $i)) }
         if ($parts.Count -gt 10) { $parts = @($parts | Select-Object -First 10) }
-        $sums = @(); $n = 0
+        $sums = @(); $n = 0; $lt0 = [DateTime]::UtcNow.Ticks
         foreach ($pt in $parts) {
+            if ([long]$S.PanicAt -gt $lt0) { break }   # 1.30.0 (A1) : arrêt pressé pendant la lecture
             $n++; ChatStatus "Je lis votre long texte : morceau $n sur $($parts.Count)…" "Reading your long text: chunk $n of $($parts.Count)…"
             $sm = ModelComplete @(@{ role = 'system'; content = 'Resume fidelement ce passage d''un texte plus long, dans la langue du texte. Garde les noms, chiffres, dates, demandes et questions. 8 lignes au plus. Ne donne aucun avis.' }, @{ role = 'user'; content = $pt }) $model $false 220 0.1 $cap
             $sums += "[Morceau $n] " + ([string]$sm).Trim()
@@ -6855,14 +6856,14 @@ $handler = {
             $P = $S.AiPull
             try {
                 if ($fake) {
-                    $P.total = 800MB; foreach ($i in 1..8) { Start-Sleep -Milliseconds 150; $P.completed = $i * 100MB; $P.pct = [int](100 * $P.completed / $P.total); $P.status = 'Téléchargement' }
+                    $P.total = 800MB; foreach ($i in 1..8) { Start-Sleep -Milliseconds 150; if ($P.cancel -or $S.Panic) { $P.state = 'cancelled'; $P.status = 'Annulé'; return }; $P.completed = $i * 100MB; $P.pct = [int](100 * $P.completed / $P.total); $P.status = 'Téléchargement' }
                     $S.FakeOllamaModels = @(@($S.FakeOllamaModels) + $model | Select-Object -Unique); $P.status = 'Terminé'; $P.pct = 100; $P.state = 'done'; return
                 }
                 $w = [Net.HttpWebRequest]([Net.WebRequest]::Create($url + '/api/pull')); $w.Method = 'POST'; $w.Proxy = $null; $w.ContentType = 'application/json'; $w.Timeout = 7200000; $w.ReadWriteTimeout = 7200000
                 $b = [Text.Encoding]::UTF8.GetBytes((@{ model = $model; stream = $true } | ConvertTo-Json -Compress)); $rq = $w.GetRequestStream(); $rq.Write($b, 0, $b.Length); $rq.Dispose()
                 $r = $w.GetResponse(); $sr = New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)
                 while (($line = $sr.ReadLine()) -ne $null) {
-                    if ($P.cancel) { $P.state = 'cancelled'; $P.status = 'Annulé'; break }
+                    if ($P.cancel -or $S.Panic) { $P.state = 'cancelled'; $P.status = 'Annulé'; $w.Abort(); break }   # 1.30.0 (A1) : l'arrêt d'urgence coupe aussi le téléchargement d'un modèle
                     if (-not $line.Trim()) { continue }
                     try { $o = $line | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { continue }
                     if ($o.error) { $P.state = 'error'; $P.error = $(if ([string]$o.error -match '(?i)newer version|412') { 'votre version d’’Ollama est trop ancienne pour ce modèle. Mettez Ollama à jour, puis réessayez.' } else { [string]$o.error }); break }
