@@ -2144,7 +2144,7 @@ $handler = {
         $n = NotifLoad; $jobs += @{ key = 'notif'; label = 'Notifications'; on = $true; last = $null; page = 'activity'; card = 'alerts-card'; text = $(if ($n.digest) { "Regroupées : un seul résumé par jour, à $([int]$n.hour) h." } else { 'Au fil de l''eau, dès qu''il y a quelque chose d''utile.' }) }
         $fs = $null; try { $fs = FocusStatus } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#5' $_ } }; $qu = QuietUntil
         $jobs += @{ key = 'quiet'; label = 'Mode concentration / Ne pas déranger'; on = [bool](($fs -and $fs.active) -or $qu); last = $null; page = 'act'; card = 'focus-card'; text = $(if ($fs -and $fs.active) { "Concentration en cours, $($fs.remaining) min restantes." } elseif ($qu) { "Ne pas déranger jusqu'à $($qu.ToString('HH:mm'))." } else { 'Inactif.' }) }
-        $rows = @(); try { $rows = @(Get-Content -LiteralPath (Join-Path $S.Data 'audit.jsonl') -Tail 3000 -ErrorAction Stop | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#6' $_ } } } | Where-Object { $_ }) } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#7' $_ } }
+        $rows = @(); try { $rows = @(Get-Content -LiteralPath (Join-Path $S.Data 'audit.jsonl') -Tail 3000 -ErrorAction Stop | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#6' $_ } } } | Where-Object { $_ -and $_.status -ne 'Intention' }) } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#7' $_ } }   # 1.30.0 : une intention n'est pas une action faite
         $wk = (Get-Date).AddDays(-7); $week = @($rows | Where-Object { try { [datetime]$_.at -ge $wk } catch { $false } })
         $hs = @(); try { $hs = @(HealthSnapshots 30 | ForEach-Object { @{ date = [string]$_.d; score = [int]$_.score } }) } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#8' $_ } }
         $imp = $null; try { $imp = Impact } catch { if ($function:StonySoft) { StonySoft 'ActivityOverview#9' $_ } }
@@ -4113,7 +4113,7 @@ $handler = {
         if ($S.TlCache -and $S.TlCache.days -eq $days -and $S.TlAt -and ((Get-Date) - [datetime]$S.TlAt).TotalSeconds -lt 300) { return $S.TlCache }
         $since = (Get-Date).AddDays(-$days); $ev = @(); $src = [ordered]@{}
         try {
-            $rows = @(Get-Content -LiteralPath (Join-Path $S.Data 'audit.jsonl') -Tail 4000 -ErrorAction Stop | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'Timeline#1' $_ } } } | Where-Object { $_ -and $_.at })
+            $rows = @(Get-Content -LiteralPath (Join-Path $S.Data 'audit.jsonl') -Tail 4000 -ErrorAction Stop | ForEach-Object { try { $_ | ConvertFrom-Json } catch { if ($function:StonySoft) { StonySoft 'Timeline#1' $_ } } } | Where-Object { $_ -and $_.at -and $_.status -ne 'Intention' })
             foreach ($r in $rows) { try { $t = [datetime]$r.at; if ($t -ge $since -and [string]$r.action -notin 'Connaissance') { $det = [string]$r.detail; if ($det.Length -gt 180) { $det = $det.Substring(0, 180) + '…' }; $ev += @{ at = $t.ToString('o'); kind = 'stony'; title = [string]$r.action + ' : ' + [string]$r.status; detail = $det } } } catch { Oops 'Timeline' $_ } }
             $src.stony = 'ok'
         } catch { $src.stony = 'vide' }
