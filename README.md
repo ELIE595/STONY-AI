@@ -15,24 +15,37 @@
 
 ## Installer en 3 étapes
 
-1. Téléchargez `STONY-AI-1.29.0-complet.zip` dans votre dossier Téléchargements.
+1. Téléchargez `STONY-AI-1.30.0-complet.zip` dans votre dossier Téléchargements.
 2. Ouvrez PowerShell et collez :
    ```powershell
-   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.29.0-complet.zip'
-   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.29.0'
+   $zip = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.30.0-complet.zip'
+   $dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.30.0'
    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'StonyAI\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
    Unblock-File -LiteralPath $zip
    Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $dir) -Force
    Get-ChildItem -LiteralPath $dir -Recurse | Unblock-File
    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Install-STONY-AI.ps1')
    ```
-3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.29.0**.
+3. Répondez « Entrée » aux questions. Le titre de la fenêtre doit indiquer **1.30.0**.
 
 Aucun droit administrateur n'est nécessaire pour installer ; Windows demande l'autorisation seulement pour certaines réparations.
 
 ## Détails techniques
 
 STONY AI 2.38.1 — Énergie et espace, le PC au quotidien, navigateurs et réseau surveillés, alléger le PC, 25 réparations automatiques, sauvegarde vérifiée et restaurable, Windows (support, Windows 11, codes d'erreur), nouveau PC, comparaison mois par mois, anglais complet, version portable, LM Studio, assistant plus malin, réseau, batterie, matériel, accessibilité, voix, protection des données, sécurité en lecture seule, diagnostics avancés, rapports, réglages exportables, mode batterie, mémoire des conversations, routines, résumé du matin, réparations guidées, recherche de fichiers, doublons, mises à jour des logiciels, sauvegarde automatique, chronologie, bilan hebdomadaire, entretien automatique, réponses instantanées, auto-test, fournisseur IA configurable, agent PC, plantages et mémoire sémantique
+
+## 1.30.0 — Sûreté
+
+Cette version n'ajoute aucune nouvelle fonction. Elle rend STONY AI plus sûr.
+
+- **L'arrêt d'urgence s'arrête vraiment** : il est regardé avant chaque fichier, il survit à une fermeture brutale et à un redémarrage, et seul votre clic peut le lever. Si son état ne peut pas être vérifié, STONY AI démarre bloqué.
+- **Les anciens plans meurent avec l'arrêt** : après l'avoir levé, il faut refaire le plan et redonner votre accord.
+- **Un seul portier** : chaque adresse interne a une classe de risque. En lecture seule, rien ne modifie le PC.
+- **Journal d'abord** : une action sensible est notée avant d'être faite. Si le journal ne peut pas être écrit, l'action est refusée.
+- **Journal signé** : une ligne modifiée, une fin effacée ou un journal vidé se voient (Historique, « Vérifier le journal »). Ce n'est pas une protection absolue contre un programme qui a les mêmes droits que vous.
+- **Mots de passe et clés** : reconnus et refusés dans la mémoire, masqués avant tout envoi vers une IA en ligne ou l'assistance. Cette détection n'est pas complète : n'écrivez jamais un mot de passe dans STONY AI.
+- **Adresses web** : « ouvre https://exemple.com » ouvre exactement cette adresse.
+- **Constats automatiques** : ils sont rangés à part et ne sont plus présentés à l'IA comme vos notes.
 
 ## 1.29.0 — STONY AI fait la place à votre place
 

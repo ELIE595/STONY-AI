@@ -82,6 +82,8 @@ if (-not $catalog.Contains($Id)) { Write-Error "Réparation inconnue : $Id"; exi
 # 3. Exécution des étapes, une par une ; chaque étape note son résultat.
 $r = @{ steps = @() }
 function Step($n, [scriptblock]$b) {
+    # 1.30.0 : arrêt d'urgence de STONY AI, regardé avant chaque étape (fichier témoin posé dans le dossier de données).
+    if ([IO.File]::Exists([IO.Path]::Combine($outDir, 'arret.actif'))) { $script:r.steps += @{ name = $n; ok = $false; out = 'Non exécutée : arrêt d''urgence.'; stopped = $true }; return }
     try {
         $o = (& $b 2>&1 | Out-String).Trim()
         if ($o.Length -gt 1500) { $o = $o.Substring($o.Length - 1500) }

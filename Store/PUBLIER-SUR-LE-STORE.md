@@ -44,7 +44,7 @@ Coût : **gratuit** pour un compte développeur individuel.
 Ouvrez **PowerShell** (pas besoin d'être administrateur) et collez, en remplaçant les 3 valeurs entre guillemets :
 
 ```powershell
-$dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.29.0'
+$dir = Join-Path $env:USERPROFILE 'Downloads\STONY-AI-1.30.0'
 Set-Location (Join-Path $dir 'Store')
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-MSIX.ps1 `
   -IdentityName "COLLEZ-ICI-Package-Identity-Name" `
@@ -56,7 +56,7 @@ Ce que fait le script :
 - il vérifie le code de STONY AI ;
 - il fabrique `StonyLauncher.exe` et `StonyStartup.exe` avec le compilateur déjà présent dans Windows ;
 - s'il ne trouve pas l'outil Microsoft `makeappx`, il le télécharge depuis NuGet (paquet officiel Microsoft, environ 100 Mo) et vérifie sa signature Microsoft ;
-- il crée `STONY-AI_1.29.0.0_x64.msix` dans le dossier **Bureau\STONY-AI-Store**.
+- il crée `STONY-AI_1.30.0.0_x64.msix` dans le dossier **Bureau\STONY-AI-Store**.
 
 À la fin, la fenêtre doit afficher **« Paquet prêt »** avec le chemin du fichier.
 
@@ -94,7 +94,7 @@ Dans Partner Center, produit STONY AI > **Démarrer votre soumission** :
    - Visibilité : **Masquée / privée** pour le premier essai (voir étape 7). Choisissez « Disponibilité privée » et ajoutez votre propre adresse e-mail Microsoft.
 2. **Propriétés** : remplissez avec le tableau de `Store\FICHE-STORE.md` (catégorie *Utilitaires et outils*, URL de confidentialité de l'étape 5).
 3. **Classification par âge** : questionnaire IARC, réponses dans `FICHE-STORE.md`.
-4. **Packages** : glissez le fichier `.msix` du Bureau\STONY-AI-Store. Partner Center doit afficher le nom, la version **1.29.0.0** et l'architecture **x64** sans erreur.
+4. **Packages** : glissez le fichier `.msix` du Bureau\STONY-AI-Store. Partner Center doit afficher le nom, la version **1.30.0.0** et l'architecture **x64** sans erreur.
 5. **Fiches du Store** : ajoutez **Français (France)** et **Anglais (États-Unis)**, copiez les textes de `FICHE-STORE.md`, déposez vos captures et `Store\Listing\Store-logo-300x300.png`.
 6. **Options de soumission** > **Notes pour la certification** : collez le bloc en anglais de `FICHE-STORE.md`.
    - Partner Center demande aussi une justification des **capacités restreintes** : depuis la 1.20.0, seulement `runFullTrust` (`unvirtualizedResources` a été refusée par Microsoft le 14/12/2026 et retirée du paquet) : collez la partie « Restricted capability justification ».

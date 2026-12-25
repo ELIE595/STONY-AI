@@ -1,4 +1,4 @@
-# Dossier pour le service informatique (STONY AI 1.29.0)
+# Dossier pour le service informatique (STONY AI 1.30.0)
 
 Ce document décrit ce que fait le programme. Ce n'est ni une certification, ni un avis juridique.
 
