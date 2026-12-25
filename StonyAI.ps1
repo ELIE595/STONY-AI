@@ -855,7 +855,9 @@ $handler = {
     # ===== 1.30.0 (M3) : reconnaître un mot de passe, une clé, une carte ou un compte dans un texte =====
     # Filet de sécurité : il en reconnaît beaucoup, jamais tous. Une phrase qui parle seulement de mots de passe n'est pas bloquée.
     $SecKw = 'mots?\s+de\s+passe|mdp|passwords?|passwd|passphrase|pwd|pass\s?code|code\s+(?:pin|secret|wi-?fi|de\s+s[ée]curit[ée]|d[\u2019'']acc[èe]s)|pin|cl[ée]\s+(?:wi-?fi|api|secr[èe]te|priv[ée]e|d[\u2019'']acc[èe]s)|api[ _-]?key|secret[ _-]?(?:access[ _-]?)?key|client[ _-]?secret|(?:access|auth|api|bot)[ _-]?token|jeton|token|contrase[ñn]a|clave|c[óo]digo\s+(?:pin|secreto)|كلمة\s+(?:السر|المرور)|الرقم\s+السري|nenosiri|nywila|neno\s+la\s+siri'
-    $SecStop = '^(?:oubli|perdu|expir|refus|incorrect|invalid|inconnu|faux|fausse|mauvais|bon|bonne|correct|trop|tr[èe]s|pas|non|oui|aucun|vide|demand|n[ée]cessaire|obligatoire|requis|required|forgotten|forgot|lost|wrong|expired|empty|none|null|unknown|weak|strong|faible|fort|solide|simple|diff[ée]rent|identique|le|la|les|un|une|the|same|m[êe]me|ici|here|comment|how|pourquoi|quoi|what|where|o[ùu]|olvidad|incorrecta|vac[ií]a|d[ée]bil|umesahau|si\b|\*+$|x{3,}$|\.{2,}$|_{2,}$|\[?masqu|<|\{|windows|office|iphone|android|gmail|google|microsoft|facebook|whatsapp|instagram|outlook|minimum|maximum|long|court|complexe|chang|modifi|enregistr|prot[ée]g|s[ée]curis|bloqu|sauvegard)'
+    # Débuts de mots (oublié, oubliés…), puis mots entiers : ce qui suit « mot de passe est… » dans une phrase ordinaire.
+    $SecStop = '^(?:(?:oubli|perdu|expir|refus|incorrect|invalid|inconnu|mauvais|demand|n[ée]cessaire|obligatoire|requis|required|forgot|unknown|diff[ée]rent|identique|olvidad|umesahau|complexe|chang|modifi|enregistr|prot[ée]g|s[ée]curis|bloqu|sauvegard|minimum|maximum|\[?masqu|<|\{)|(?:faux|fausse|bon|bonne|correcte?|trop|tr[èe]s|pas|non|oui|aucune?|vide|lost|wrong|expired|empty|none|null|weak|strong|faible|forte?|solide|simple|les?|la|une?|the|same|m[êe]me|ici|here|comment|how|pourquoi|quoi|what|where|o[ùu]|vac[ií]a|d[ée]bil|si|long|court|sur|dans|avec|pour|lequel|laquelle|which|\*+|x{3,}|\.{2,}|_{2,})$)'
+    $SecProd = '^(?:windows|office|iphone|android|gmail|google|microsoft|facebook|whatsapp|instagram|outlook|wi-?fi|wpa|usb|ps|xbox|pc|n)\d*$'
     $script:SecRx = $null
     function SecretRules {
         if ($script:SecRx) { return $script:SecRx }
@@ -898,14 +900,14 @@ $handler = {
                 $m = $r.word.rx.Match($t, $at); if (-not $m.Success) { break }
                 $g = $m.Groups['v']; $v = $g.Value.Trim('.', ',', ';', '!', '?', ')', '(', '*'); $hard = $m.Groups['sep'].Value.Trim() -match '^(:|=>|=|->|→)$|:$'; $rest = $m.Groups['rest'].Value.Trim(' ', '.', '!', ',', ';', '"', '»', '”', '`', "'")
                 $yes = $false
-                if ($v.Length -ge 3 -and ($v -notmatch $SecStop -or ($hard -and $v -match '\d') -or $v -cmatch '^\p{L}+\d+\W' )) {
+                if ($v.Length -ge 3 -and $v -notmatch $SecProd -and ($v -match '\d' -or $v -notmatch $SecStop)) {
                     if ($m.Groups['q'].Value -or (SecretStrong $v)) { $yes = $true }
                     elseif (-not $rest -and $m.Groups['rest'].Value -notmatch '^\s*\?' -and $g.Value -notmatch '\?$') { $yes = $hard -or $v -notmatch '(?:é|ée|és|ées|ed|ado|ada|ing|ique|able)$' }
                 }
                 if ($yes) { $o += @{ i = $g.Index; n = $g.Length; k = $(if ($m.Groups['w'].Value -match '(?i)cl|key|clave api') { 'clé' } elseif ($m.Groups['w'].Value -match '(?i)token|jeton') { 'jeton' } else { 'mot de passe' }) } }
                 $at = $m.Groups['w'].Index + $m.Groups['w'].Length
             }
-            foreach ($m in $r.near.rx.Matches($t)) { $g = $m.Groups['v']; if ($g.Value -notmatch $SecStop -and $g.Value -notmatch '^\d+(?:[a-z]{1,2}|-|ème|eme|th|st|nd)' -and $g.Value -notmatch '^(?:wi-?fi|wpa|usb|ps|xbox|pc|n)\d') { $o += @{ i = $g.Index; n = $g.Length; k = 'mot de passe' } } }
+            foreach ($m in $r.near.rx.Matches($t)) { $g = $m.Groups['v']; if ($g.Value -notmatch $SecProd -and $g.Value -notmatch '^\d+(?:[a-z]{1,2}|-|ème|eme|th|st|nd)') { $o += @{ i = $g.Index; n = $g.Length; k = 'mot de passe' } } }
             foreach ($m in $r.long.rx.Matches($t)) { if (@($m.Value.ToCharArray() | Select-Object -Unique).Count -ge 16) { $o += @{ i = $m.Index; n = $m.Length; k = 'clé' } } }
         } catch { StonySoft 'SecretFind' $_ }   # texte piégé pour ralentir la recherche : on garde ce qui est déjà trouvé
         $end = -1; @(foreach ($x in @($o | Sort-Object { $_.i }, { - $_.n })) { if ($x.i -ge $end) { $x; $end = $x.i + $x.n } })
@@ -3874,6 +3876,7 @@ $handler = {
             $b = BkLoad
             if (-not $b.enabled -or -not $b.destId) { return @{ ran = $false; reason = 'off' } }
             if ($S.Panic) { return @{ ran = $false; reason = 'panic' } }
+            if ([string](Cfg).autonomy -eq 'readonly') { return @{ ran = $false; reason = 'readonly' } }   # 1.30.0 (A3) : copier des fichiers est une modification
             if (-not $force -and (QuietUntil)) { return @{ ran = $false; reason = 'quiet' } }
             if (-not $force -and (BatteryHold)) { return @{ ran = $false; reason = 'battery' } }
             $hours = MaintHoursSince $b.lastOk
