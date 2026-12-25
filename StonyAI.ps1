@@ -4969,6 +4969,10 @@ $handler = {
             [Threading.Monitor]::Enter($S.BgLock)
             try {
                 if (-not $S.Panic) {
+                    if ([long]$S.PanicAt -and $S.Bg.approvals.Count) {
+                        # 1.30.0 (A6) : un accord donné avant le dernier arrêt d'urgence ne vaut plus rien.
+                        foreach ($k in @($S.Bg.approvals.Keys)) { $w = [long]0; try { $w = ([datetime][string]$S.Bg.approvals[$k]).ToUniversalTime().Ticks } catch { $w = [long]0 }; if ($w -le [long]$S.PanicAt) { [void]$S.Bg.approvals.Remove($k); foreach ($x in @($S.Bg.queue.ToArray())) { if ($x.id -eq $k) { [void]$S.Bg.queue.Remove($x) } } } }
+                    }
                     if (BgPruneBlocked $S.Bg $S.BgIdx) { BgSave }
                     $q = BgPickNext $S.Bg $S.BgIdx
                     if ($q) { $t = $S.BgIdx[[string]$q.id]; $S.Bg.queue.Remove($q); $S.Bg.running[[string]$t.id] = @{ at = (Get-Date).ToString('o'); resources = @($t.resources) }; BgSave }
